@@ -1,0 +1,65 @@
+import { z } from 'zod';
+import { createZodDto } from 'nestjs-zod';
+import { BillingInterval, SubscriptionStatus, UpstreamKind } from '@prisma/client';
+import { paginationSchema } from '../common/dto/pagination.dto';
+
+export const adminOrganizationListSchema = paginationSchema.extend({
+  search: z.string().trim().max(120).optional(),
+});
+export class AdminOrganizationListDto extends createZodDto(adminOrganizationListSchema) {}
+
+export const adminSubscriptionSchema = z.object({
+  planCode: z.enum(['TRIAL', 'STARTER', 'PRO']),
+  status: z.nativeEnum(SubscriptionStatus).optional(),
+  interval: z.nativeEnum(BillingInterval).optional(),
+  currentPeriodEnd: z.coerce.date().optional(),
+});
+export class AdminSubscriptionDto extends createZodDto(adminSubscriptionSchema) {}
+
+const nullableLimit = z.coerce.number().int().min(0).nullable().optional();
+
+export const quotaOverrideSchema = z
+  .object({
+    dailyPlayerChecks: nullableLimit,
+    dailyTopups: nullableLimit,
+    maxApiKeys: nullableLimit,
+    maxGames: nullableLimit,
+    note: z.string().max(500).nullable().optional(),
+  })
+  .refine(
+    (value) =>
+      value.dailyPlayerChecks !== undefined ||
+      value.dailyTopups !== undefined ||
+      value.maxApiKeys !== undefined ||
+      value.maxGames !== undefined ||
+      value.note !== undefined,
+    { message: 'At least one override must be provided' },
+  );
+export class QuotaOverrideDto extends createZodDto(quotaOverrideSchema) {}
+
+export const adminAuditLogSchema = paginationSchema.extend({
+  orgId: z.string().cuid().optional(),
+  action: z.string().trim().max(80).optional(),
+  actorUserId: z.string().cuid().optional(),
+});
+export class AdminAuditLogDto extends createZodDto(adminAuditLogSchema) {}
+
+export const updateProviderSchema = z
+  .object({
+    enabled: z.boolean().optional(),
+    priority: z.coerce.number().int().min(1).max(1000).optional(),
+    baseUrl: z.string().url().max(300).optional(),
+    name: z.string().trim().min(2).max(80).optional(),
+  })
+  .refine((value) => Object.keys(value).length > 0, { message: 'At least one field must be provided' });
+export class UpdateProviderDto extends createZodDto(updateProviderSchema) {}
+
+export const createProviderSchema = z.object({
+  code: z.string().trim().min(2).max(40).transform((value) => value.toUpperCase()),
+  name: z.string().trim().min(2).max(80),
+  kind: z.nativeEnum(UpstreamKind),
+  enabled: z.boolean().optional(),
+  priority: z.coerce.number().int().min(1).max(1000).optional(),
+  baseUrl: z.string().url().max(300).optional(),
+});
+export class CreateProviderDto extends createZodDto(createProviderSchema) {}

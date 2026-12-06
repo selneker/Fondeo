@@ -1,0 +1,234 @@
+import { Inject, Injectable, Logger, OnModuleInit } from '@nestjs/common';
+import { Order } from '@prisma/client';
+import { PrismaService } from '../prisma/prisma.module';
+import { ProviderRegistry } from '../integrations/provider-registry';
+import { QueuePort } from '../queue/queue.port';
+import { InjectQueue } from '../queue/queue.module';
+import { AuditService } from '../audit/audit.module';
+import { APP_CONFIG } from '../config/app-config.module';
+import type { AppConfig } from '../config/app-config';
+import { UpstreamError } from '../integrations/types';
+import { AppError, ERROR_CODES } from '../common/errors';
+import { uuidFromSeed } from '../common/utils';
+
+const POLL_DELAY_MS = 30_000;
+const MAX_POLLS = 120;
+
+@Injectable()
+export class OrderExecutionService implements OnModuleInit {
+  private readonly logger = new Logger(OrderExecutionService.name);
+
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly registry: ProviderRegistry,
+    private readonly audit: AuditService,
+    @InjectQueue() private readonly queue: QueuePort,
+    @Inject(APP_CONFIG) private readonly config: AppConfig,
+  ) {}
+
+  onModuleInit(): void {
+    this.queue.process('order.execute', async (payload) => {
+      const orderId = typeof payload.orderId === 'string' ? payload.orderId : undefined;
+      if (orderId) await this.execute(orderId);
+    });
+    this.queue.process('order.poll', async (payload) => {
+      const orderId = typeof payload.orderId === 'string' ? payload.orderId : undefined;
+      if (orderId) await this.poll(orderId);
+    });
+  }
+
+  /** Claims and executes a pending order. Safe to call concurrently. */
+  async execute(orderId: string): Promise<void> {
+    const order = await this.prisma.order.findUnique({ where: { id: orderId } });
+    if (!order || order.status !== 'PENDING') return;
+
+    const claimed = await this.prisma.order.updateMany({
+      where: { id: orderId, status: 'PENDING' },
+      data: { status: 'PROCESSING', attempts: { increment: 1 } },
+    });
+    if (claimed.count === 0) return; // another worker won the claim
+
+    const attempt = order.attempts + 1;
+    try {
+      const { provider, result } = await this.registry.createTopup({
+        orderId: order.id,
+        gameCode: order.gameCode,
+        productExternalId: order.productExternalId,
+        playerId: order.playerId,
+        server: this.serverOf(order),
+        quantity: order.quantity,
+        // Deterministic UUID: Shop2Topup reuses order_id as its idempotency key, so a
+        // retry after a timeout must send the same value or it charges twice.
+        idempotencyKey: uuidFromSeed(`fondeo:order:${order.id}`),
+        expectedUnitPrice: order.unitPrice.toFixed(2),
+      });
+
+      if (result.status === 'success') {
+        await this.finish(order, 'SUCCESS', provider, result.upstreamOrderId, result.failureCode, result.failureMessage);
+      } else if (result.status === 'failed') {
+        await this.finish(order, 'FAILED', provider, result.upstreamOrderId, result.failureCode, result.failureMessage);
+      } else {
+        await this.prisma.order.update({
+          where: { id: order.id },
+          data: { upstream: provider, upstreamOrderId: result.upstreamOrderId, status: 'PROCESSING' },
+        });
+        await this.queue.add('order.poll', { orderId: order.id }, { delayMs: POLL_DELAY_MS });
+      }
+    } catch (error) {
+      await this.onExecutionError(order, attempt, error);
+    }
+  }
+
+  /** Polls the upstream as a fallback when no webhook is delivered. */
+  async poll(orderId: string): Promise<void> {
+    const order = await this.prisma.order.findUnique({ where: { id: orderId } });
+    if (!order || !order.upstreamOrderId || order.status !== 'PROCESSING') return;
+
+    const polls = order.pollAttempts + 1;
+    if (polls > MAX_POLLS) {
+      const failureMessage = `Upstream did not settle after ${MAX_POLLS} polls`;
+      await this.prisma.order.update({
+        where: { id: order.id },
+        data: {
+          status: 'FAILED',
+          failureCode: 'POLL_TIMEOUT',
+          failureMessage,
+          completedAt: new Date(),
+        },
+      });
+      await this.audit.record({
+        orgId: order.orgId,
+        action: 'order.failed',
+        targetType: 'order',
+        targetId: order.id,
+        metadata: { failureCode: 'POLL_TIMEOUT', polls: MAX_POLLS },
+      });
+      this.logger.error(`Order ${order.id} failed after ${MAX_POLLS} polls, manual retry required`);
+      return;
+    }
+    await this.prisma.order.update({ where: { id: order.id }, data: { pollAttempts: polls } });
+
+    try {
+      const result = await this.registry.getStatus(order.upstream, order.upstreamOrderId);
+      if (result.status === 'success') {
+        await this.finish(order, 'SUCCESS', order.upstream, order.upstreamOrderId, undefined, undefined);
+      } else if (result.status === 'failed') {
+        await this.finish(order, 'FAILED', order.upstream, order.upstreamOrderId, result.failureCode, result.failureMessage);
+      } else {
+        await this.queue.add('order.poll', { orderId: order.id }, { delayMs: POLL_DELAY_MS });
+      }
+    } catch (error) {
+      this.logger.warn(
+        `Polling order ${order.id} failed: ${error instanceof Error ? error.message : String(error)}`,
+      );
+      await this.queue.add('order.poll', { orderId: order.id }, { delayMs: POLL_DELAY_MS });
+    }
+  }
+
+  /** Server/zone captured at order creation (required by some games). */
+  private serverOf(order: Order): string | undefined {
+    const metadata = order.metadata;
+    if (metadata === null || typeof metadata !== 'object' || Array.isArray(metadata)) return undefined;
+    const value = (metadata as Record<string, unknown>).server;
+    return typeof value === 'string' && value.length > 0 ? value : undefined;
+  }
+
+  private async onExecutionError(order: Order, attempt: number, error: unknown): Promise<void> {
+    const retryable = error instanceof UpstreamError ? error.retryable : true;
+    const message = error instanceof Error ? error.message : String(error);
+
+    if (retryable && attempt < this.config.orderMaxAttempts) {
+      await this.prisma.order.update({
+        where: { id: order.id },
+        data: { status: 'PENDING', failureCode: 'RETRYING', failureMessage: message.slice(0, 500) },
+      });
+      await this.queue.add(
+        'order.execute',
+        { orderId: order.id },
+        { delayMs: Math.min(attempt, 5) * 15_000 },
+      );
+      this.logger.warn(`Order ${order.id} failed (attempt ${attempt}), retrying: ${message}`);
+      return;
+    }
+
+    const failureCode = error instanceof UpstreamError ? error.code : ERROR_CODES.UPSTREAM_ERROR;
+    await this.prisma.order.update({
+      where: { id: order.id },
+      data: {
+        status: 'FAILED',
+        failureCode,
+        failureMessage: message.slice(0, 500),
+        completedAt: new Date(),
+      },
+    });
+    await this.audit.record({
+      orgId: order.orgId,
+      action: 'order.failed',
+      targetType: 'order',
+      targetId: order.id,
+      metadata: { failureCode, attempts: attempt },
+    });
+    this.logger.error(`Order ${order.id} failed permanently after ${attempt} attempts: ${message}`);
+  }
+
+  private async finish(
+    order: Order,
+    status: 'SUCCESS' | 'FAILED',
+    provider: string,
+    upstreamOrderId: string,
+    failureCode?: string,
+    failureMessage?: string,
+  ): Promise<void> {
+    await this.prisma.order.update({
+      where: { id: order.id },
+      data: {
+        status,
+        upstream: provider,
+        upstreamOrderId,
+        failureCode: failureCode?.slice(0, 100),
+        failureMessage: failureMessage?.slice(0, 500),
+        completedAt: new Date(),
+      },
+    });
+    await this.audit.record({
+      orgId: order.orgId,
+      action: status === 'SUCCESS' ? 'order.succeeded' : 'order.failed',
+      targetType: 'order',
+      targetId: order.id,
+      metadata: { provider, upstreamOrderId, failureCode },
+    });
+  }
+
+  async settleFromWebhook(input: {
+    upstreamOrderId: string;
+    provider: string;
+    status: 'success' | 'failed' | 'pending';
+    failureCode?: string;
+    failureMessage?: string;
+  }): Promise<Order | null> {
+    const order = await this.prisma.order.findFirst({
+      where: { upstream: input.provider, upstreamOrderId: input.upstreamOrderId },
+    });
+    if (!order) return null;
+    if (order.status === 'SUCCESS' || order.status === 'FAILED') return order;
+
+    if (input.status === 'pending') {
+      return this.prisma.order.update({
+        where: { id: order.id },
+        data: { status: 'PROCESSING' },
+      });
+    }
+    if (input.status === 'success') {
+      await this.finish(order, 'SUCCESS', input.provider, input.upstreamOrderId);
+    } else {
+      await this.finish(order, 'FAILED', input.provider, input.upstreamOrderId, input.failureCode, input.failureMessage);
+    }
+    return this.prisma.order.findUnique({ where: { id: order.id } });
+  }
+
+  async requireSettled(orderId: string): Promise<Order> {
+    const order = await this.prisma.order.findUnique({ where: { id: orderId } });
+    if (!order) throw AppError.notFound('Order', orderId);
+    return order;
+  }
+}
