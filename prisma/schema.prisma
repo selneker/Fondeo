@@ -1,0 +1,531 @@
+// Fondeo - Prisma schema
+// Multi-tenant B2B top-up platform. PostgreSQL.
+// Conventions:
+// - ids: cuid strings
+// - money: Decimal(12,2) + ISO currency code
+// - quotas: daily counters in QuotaUsage, plan limits nullable = unlimited
+// - secrets: never stored in DB (API keys are hashed, provider credentials live in env)
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ---------------------------------------------------------------------------
+// Enums
+// ---------------------------------------------------------------------------
+
+enum UserStatus {
+  ACTIVE
+  DISABLED
+}
+
+enum OrgStatus {
+  ACTIVE
+  SUSPENDED
+}
+
+enum MembershipRole {
+  OWNER
+  ADMIN
+  MEMBER
+}
+
+enum BillingInterval {
+  MONTH
+  YEAR
+}
+
+enum SubscriptionStatus {
+  TRIALING
+  ACTIVE
+  PAST_DUE
+  CANCELED
+  EXPIRED
+}
+
+enum PaymentProvider {
+  POLAR
+  LEMON_SQUEEZY
+  MANUAL
+}
+
+enum ApiKeyScope {
+  READ
+  WRITE
+  VERIFY_ONLY
+}
+
+enum OrderStatus {
+  PENDING
+  PROCESSING
+  SUCCESS
+  FAILED
+  REFUNDED
+  CANCELED
+}
+
+enum OrderSource {
+  PANEL
+  API
+}
+
+enum PlayerCheckStatus {
+  SUCCESS
+  NOT_FOUND
+  ERROR
+}
+
+enum VerificationTokenType {
+  EMAIL_VERIFY
+  PASSWORD_RESET
+}
+
+enum QuotaMetric {
+  PLAYER_CHECK
+  TOPUP
+}
+
+enum WebhookStatus {
+  RECEIVED
+  PROCESSED
+  FAILED
+  IGNORED
+}
+
+enum UpstreamKind {
+  TOPUP
+  PLAYER_LOOKUP
+}
+
+// ---------------------------------------------------------------------------
+// Identity & tenancy
+// ---------------------------------------------------------------------------
+
+model User {
+  id              String     @id @default(cuid())
+  email           String     @unique
+  emailVerifiedAt DateTime?
+  passwordHash    String?
+  name            String
+  avatarUrl       String?
+  status          UserStatus @default(ACTIVE)
+  isSuperAdmin    Boolean    @default(false)
+  lastLoginAt     DateTime?
+  createdAt       DateTime   @default(now())
+  updatedAt       DateTime   @updatedAt
+
+  memberships        Membership[]
+  sessions           Session[]
+  verificationTokens VerificationToken[]
+  createdApiKeys     ApiKey[]            @relation("ApiKeyCreatedBy")
+  revokedApiKeys     ApiKey[]            @relation("ApiKeyRevokedBy")
+  ownedOrganizations Organization[]      @relation("OrgOwner")
+  orders             Order[]
+  playerChecks       PlayerCheck[]
+  auditLogs          AuditLog[]
+
+  @@map("users")
+}
+
+model Organization {
+  id        String    @id @default(cuid())
+  name      String
+  slug      String    @unique
+  status    OrgStatus @default(ACTIVE)
+  ownerId   String
+  timezone  String    @default("Indian/Antananarivo")
+  settings  Json?
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  owner        User              @relation("OrgOwner", fields: [ownerId], references: [id])
+  memberships  Membership[]
+  subscription Subscription?
+  apiKeys      ApiKey[]
+  orders       Order[]
+  playerChecks PlayerCheck[]
+  games        OrganizationGame[]
+  quotaUsages  QuotaUsage[]
+  quotaOverride QuotaOverride?
+  auditLogs    AuditLog[]
+
+  @@index([status])
+  @@map("organizations")
+}
+
+model Membership {
+  id        String         @id @default(cuid())
+  orgId     String
+  userId    String
+  role      MembershipRole @default(MEMBER)
+  createdAt DateTime       @default(now())
+  updatedAt DateTime       @updatedAt
+
+  organization Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([orgId, userId])
+  @@index([userId])
+  @@map("memberships")
+}
+
+model Session {
+  id         String    @id @default(cuid())
+  tokenHash  String    @unique
+  userId     String
+  expiresAt  DateTime
+  revokedAt  DateTime?
+  lastUsedAt DateTime  @default(now())
+  ip         String?
+  userAgent  String?
+  createdAt  DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
+  @@map("sessions")
+}
+
+model VerificationToken {
+  id        String                @id @default(cuid())
+  tokenHash String                @unique
+  userId    String
+  type      VerificationTokenType
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime              @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, type])
+  @@index([expiresAt])
+  @@map("verification_tokens")
+}
+
+// ---------------------------------------------------------------------------
+// Plans & subscriptions
+// ---------------------------------------------------------------------------
+
+model Plan {
+  id             String  @id @default(cuid())
+  code           String  @unique
+  name           String
+  description    String?
+  priceMonthly   Decimal @default(0) @db.Decimal(12, 2)
+  priceYearly    Decimal @default(0) @db.Decimal(12, 2)
+  currency       String  @default("EUR")
+  trialDays      Int     @default(0)
+  // null = unlimited
+  maxGames       Int?
+  dailyPlayerChecks Int?
+  dailyTopups    Int?
+  maxApiKeys     Int     @default(0)
+  apiAccess      Boolean @default(false)
+  nameVerification Boolean @default(true)
+  prioritySupport Boolean @default(false)
+  isActive       Boolean @default(true)
+  sortOrder      Int     @default(0)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  subscriptions Subscription[]
+
+  @@map("plans")
+}
+
+model Subscription {
+  id                     String             @id @default(cuid())
+  orgId                  String             @unique
+  planId                 String
+  status                 SubscriptionStatus @default(TRIALING)
+  interval               BillingInterval    @default(MONTH)
+  currentPeriodStart     DateTime
+  currentPeriodEnd       DateTime
+  trialEndsAt            DateTime?
+  cancelAtPeriodEnd      Boolean            @default(false)
+  canceledAt             DateTime?
+  provider               PaymentProvider    @default(MANUAL)
+  providerSubscriptionId String?            @unique
+  providerCustomerId     String?
+  createdAt              DateTime           @default(now())
+  updatedAt              DateTime           @updatedAt
+
+  organization Organization        @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  plan         Plan                @relation(fields: [planId], references: [id])
+  events       SubscriptionEvent[]
+
+  @@index([status, currentPeriodEnd])
+  @@index([planId])
+  @@map("subscriptions")
+}
+
+// Append-only history of every subscription transition (upgrade, renewal, cancel...).
+model SubscriptionEvent {
+  id             String    @id @default(cuid())
+  subscriptionId String
+  type           String
+  fromStatus     SubscriptionStatus?
+  toStatus       SubscriptionStatus?
+  provider       PaymentProvider?
+  payload        Json?
+  createdAt      DateTime  @default(now())
+
+  subscription Subscription @relation(fields: [subscriptionId], references: [id], onDelete: Cascade)
+
+  @@index([subscriptionId, createdAt])
+  @@map("subscription_events")
+}
+
+// ---------------------------------------------------------------------------
+// API keys
+// ---------------------------------------------------------------------------
+
+model ApiKey {
+  id            String        @id @default(cuid())
+  orgId         String
+  createdById   String?
+  name          String
+  prefix        String        @unique
+  keyHash       String        @unique
+  scopes        ApiKeyScope[] @default([READ, WRITE])
+  expiresAt     DateTime?
+  lastUsedAt    DateTime?
+  revokedAt     DateTime?
+  revokedById   String?
+  rotatedFromId String?
+  createdAt     DateTime      @default(now())
+
+  organization Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  createdBy    User?        @relation("ApiKeyCreatedBy", fields: [createdById], references: [id])
+  revokedBy    User?        @relation("ApiKeyRevokedBy", fields: [revokedById], references: [id])
+  orders       Order[]
+  playerChecks PlayerCheck[]
+  auditLogs    AuditLog[]
+
+  @@index([orgId, revokedAt])
+  @@map("api_keys")
+}
+
+// ---------------------------------------------------------------------------
+// Catalog cache (Shop2Topup / any upstream)
+// ---------------------------------------------------------------------------
+
+model Game {
+  code         String   @id
+  name         String
+  enabled      Boolean  @default(true)
+  trialAllowed Boolean  @default(true)
+  sortOrder    Int      @default(0)
+  iconUrl      String?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  products         Product[]
+  organizationGames OrganizationGame[]
+
+  @@map("games")
+}
+
+model Product {
+  id              String   @id @default(cuid())
+  upstream        String
+  externalId      String
+  gameCode        String
+  name            String
+  description     String?
+  currency        String
+  price           Decimal  @db.Decimal(12, 2)
+  minQuantity     Int      @default(1)
+  maxQuantity     Int      @default(1)
+  available       Boolean  @default(true)
+  raw             Json?
+  syncedAt        DateTime @default(now())
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  game Game @relation(fields: [gameCode], references: [code])
+
+  @@unique([upstream, externalId])
+  @@index([gameCode, available])
+  @@map("products")
+}
+
+model OrganizationGame {
+  id        String   @id @default(cuid())
+  orgId     String
+  gameCode  String
+  createdAt DateTime @default(now())
+
+  organization Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  game         Game         @relation(fields: [gameCode], references: [code])
+
+  @@unique([orgId, gameCode])
+  @@map("organization_games")
+}
+
+// ---------------------------------------------------------------------------
+// Orders & player checks
+// ---------------------------------------------------------------------------
+
+model Order {
+  id                String      @id @default(cuid())
+  orgId             String
+  createdById       String?
+  apiKeyId          String?
+  source            OrderSource @default(PANEL)
+  idempotencyKey    String
+  upstream          String
+  upstreamOrderId   String?
+  gameCode          String
+  productExternalId String
+  playerId          String
+  playerNickname    String?
+  quantity          Int         @default(1)
+  unitPrice         Decimal     @db.Decimal(12, 2)
+  totalPrice        Decimal     @db.Decimal(12, 2)
+  currency          String
+  status            OrderStatus @default(PENDING)
+  failureCode       String?
+  failureMessage    String?
+  attempts          Int         @default(0)
+  pollAttempts      Int         @default(0)
+  metadata          Json?
+  completedAt       DateTime?
+  createdAt         DateTime    @default(now())
+  updatedAt         DateTime    @updatedAt
+
+  organization Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  createdBy    User?        @relation(fields: [createdById], references: [id])
+  apiKey       ApiKey?      @relation(fields: [apiKeyId], references: [id])
+
+  @@unique([orgId, idempotencyKey])
+  @@unique([upstream, upstreamOrderId])
+  @@index([orgId, status, createdAt])
+  @@index([orgId, createdAt])
+  @@map("orders")
+}
+
+model PlayerCheck {
+  id        String            @id @default(cuid())
+  orgId     String
+  userId    String?
+  apiKeyId  String?
+  gameCode  String
+  playerId  String
+  nickname  String?
+  status    PlayerCheckStatus @default(SUCCESS)
+  provider  String
+  cached    Boolean           @default(false)
+  errorCode String?
+  createdAt DateTime          @default(now())
+
+  organization Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  user         User?        @relation(fields: [userId], references: [id])
+  apiKey       ApiKey?      @relation(fields: [apiKeyId], references: [id])
+
+  @@index([orgId, createdAt])
+  @@index([orgId, gameCode, playerId, createdAt])
+  @@map("player_checks")
+}
+
+// ---------------------------------------------------------------------------
+// Quotas
+// ---------------------------------------------------------------------------
+
+model QuotaUsage {
+  id        String      @id @default(cuid())
+  orgId     String
+  metric    QuotaMetric
+  day       DateTime    @db.Date
+  used      Int         @default(0)
+  updatedAt DateTime    @updatedAt
+
+  organization Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+
+  @@unique([orgId, metric, day])
+  @@map("quota_usages")
+}
+
+// Manual per-organization limit override (admin). null = fall back to plan.
+model QuotaOverride {
+  id                String   @id @default(cuid())
+  orgId             String   @unique
+  dailyPlayerChecks Int?
+  dailyTopups       Int?
+  maxApiKeys        Int?
+  maxGames          Int?
+  note              String?
+  updatedById       String?
+  updatedAt         DateTime @updatedAt
+
+  organization Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+
+  @@map("quota_overrides")
+}
+
+// ---------------------------------------------------------------------------
+// Webhooks, audit, providers
+// ---------------------------------------------------------------------------
+
+model WebhookEvent {
+  id         String        @id @default(cuid())
+  provider   String
+  externalId String
+  eventType  String
+  status     WebhookStatus @default(RECEIVED)
+  payload    Json
+  error      String?
+  attempts   Int           @default(0)
+  receivedAt DateTime      @default(now())
+  processedAt DateTime?
+
+  @@unique([provider, externalId])
+  @@index([status, receivedAt])
+  @@map("webhook_events")
+}
+
+model AuditLog {
+  id           String   @id @default(cuid())
+  orgId        String?
+  actorUserId  String?
+  actorApiKeyId String?
+  action       String
+  targetType   String?
+  targetId     String?
+  metadata     Json?
+  ip           String?
+  userAgent    String?
+  createdAt    DateTime @default(now())
+
+  organization Organization? @relation(fields: [orgId], references: [id], onDelete: SetNull)
+  actorUser    User?         @relation(fields: [actorUserId], references: [id], onDelete: SetNull)
+  apiKey       ApiKey?       @relation(fields: [actorApiKeyId], references: [id], onDelete: SetNull)
+
+  @@index([orgId, createdAt])
+  @@index([action, createdAt])
+  @@index([actorUserId, createdAt])
+  @@index([actorApiKeyId, createdAt])
+  @@map("audit_logs")
+}
+
+model UpstreamProvider {
+  id               String       @id @default(cuid())
+  code             String       @unique
+  name             String
+  kind             UpstreamKind
+  enabled          Boolean      @default(true)
+  priority         Int          @default(100)
+  baseUrl          String?
+  credentialEnvVar String?
+  createdAt        DateTime     @default(now())
+  updatedAt        DateTime     @updatedAt
+
+  @@index([kind, enabled, priority])
+  @@map("upstream_providers")
+}
