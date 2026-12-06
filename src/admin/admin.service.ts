@@ -1,0 +1,279 @@
+import { Injectable } from '@nestjs/common';
+import { Prisma, UpstreamKind, UpstreamProvider } from '@prisma/client';
+import { PrismaService } from '../prisma/prisma.module';
+import { AuditService } from '../audit/audit.module';
+import { AppError, ERROR_CODES } from '../common/errors';
+import { paginated, paginationArgs } from '../common/pagination';
+import { SubscriptionsService, AdminSubscriptionInput } from '../subscriptions/subscriptions.service';
+import { EntitlementsCache } from '../subscriptions/entitlements-cache';
+import { ProviderRegistry } from '../integrations/provider-registry';
+import { CatalogService } from '../catalog/catalog.service';
+
+@Injectable()
+export class AdminService {
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly subscriptions: SubscriptionsService,
+    private readonly audit: AuditService,
+    private readonly registry: ProviderRegistry,
+    private readonly catalog: CatalogService,
+    private readonly entitlementsCache: EntitlementsCache,
+  ) {}
+
+  async listOrganizations(query: { search?: string; page?: number; pageSize?: number }) {
+    const { skip, take, page, pageSize } = paginationArgs(query);
+    const where: Prisma.OrganizationWhereInput = query.search
+      ? {
+          OR: [
+            { name: { contains: query.search, mode: 'insensitive' } },
+            { slug: { contains: query.search, mode: 'insensitive' } },
+            { owner: { email: { contains: query.search, mode: 'insensitive' } } },
+          ],
+        }
+      : {};
+
+    const [organizations, total] = await Promise.all([
+      this.prisma.organization.findMany({
+        where,
+        skip,
+        take,
+        orderBy: { createdAt: 'desc' },
+        include: {
+          owner: { select: { id: true, name: true, email: true } },
+          subscription: { include: { plan: { select: { code: true, name: true } } } },
+          _count: { select: { memberships: true, orders: true, apiKeys: true } },
+        },
+      }),
+      this.prisma.organization.count({ where }),
+    ]);
+
+    return paginated(
+      organizations.map((org) => ({
+        id: org.id,
+        name: org.name,
+        slug: org.slug,
+        status: org.status,
+        createdAt: org.createdAt,
+        owner: org.owner,
+        plan: org.subscription?.plan.code ?? null,
+        subscriptionStatus: org.subscription?.status ?? null,
+        currentPeriodEnd: org.subscription?.currentPeriodEnd ?? null,
+        counts: org._count,
+      })),
+      total,
+      page,
+      pageSize,
+    );
+  }
+
+  async getOrganization(orgId: string) {
+    const organization = await this.prisma.organization.findUnique({
+      where: { id: orgId },
+      include: {
+        owner: { select: { id: true, name: true, email: true } },
+        subscription: { include: { plan: true } },
+        quotaOverride: true,
+        memberships: {
+          include: { user: { select: { id: true, name: true, email: true } } },
+        },
+        _count: { select: { orders: true, apiKeys: true, playerChecks: true } },
+      },
+    });
+    if (!organization) throw AppError.notFound('Organization', orgId);
+    return organization;
+  }
+
+  async changeSubscription(orgId: string, actorUserId: string, input: AdminSubscriptionInput) {
+    return this.subscriptions.adminChange(orgId, actorUserId, input);
+  }
+
+  async setQuotaOverride(
+    orgId: string,
+    actorUserId: string,
+    input: {
+      dailyPlayerChecks?: number | null;
+      dailyTopups?: number | null;
+      maxApiKeys?: number | null;
+      maxGames?: number | null;
+      note?: string | null;
+    },
+  ) {
+    const org = await this.prisma.organization.findUnique({ where: { id: orgId }, select: { id: true } });
+    if (!org) throw AppError.notFound('Organization', orgId);
+
+    const override = await this.prisma.quotaOverride.upsert({
+      where: { orgId },
+      create: {
+        orgId,
+        dailyPlayerChecks: input.dailyPlayerChecks ?? null,
+        dailyTopups: input.dailyTopups ?? null,
+        maxApiKeys: input.maxApiKeys ?? null,
+        maxGames: input.maxGames ?? null,
+        note: input.note ?? null,
+        updatedById: actorUserId,
+      },
+      update: {
+        dailyPlayerChecks: input.dailyPlayerChecks,
+        dailyTopups: input.dailyTopups,
+        maxApiKeys: input.maxApiKeys,
+        maxGames: input.maxGames,
+        note: input.note,
+        updatedById: actorUserId,
+      },
+    });
+    await this.audit.record({
+      orgId,
+      actorUserId,
+      action: 'admin.quota_override_updated',
+      targetType: 'organization',
+      targetId: orgId,
+      metadata: { ...input },
+    });
+    this.entitlementsCache.invalidate(orgId);
+    return override;
+  }
+
+  async listAuditLogs(query: {
+    orgId?: string;
+    action?: string;
+    actorUserId?: string;
+    page?: number;
+    pageSize?: number;
+  }) {
+    const { skip, take, page, pageSize } = paginationArgs(query);
+    const where: Prisma.AuditLogWhereInput = {
+      ...(query.orgId ? { orgId: query.orgId } : {}),
+      ...(query.action ? { action: { contains: query.action, mode: 'insensitive' } } : {}),
+      ...(query.actorUserId ? { actorUserId: query.actorUserId } : {}),
+    };
+    const [logs, total] = await Promise.all([
+      this.prisma.auditLog.findMany({
+        where,
+        skip,
+        take,
+        orderBy: { createdAt: 'desc' },
+        include: { actorUser: { select: { id: true, name: true, email: true } } },
+      }),
+      this.prisma.auditLog.count({ where }),
+    ]);
+    return paginated(logs, total, page, pageSize);
+  }
+
+  async listProviders() {
+    return this.prisma.upstreamProvider.findMany({ orderBy: [{ kind: 'asc' }, { priority: 'asc' }] });
+  }
+
+  async updateProvider(
+    code: string,
+    actorUserId: string,
+    input: { enabled?: boolean; priority?: number; baseUrl?: string; name?: string },
+  ) {
+    const existing = await this.prisma.upstreamProvider.findUnique({ where: { code } });
+    if (!existing) throw AppError.notFound('Provider', code);
+    const provider = await this.prisma.upstreamProvider.update({
+      where: { code },
+      data: {
+        enabled: input.enabled,
+        priority: input.priority,
+        baseUrl: input.baseUrl,
+        name: input.name,
+      },
+    });
+    await this.registry.refresh();
+    await this.audit.record({
+      actorUserId,
+      action: 'admin.provider_updated',
+      targetType: 'upstream_provider',
+      targetId: provider.id,
+      metadata: { code, ...input },
+    });
+    return provider;
+  }
+
+  async createProvider(
+    actorUserId: string,
+    input: { code: string; name: string; kind: UpstreamKind; enabled?: boolean; priority?: number; baseUrl?: string },
+  ) {
+    let provider: UpstreamProvider;
+    try {
+      provider = await this.prisma.upstreamProvider.create({
+        data: {
+          code: input.code.toUpperCase(),
+          name: input.name,
+          kind: input.kind,
+          enabled: input.enabled ?? true,
+          priority: input.priority ?? 100,
+          baseUrl: input.baseUrl,
+        },
+      });
+    } catch (error) {
+      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
+        throw new AppError(ERROR_CODES.CONFLICT, 'This provider code already exists');
+      }
+      throw error;
+    }
+    await this.registry.refresh();
+    await this.audit.record({
+      actorUserId,
+      action: 'admin.provider_created',
+      targetType: 'upstream_provider',
+      targetId: provider.id,
+    });
+    return provider;
+  }
+
+  async stats() {
+    const since = new Date(Date.now() - 30 * 86_400_000);
+    const [organizations, activeSubscriptions, planDistribution, ordersByStatus, volumeByCurrency, recentOrders] =
+      await Promise.all([
+        this.prisma.organization.count(),
+        this.prisma.subscription.count({ where: { status: { in: ['ACTIVE', 'TRIALING'] } } }),
+        this.prisma.subscription.groupBy({ by: ['planId'], _count: { _all: true } }),
+        this.prisma.order.groupBy({
+          by: ['status'],
+          where: { createdAt: { gte: since } },
+          _count: { _all: true },
+        }),
+        this.prisma.order.groupBy({
+          by: ['currency'],
+          where: { createdAt: { gte: since }, status: 'SUCCESS' },
+          _sum: { totalPrice: true },
+        }),
+        this.prisma.order.count({ where: { createdAt: { gte: since } } }),
+      ]);
+
+    const plans = await this.prisma.plan.findMany({ select: { id: true, code: true } });
+    const planCodes = new Map(plans.map((plan) => [plan.id, plan.code]));
+
+    return {
+      organizations,
+      activeSubscriptions,
+      plans: planDistribution.map((row) => ({
+        plan: planCodes.get(row.planId) ?? row.planId,
+        count: row._count._all,
+      })),
+      ordersLast30d: {
+        total: recentOrders,
+        byStatus: Object.fromEntries(ordersByStatus.map((row) => [row.status, row._count._all])),
+        // Amounts are never summed across currencies.
+        volumeByCurrency: Object.fromEntries(
+          volumeByCurrency.map((row) => [
+            row.currency,
+            row._sum.totalPrice ? Number(row._sum.totalPrice) : 0,
+          ]),
+        ),
+      },
+    };
+  }
+
+  async syncCatalog(actorUserId: string) {
+    const result = await this.catalog.sync();
+    await this.audit.record({
+      actorUserId,
+      action: 'admin.catalog_synced',
+      targetType: 'catalog',
+      metadata: result,
+    });
+    return result;
+  }
+}
