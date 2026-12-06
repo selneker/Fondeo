@@ -1,0 +1,642 @@
+{
+  "schema": "fondeo.sdui/v1",
+  "version": 1,
+  "generatedAt": "2026-12-06",
+  "app": {
+    "name": "Fondeo Panel",
+    "apiBase": "/v1",
+    "openapi": "/docs/openapi.json",
+    "endpointReference": "/docs/ENDPOINTS.md",
+    "sessionCookie": "fondeo_session",
+    "locale": "fr-MG",
+    "defaultCurrency": "EUR"
+  },
+  "purpose": [
+    "Server-driven description of the reseller panel. The front agent owns visuals and routing internals;",
+    "this file fixes data sources, field names, gating rules, actions and error handling so nothing is guessed.",
+    "Unknown keys must be ignored (additive evolution). Entity shapes not listed under `entities` come from OpenAPI."
+  ],
+  "conventions": {
+    "auth": {
+      "session": "httpOnly cookie `fondeo_session` (set by the API) or `Authorization: Bearer <sessionToken>`",
+      "apiKey": "`x-api-key: fk_<prefix>_<secret>` for Pro integrations only; never send it from the browser panel",
+      "orgHeader": "`x-organization-id: <orgId>` when the user belongs to several organizations",
+      "exclusive": "Session and API key are mutually exclusive; panel screens use the session"
+    },
+    "idempotency": {
+      "header": "Idempotency-Key",
+      "value": "UUID v4 generated once per create-order form instance; reuse it after a timeout, generate a new one for a new order",
+      "replay": "Same key returns the same order with `replayed: true` and consumes no extra quota"
+    },
+    "pagination": {
+      "query": ["page (1-based, default 1)", "pageSize (default 20, max 100)"],
+      "response": { "data": "array", "meta": { "page": "number", "pageSize": "number", "total": "number", "totalPages": "number" } }
+    },
+    "money": {
+      "format": "Decimal serialized as string (e.g. \"0.850000\"); never parse to float for display or sums",
+      "currency": "Per row (`currency`): never sum or aggregate across currencies",
+      "display": "Format with Intl.NumberFormat using the row currency and the organization locale"
+    },
+    "dates": {
+      "transport": "ISO-8601 UTC strings",
+      "display": "Convert to the organization timezone (`/organizations/current.timezone`) for labels and day grouping"
+    },
+    "rateLimit": {
+      "headers": ["X-RateLimit-Limit", "X-RateLimit-Remaining", "X-RateLimit-Reset"],
+      "retry": "On 429 read `Retry-After` (seconds) and disable the submit button until it elapses"
+    },
+    "errors": {
+      "contentType": "application/problem+json",
+      "shape": ["type", "title", "status", "code", "detail", "instance", "errors?"],
+      "codes": {
+        "VALIDATION_ERROR": { "ui": "inline", "message": "Check the highlighted fields", "action": "focus first field from errors" },
+        "UNAUTHENTICATED": { "ui": "redirect", "message": "Session expired", "action": "navigate /login" },
+        "FORBIDDEN": { "ui": "toast", "message": "You do not have permission for this action" },
+        "NOT_FOUND": { "ui": "page", "message": "Not found", "action": "back to list" },
+        "CONFLICT": { "ui": "toast", "message": "This action conflicts with the current state", "action": "refetch" },
+        "RATE_LIMITED": { "ui": "toast", "message": "Too many requests", "action": "wait Retry-After, then retry" },
+        "QUOTA_EXCEEDED": { "ui": "modal", "message": "Daily quota reached", "action": "show details.metric/limit/used, link to billing" },
+        "SUBSCRIPTION_REQUIRED": { "ui": "banner", "message": "Your subscription is inactive", "action": "link /billing/plans" },
+        "FEATURE_NOT_AVAILABLE": { "ui": "upsell", "message": "Not included in your plan", "action": "link /billing/plans" },
+        "EMAIL_NOT_VERIFIED": { "ui": "banner", "message": "Verify your email first", "action": "resend verification" },
+        "INVALID_TOKEN": { "ui": "page", "message": "This link is invalid or expired", "action": "request a new one" },
+        "API_KEY_INVALID": { "ui": "toast", "message": "Invalid API key" },
+        "API_KEY_REVOKED": { "ui": "toast", "message": "This API key is revoked" },
+        "IDEMPOTENCY_CONFLICT": { "ui": "toast", "message": "A different request used this idempotency key", "action": "retry with a new key" },
+        "UPSTREAM_ERROR": { "ui": "banner", "message": "Provider temporarily unavailable", "action": "retry later; order stays PENDING/FAILED per payload" },
+        "BILLING_ERROR": { "ui": "toast", "message": "Billing provider error", "action": "retry; nothing was changed locally" },
+        "ORDER_NOT_RETRYABLE": { "ui": "toast", "message": "Only FAILED orders can be retried", "action": "refetch order" },
+        "PLAYER_NOT_FOUND": { "ui": "inline", "message": "This player ID does not exist for the selected game", "action": "edit player ID" },
+        "INTERNAL_ERROR": { "ui": "toast", "message": "Unexpected error", "action": "retry once, then show support" }
+      }
+    }
+  },
+  "enums": {
+    "MembershipRole": ["OWNER", "ADMIN", "MEMBER"],
+    "OrderStatus": ["PENDING", "PROCESSING", "SUCCESS", "FAILED"],
+    "OrderSource": ["PANEL", "API"],
+    "SubscriptionStatus": ["TRIALING", "ACTIVE", "PAST_DUE", "CANCELED", "EXPIRED"],
+    "BillingInterval": ["MONTH", "YEAR"],
+    "ApiKeyScope": ["READ", "WRITE", "VERIFY_ONLY"],
+    "ApiKeyStatus": ["active", "revoked", "expired"],
+    "PlayerCheckStatus": ["SUCCESS", "NOT_FOUND", "ERROR"],
+    "UpstreamKind": ["TOPUP", "PLAYER_LOOKUP"]
+  },
+  "statusStyles": {
+    "order": {
+      "PENDING": { "tone": "neutral", "label": "Pending" },
+      "PROCESSING": { "tone": "info", "label": "Processing" },
+      "SUCCESS": { "tone": "success", "label": "Delivered" },
+      "FAILED": { "tone": "danger", "label": "Failed" }
+    },
+    "subscription": {
+      "TRIALING": { "tone": "info", "label": "Trial" },
+      "ACTIVE": { "tone": "success", "label": "Active" },
+      "PAST_DUE": { "tone": "warning", "label": "Payment failed" },
+      "CANCELED": { "tone": "neutral", "label": "Canceled" },
+      "EXPIRED": { "tone": "danger", "label": "Expired" }
+    }
+  },
+  "entities": {
+    "User": ["id", "email", "name", "avatarUrl", "emailVerifiedAt", "isSuperAdmin", "lastLoginAt", "createdAt", "memberships[]"],
+    "Membership": ["orgId", "role", "organization { id, name, slug, status, timezone }"],
+    "SubscriptionCurrent": ["status", "active", "writeAccess", "trial", "apiAccess", "nameVerification", "limits { maxGames, dailyPlayerChecks, dailyTopups, maxApiKeys }", "plan", "subscription { id, interval, currentPeriodStart, currentPeriodEnd, trialEndsAt, cancelAtPeriodEnd, canceledAt, provider }", "override"],
+    "Plan": ["code", "name", "description", "priceMonthly", "priceYearly", "currency", "trialDays", "limits", "apiAccess", "nameVerification", "prioritySupport"],
+    "OrganizationCurrent": ["id", "name", "slug", "status", "timezone", "createdAt", "memberCount", "subscriptionStatus", "plan", "limits", "games[]"],
+    "OrganizationGame": ["code", "name", "iconUrl", "trialAllowed", "selected", "available"],
+    "Member": ["userId", "role", "joinedAt", "user { id, name, email, avatarUrl, lastLoginAt }"],
+    "Product": ["id", "upstream", "externalId", "gameCode", "name", "description", "currency", "price", "minQuantity", "maxQuantity", "available", "syncedAt"],
+    "PlayerCheck": ["gameCode", "playerId", "found", "nickname", "provider", "cached", "quota { metric, used, limit, remaining, softLimitReached }"],
+    "Order": ["id", "status", "gameCode", "productExternalId", "playerId", "playerNickname", "quantity", "unitPrice", "totalPrice", "currency", "source", "upstream", "upstreamOrderId", "failureCode", "failureMessage", "attempts", "pollAttempts", "idempotencyKey", "metadata", "createdBy { id, name }", "apiKey { id, prefix, name }", "completedAt", "createdAt", "updatedAt"],
+    "ApiKey": ["id", "name", "prefix", "scopes", "expiresAt", "lastUsedAt", "revokedAt", "rotatedFromId", "status", "createdAt", "createdBy { id, name, email }"],
+    "ApiKeyUsage": ["apiKeyId", "lastUsedAt", "days[] { day, orders, playerChecks }"],
+    "Dashboard": ["range", "since", "orders { total, byStatus { PENDING, PROCESSING, SUCCESS, FAILED }, successRate, successVolume, volumeByCurrency, averageOrderValue }", "playerChecks", "series[] { day, orders, success, failed, volume }"]
+  },
+  "capabilities": {
+    "sessionValid": "GET /auth/me succeeds",
+    "emailVerified": "user.emailVerifiedAt != null",
+    "canManageBilling": "membership.role == OWNER or ADMIN",
+    "canWrite": "subscriptionCurrent.writeAccess == true",
+    "canUseApiKeys": "subscriptionCurrent.apiAccess == true and role in [OWNER, ADMIN]",
+    "canVerifyPlayers": "subscriptionCurrent.nameVerification == true",
+    "isTrial": "subscriptionCurrent.trial == true",
+    "isSuperAdmin": "me.isSuperAdmin == true"
+  },
+  "components": {
+    "vocabulary": {
+      "page-header": { "props": ["title", "subtitle", "actions[]"] },
+      "stat-grid": { "props": ["items[] { label, value, hint?, tone? }"] },
+      "chart": { "props": ["kind: bar|line", "x: field", "series[] { field, label, tone }"] },
+      "table": { "props": ["columns[] { key, label, format?: money|date|status|text|code, sortable? }", "rowActions[]", "filters[]", "pagination"] },
+      "form": { "props": ["fields[] { name, label, type, required?, options?, min?, max?, pattern?, help? }", "submit", "secondaryActions[]"] },
+      "detail": { "props": ["sections[] { title, fields[] { label, bind, format? } }"] },
+      "timeline": { "props": ["source", "item { at, title, detail?, tone? }"] },
+      "banner": { "props": ["tone", "message", "cta? { label, navigate }"] },
+      "modal": { "props": ["title", "body", "confirm { label, action }", "cancelLabel"] },
+      "secret-reveal": { "props": ["value", "warning", "acknowledgeLabel"] },
+      "tabs": { "props": ["items[] { id, label }", "bind"] },
+      "empty-state": { "props": ["title", "message", "cta? { label, navigate }"] }
+    },
+    "placeholders": {
+      "$form.<field>": "value of a form field",
+      "$route.<param>": "route parameter",
+      "$query.<param>": "query-string value",
+      "$row.<field>": "current table row value",
+      "$org.id": "current organization id (also sent as x-organization-id)",
+      "$uuid": "fresh UUID v4",
+      "$now": "current ISO-8601 timestamp"
+    }
+  },
+  "screens": [
+    {
+      "id": "auth.login",
+      "route": "/login",
+      "title": "Sign in",
+      "auth": "public",
+      "data": [],
+      "ui": [
+        { "type": "form", "id": "login-form", "fields": [
+          { "name": "email", "type": "email", "required": true, "format": "lowercase" },
+          { "name": "password", "type": "password", "required": true }
+        ] }
+      ],
+      "actions": [
+        { "id": "login", "label": "Sign in", "method": "POST", "path": "/auth/login", "body": { "email": "$form.email", "password": "$form.password" }, "onSuccess": [{ "navigate": "/dashboard" }] }
+      ],
+      "links": [{ "label": "Forgot password", "navigate": "/forgot-password" }, { "label": "Create an account", "navigate": "/register" }]
+    },
+    {
+      "id": "auth.register",
+      "route": "/register",
+      "title": "Create an account",
+      "auth": "public",
+      "data": [],
+      "ui": [
+        { "type": "form", "id": "register-form", "fields": [
+          { "name": "email", "type": "email", "required": true },
+          { "name": "password", "type": "password", "required": true, "min": 10, "help": "10 characters minimum" },
+          { "name": "name", "type": "text", "required": true, "min": 2, "max": 80 },
+          { "name": "organizationName", "type": "text", "required": true, "min": 2, "max": 80 }
+        ] }
+      ],
+      "actions": [
+        { "id": "register", "label": "Start 14-day trial", "method": "POST", "path": "/auth/register", "body": { "email": "$form.email", "password": "$form.password", "name": "$form.name", "organizationName": "$form.organizationName" }, "onSuccess": [{ "navigate": "/dashboard", "banner": { "tone": "info", "message": "Trial started: verify your email to unlock billing and API keys" } }] }
+      ]
+    },
+    {
+      "id": "auth.email-verify",
+      "route": "/verify-email",
+      "title": "Verify your email",
+      "auth": "public",
+      "data": [],
+      "actions": [
+        { "id": "verify", "label": "Verify", "method": "POST", "path": "/auth/email/verify", "body": { "token": "$query.token" }, "autoRun": true, "onSuccess": [{ "navigate": "/dashboard" }] },
+        { "id": "resend", "label": "Resend email", "method": "POST", "path": "/auth/email/resend", "requires": ["session"], "rateLimit": "3 per 10 minutes" }
+      ],
+      "states": { "missingToken": "show a form asking for the emailed link" }
+    },
+    {
+      "id": "auth.password-reset",
+      "route": "/reset-password",
+      "title": "Reset password",
+      "auth": "public",
+      "modes": ["request", "confirm"],
+      "ui": [
+        { "type": "form", "mode": "request", "fields": [{ "name": "email", "type": "email", "required": true }] },
+        { "type": "form", "mode": "confirm", "fields": [
+          { "name": "password", "type": "password", "required": true, "min": 10 },
+          { "name": "passwordConfirm", "type": "password", "required": true, "min": 10 }
+        ] }
+      ],
+      "actions": [
+        { "id": "request", "mode": "request", "method": "POST", "path": "/auth/password/forgot", "body": { "email": "$form.email" }, "onSuccess": [{ "info": "If the account exists, a reset link is on its way" }] },
+        { "id": "confirm", "mode": "confirm", "method": "POST", "path": "/auth/password/reset", "body": { "token": "$query.token", "password": "$form.password" }, "validate": "password === passwordConfirm", "onSuccess": [{ "navigate": "/login" }] }
+      ]
+    },
+    {
+      "id": "dashboard",
+      "route": "/dashboard",
+      "title": "Dashboard",
+      "auth": "session",
+      "data": [
+        { "key": "stats", "method": "GET", "path": "/dashboard/stats", "query": { "range": "$state.range" }, "defaults": { "range": "today" } },
+        { "key": "subscription", "method": "GET", "path": "/subscriptions/current" }
+      ],
+      "ui": [
+        { "type": "banner", "when": "subscription.trial", "tone": "info", "message": "Trial ends {{subscription.subscription.trialEndsAt}}", "cta": { "label": "Choose a plan", "navigate": "/billing/plans" } },
+        { "type": "banner", "when": "!subscription.writeAccess", "tone": "warning", "message": "Your subscription is inactive: new orders are blocked", "cta": { "label": "Renew", "navigate": "/billing/plans" } },
+        { "type": "stat-grid", "source": "stats.orders", "items": [
+          { "label": "Orders", "bind": "total" },
+          { "label": "Success rate", "bind": "successRate", "format": "percent" },
+          { "label": "Revenue", "bind": "successVolume", "format": "money", "hint": "volumeByCurrency" },
+          { "label": "Avg order", "bind": "averageOrderValue", "format": "money" },
+          { "label": "Player checks", "bind": "stats.playerChecks" }
+        ] },
+        { "type": "chart", "source": "stats.series", "kind": "bar", "x": "day", "series": [{ "field": "success", "label": "Delivered" }, { "field": "failed", "label": "Failed" }] },
+        { "type": "table", "source": "stats.orders.byStatus", "columns": [{ "key": "status", "format": "status" }, { "key": "count" }] }
+      ],
+      "filters": [{ "name": "range", "type": "segmented", "options": ["today", "7d", "30d"] }],
+      "quickActions": [{ "label": "New order", "navigate": "/orders/new" }, { "label": "Check a player", "navigate": "/player-checks" }]
+    },
+    {
+      "id": "catalog",
+      "route": "/catalog",
+      "title": "Catalog",
+      "auth": "session",
+      "data": [
+        { "key": "games", "method": "GET", "path": "/catalog/games" },
+        { "key": "products", "method": "GET", "path": "/catalog/products", "query": { "gameCode": "$state.gameCode", "search": "$state.search", "page": "$state.page", "pageSize": "$state.pageSize" } }
+      ],
+      "ui": [
+        { "type": "tabs", "source": "games", "bind": "code", "label": "name", "disabledWhen": "!available" },
+        { "type": "table", "source": "products.data", "columns": [
+          { "key": "name" }, { "key": "price", "format": "money" }, { "key": "currency" }, { "key": "available", "format": "boolean" }, { "key": "syncedAt", "format": "date" }
+        ], "rowActions": [{ "label": "Order", "navigate": "/orders/new?productExternalId=$row.externalId&gameCode=$row.gameCode" }] },
+        { "type": "empty-state", "when": "products.data.length === 0", "title": "No products", "message": "The catalog is synchronized by the platform; try another game or search." }
+      ],
+      "filters": [{ "name": "search", "type": "search" }]
+    },
+    {
+      "id": "player-checks",
+      "route": "/player-checks",
+      "title": "Player checks",
+      "auth": "session",
+      "requires": ["capability:canVerifyPlayers"],
+      "data": [{ "key": "history", "method": "GET", "path": "/player-checks", "query": { "gameCode": "$state.gameCode", "playerId": "$state.playerId", "page": "$state.page" } }],
+      "ui": [
+        { "type": "form", "id": "check-form", "fields": [
+          { "name": "gameCode", "type": "game-select", "required": true },
+          { "name": "playerId", "type": "text", "required": true, "min": 3, "max": 64 },
+          { "name": "server", "type": "text", "requiredWhen": "gameCode == MOBILE_LEGENDS", "help": "Zone/server id" }
+        ] },
+        { "type": "detail", "when": "state.result", "sections": [{ "title": "Result", "fields": [
+          { "label": "Found", "bind": "state.result.found", "format": "boolean" },
+          { "label": "Nickname", "bind": "state.result.nickname" },
+          { "label": "Provider", "bind": "state.result.provider" },
+          { "label": "Cached", "bind": "state.result.cached", "format": "boolean" },
+          { "label": "Quota left", "bind": "state.result.quota.remaining" }
+        ] }] },
+        { "type": "table", "source": "history.data", "columns": [
+          { "key": "createdAt", "format": "date" }, { "key": "gameCode" }, { "key": "playerId" }, { "key": "nickname" }, { "key": "status", "format": "status" }, { "key": "provider" }, { "key": "cached", "format": "boolean" }
+        ] }
+      ],
+      "actions": [
+        { "id": "check", "label": "Check player", "method": "POST", "path": "/player-checks", "body": { "gameCode": "$form.gameCode", "playerId": "$form.playerId", "server": "$form.server" }, "onSuccess": [{ "bind": "state.result", "from": "response" }, { "invalidate": ["history"] }] }
+      ]
+    },
+    {
+      "id": "orders.list",
+      "route": "/orders",
+      "title": "Orders",
+      "auth": "session",
+      "data": [{ "key": "orders", "method": "GET", "path": "/orders", "query": {
+        "status": "$state.status", "gameCode": "$state.gameCode", "search": "$state.search", "from": "$state.from", "to": "$state.to", "page": "$state.page", "pageSize": "$state.pageSize"
+      } }],
+      "ui": [{ "type": "table", "source": "orders.data", "columns": [
+        { "key": "createdAt", "format": "date", "sortable": true },
+        { "key": "id", "format": "code" },
+        { "key": "gameCode" },
+        { "key": "playerId" },
+        { "key": "playerNickname" },
+        { "key": "totalPrice", "format": "money" },
+        { "key": "currency" },
+        { "key": "status", "format": "status" },
+        { "key": "source" }
+      ], "rowActions": [
+        { "label": "Open", "navigate": "/orders/$row.id" },
+        { "label": "Retry", "when": "row.status === 'FAILED'", "action": "retry-order" }
+      ] }],
+      "actions": [{ "id": "retry-order", "method": "POST", "path": "/orders/$row.id/retry", "confirm": "Re-queue this failed order?", "onSuccess": [{ "invalidate": ["orders"] }, { "toast": "Order re-queued" }] }],
+      "filters": [
+        { "name": "status", "type": "select", "optionsFrom": "enums.OrderStatus" },
+        { "name": "gameCode", "type": "game-select" },
+        { "name": "search", "type": "search" },
+        { "name": "from", "type": "date" },
+        { "name": "to", "type": "date" }
+      ]
+    },
+    {
+      "id": "orders.new",
+      "route": "/orders/new",
+      "title": "New order",
+      "auth": "session",
+      "requires": ["capability:canWrite"],
+      "data": [
+        { "key": "games", "method": "GET", "path": "/catalog/games" },
+        { "key": "products", "method": "GET", "path": "/catalog/products", "query": { "gameCode": "$form.gameCode", "available": true, "pageSize": 100 } },
+        { "key": "subscription", "method": "GET", "path": "/subscriptions/current" }
+      ],
+      "ui": [
+        { "type": "form", "id": "order-form", "fields": [
+          { "name": "gameCode", "type": "game-select", "required": true, "optionsFrom": "games" },
+          { "name": "productExternalId", "type": "product-select", "required": true, "optionsFrom": "products.data", "value": "externalId", "label": "name", "hint": "price" },
+          { "name": "playerId", "type": "text", "required": true, "min": 3, "max": 64 },
+          { "name": "server", "type": "text", "requiredWhen": "gameCode == MOBILE_LEGENDS" },
+          { "name": "quantity", "type": "number", "min": 1, "max": 100, "default": 1 },
+          { "name": "metadata.customerRef", "type": "text", "required": false, "help": "Optional reference for your own reconciliation" }
+        ] },
+        { "type": "detail", "when": "state.player", "sections": [{ "title": "Player", "fields": [
+          { "label": "Nickname", "bind": "state.player.nickname" }, { "label": "Cached", "bind": "state.player.cached", "format": "boolean" }
+        ] }] },
+        { "type": "detail", "when": "state.created", "sections": [{ "title": "Order created", "fields": [
+          { "label": "Order", "bind": "state.created.order.id", "format": "code" },
+          { "label": "Status", "bind": "state.created.order.status", "format": "status" },
+          { "label": "Total", "bind": "state.created.order.totalPrice", "format": "money" },
+          { "label": "Quota left", "bind": "state.created.quota.remaining" }
+        ] }] }
+      ],
+      "actions": [
+        { "id": "verify-player", "label": "Verify player", "when": "capability:canVerifyPlayers", "method": "POST", "path": "/player-checks", "body": { "gameCode": "$form.gameCode", "playerId": "$form.playerId", "server": "$form.server" }, "onSuccess": [{ "bind": "state.player", "from": "response" }] },
+        { "id": "create-order", "label": "Place order", "method": "POST", "path": "/orders", "headers": { "Idempotency-Key": "$form.idempotencyKey" }, "body": {
+          "gameCode": "$form.gameCode", "productExternalId": "$form.productExternalId", "playerId": "$form.playerId", "server": "$form.server", "quantity": "$form.quantity", "metadata": { "customerRef": "$form.metadata.customerRef" }
+        }, "onSuccess": [{ "bind": "state.created", "from": "response" }, { "navigate": "/orders/$response.order.id" }] }
+      ],
+      "rules": [
+        "Generate `form.idempotencyKey` (UUID v4) when the form mounts and keep it until the order is created",
+        "Disable submit while `!subscription.writeAccess`, show the renewal banner instead",
+        "Quantity must stay within the selected product minQuantity/maxQuantity",
+        "A PLAYER_NOT_FOUND error keeps the form filled and focuses playerId"
+      ]
+    },
+    {
+      "id": "orders.detail",
+      "route": "/orders/:id",
+      "title": "Order",
+      "auth": "session",
+      "data": [{ "key": "order", "method": "GET", "path": "/orders/$route.id", "poll": { "while": "['PENDING','PROCESSING'].includes(order.status)", "everySeconds": 5, "stopAfterSeconds": 600 } }],
+      "ui": [
+        { "type": "page-header", "title": "Order {{order.id}}", "subtitle": "{{order.gameCode}} · {{order.playerId}}", "actions": [{ "label": "Retry", "when": "order.status === 'FAILED'", "action": "retry" }] },
+        { "type": "detail", "sections": [
+          { "title": "Status", "fields": [
+            { "label": "Status", "bind": "order.status", "format": "status" }, { "label": "Attempts", "bind": "order.attempts" }, { "label": "Poll attempts", "bind": "order.pollAttempts" },
+            { "label": "Failure code", "bind": "order.failureCode" }, { "label": "Failure message", "bind": "order.failureMessage" },
+            { "label": "Created", "bind": "order.createdAt", "format": "date" }, { "label": "Completed", "bind": "order.completedAt", "format": "date" }
+          ] },
+          { "title": "Delivery", "fields": [
+            { "label": "Product", "bind": "order.productExternalId" }, { "label": "Quantity", "bind": "order.quantity" },
+            { "label": "Unit price", "bind": "order.unitPrice", "format": "money" }, { "label": "Total", "bind": "order.totalPrice", "format": "money" }, { "label": "Currency", "bind": "order.currency" },
+            { "label": "Player nickname", "bind": "order.playerNickname" }, { "label": "Upstream", "bind": "order.upstream" }, { "label": "Upstream order", "bind": "order.upstreamOrderId", "format": "code" }
+          ] },
+          { "title": "Origin", "fields": [
+            { "label": "Source", "bind": "order.source" }, { "label": "Created by", "bind": "order.createdBy.name" }, { "label": "API key", "bind": "order.apiKey.prefix", "format": "code" }, { "label": "Idempotency key", "bind": "order.idempotencyKey", "format": "code" }
+          ] }
+        ] },
+        { "type": "timeline", "source": "order", "items": [{ "at": "order.createdAt", "title": "Created" }, { "at": "order.completedAt", "title": "Settled", "tone": "status" }] }
+      ],
+      "actions": [{ "id": "retry", "method": "POST", "path": "/orders/$route.id/retry", "confirm": "Re-queue this order?", "onSuccess": [{ "invalidate": ["order"] }] }]
+    },
+    {
+      "id": "settings.profile",
+      "route": "/settings/profile",
+      "title": "Profile",
+      "auth": "session",
+      "data": [
+        { "key": "me", "method": "GET", "path": "/auth/me" },
+        { "key": "sessions", "method": "GET", "path": "/auth/sessions" }
+      ],
+      "ui": [
+        { "type": "form", "fields": [
+          { "name": "name", "type": "text", "required": true, "min": 2, "max": 80, "value": "me.name" },
+          { "name": "avatarUrl", "type": "url", "required": false, "max": 500 },
+          { "name": "email", "type": "email", "readonly": true, "value": "me.email", "badge": "me.emailVerifiedAt ? 'Verified' : 'Unverified'" }
+        ] },
+        { "type": "form", "id": "password-form", "fields": [
+          { "name": "currentPassword", "type": "password", "required": true },
+          { "name": "newPassword", "type": "password", "required": true, "min": 10 }
+        ] },
+        { "type": "table", "source": "sessions", "columns": [
+          { "key": "createdAt", "format": "date" }, { "key": "lastUsedAt", "format": "date" }, { "key": "ip" }, { "key": "userAgent" }, { "key": "expiresAt", "format": "date" }
+        ], "rowActions": [{ "label": "Revoke", "action": "revoke-session" }] }
+      ],
+      "actions": [
+        { "id": "save-profile", "method": "PATCH", "path": "/auth/me", "body": { "name": "$form.name", "avatarUrl": "$form.avatarUrl" }, "onSuccess": [{ "invalidate": ["me"] }] },
+        { "id": "change-password", "method": "POST", "path": "/auth/password/change", "body": { "currentPassword": "$form.currentPassword", "newPassword": "$form.newPassword" }, "onSuccess": [{ "navigate": "/login", "toast": "All sessions revoked, sign in again" }] },
+        { "id": "revoke-session", "method": "DELETE", "path": "/auth/sessions/$row.id", "confirm": "Revoke this session?", "onSuccess": [{ "invalidate": ["sessions"] }] },
+        { "id": "resend-verification", "label": "Resend verification email", "when": "!me.emailVerifiedAt", "method": "POST", "path": "/auth/email/resend" }
+      ],
+      "aliases": [{ "note": "PATCH /users/me and POST /users/me/password behave the same; prefer /auth/*" }]
+    },
+    {
+      "id": "settings.organization",
+      "route": "/settings/organization",
+      "title": "Organization",
+      "auth": "session",
+      "data": [
+        { "key": "org", "method": "GET", "path": "/organizations/current" },
+        { "key": "members", "method": "GET", "path": "/organizations/current/members" },
+        { "key": "games", "method": "GET", "path": "/organizations/current/games" }
+      ],
+      "ui": [
+        { "type": "form", "requires": "role in [OWNER, ADMIN]", "fields": [
+          { "name": "name", "type": "text", "required": true, "min": 2, "max": 80, "value": "org.name" },
+          { "name": "timezone", "type": "timezone", "required": false, "value": "org.timezone", "help": "IANA timezone, e.g. Indian/Antananarivo" }
+        ] },
+        { "type": "table", "source": "members", "columns": [
+          { "key": "user.name" }, { "key": "user.email" }, { "key": "role", "format": "status" }, { "key": "joinedAt", "format": "date" }, { "key": "user.lastLoginAt", "format": "date" }
+        ], "rowActions": [{ "label": "Change role", "when": "role != row.role", "action": "change-role" }] },
+        { "type": "table", "source": "games", "columns": [
+          { "key": "name" }, { "key": "code", "format": "code" }, { "key": "trialAllowed", "format": "boolean" }, { "key": "available", "format": "boolean" }, { "key": "selected", "format": "boolean" }
+        ], "selection": "multiple", "selectionKey": "code" },
+        { "type": "banner", "tone": "info", "message": "Plan limit: {{org.limits.maxGames}} games", "when": "org.limits.maxGames != null" }
+      ],
+      "actions": [
+        { "id": "save-org", "method": "PATCH", "path": "/organizations/current", "body": { "name": "$form.name", "timezone": "$form.timezone" }, "requires": "role in [OWNER, ADMIN]", "onSuccess": [{ "invalidate": ["org"] }] },
+        { "id": "change-role", "method": "PATCH", "path": "/organizations/current/members/$row.userId", "body": { "role": "$selection.role" }, "requires": "role == OWNER", "options": ["ADMIN", "MEMBER"] },
+        { "id": "save-games", "method": "PUT", "path": "/organizations/current/games", "body": { "gameCodes": "$selection.codes" }, "requires": "role in [OWNER, ADMIN]", "onSuccess": [{ "invalidate": ["games", "org"] }] }
+      ]
+    },
+    {
+      "id": "billing.plans",
+      "route": "/billing/plans",
+      "title": "Plans",
+      "auth": "session",
+      "data": [{ "key": "plans", "method": "GET", "path": "/billing/plans" }, { "key": "subscription", "method": "GET", "path": "/subscriptions/current" }],
+      "ui": [{ "type": "table", "source": "plans", "columns": [
+        { "key": "name" }, { "key": "priceMonthly", "format": "money" }, { "key": "priceYearly", "format": "money" }, { "key": "currency" }, { "key": "limits.dailyTopups" }, { "key": "apiAccess", "format": "boolean" }
+      ], "rowActions": [
+        { "label": "Monthly", "when": "plan.code != 'TRIAL'", "action": "checkout-month" },
+        { "label": "Yearly", "when": "plan.code != 'TRIAL'", "action": "checkout-year" }
+      ] }],
+      "actions": [
+        { "id": "checkout-month", "requires": ["role in [OWNER, ADMIN]", "capability:emailVerified"], "method": "POST", "path": "/subscriptions/checkout", "body": { "planCode": "$row.code", "interval": "MONTH" }, "onSuccess": [{ "redirect": "response.url" }] },
+        { "id": "checkout-year", "requires": ["role in [OWNER, ADMIN]", "capability:emailVerified"], "method": "POST", "path": "/subscriptions/checkout", "body": { "planCode": "$row.code", "interval": "YEAR" }, "onSuccess": [{ "redirect": "response.url" }] }
+      ],
+      "rules": ["checkout returns a hosted URL; after redirect back to /billing/success poll /subscriptions/current every 5s for 2 minutes"]
+    },
+    {
+      "id": "billing.subscription",
+      "route": "/billing/subscription",
+      "title": "Subscription",
+      "auth": "session",
+      "data": [
+        { "key": "subscription", "method": "GET", "path": "/subscriptions/current" },
+        { "key": "history", "method": "GET", "path": "/subscriptions/history" }
+      ],
+      "ui": [
+        { "type": "detail", "sections": [{ "title": "Current plan", "fields": [
+          { "label": "Plan", "bind": "subscription.plan.name" }, { "label": "Status", "bind": "subscription.status", "format": "status" },
+          { "label": "Interval", "bind": "subscription.subscription.interval" },
+          { "label": "Renews / ends", "bind": "subscription.subscription.currentPeriodEnd", "format": "date" },
+          { "label": "Trial ends", "bind": "subscription.subscription.trialEndsAt", "format": "date" },
+          { "label": "Cancel at period end", "bind": "subscription.subscription.cancelAtPeriodEnd", "format": "boolean" }
+        ] }] },
+        { "type": "stat-grid", "source": "subscription.limits", "items": [
+          { "label": "Games", "bind": "maxGames" }, { "label": "Player checks/day", "bind": "dailyPlayerChecks" }, { "label": "Top-ups/day", "bind": "dailyTopups" }, { "label": "API keys", "bind": "maxApiKeys" }
+        ] },
+        { "type": "timeline", "source": "history", "item": { "at": "createdAt", "title": "type", "detail": "toStatus" } }
+      ],
+      "actions": [
+        { "id": "cancel", "label": "Cancel at period end", "when": "subscription.active && !subscription.subscription.cancelAtPeriodEnd", "requires": "role == OWNER", "method": "POST", "path": "/subscriptions/cancel", "confirm": "Cancel at the end of the paid period?", "onSuccess": [{ "invalidate": ["subscription", "history"] }] },
+        { "id": "resume", "label": "Keep my subscription", "when": "subscription.subscription.cancelAtPeriodEnd", "requires": "role == OWNER", "method": "POST", "path": "/subscriptions/resume", "onSuccess": [{ "invalidate": ["subscription", "history"] }] }
+      ]
+    },
+    {
+      "id": "api-keys",
+      "route": "/settings/api-keys",
+      "title": "API keys",
+      "auth": "session",
+      "requires": ["capability:canUseApiKeys", "capability:emailVerified"],
+      "data": [{ "key": "keys", "method": "GET", "path": "/api-keys" }],
+      "ui": [
+        { "type": "banner", "when": "!subscription.apiAccess", "tone": "upsell", "message": "API access requires the Pro plan", "cta": { "label": "Upgrade", "navigate": "/billing/plans" } },
+        { "type": "table", "source": "keys", "columns": [
+          { "key": "name" }, { "key": "prefix", "format": "code" }, { "key": "scopes" }, { "key": "status", "format": "status" },
+          { "key": "createdAt", "format": "date" }, { "key": "lastUsedAt", "format": "date" }, { "key": "expiresAt", "format": "date" }, { "key": "createdBy.name" }
+        ], "rowActions": [
+          { "label": "Usage", "navigate": "/settings/api-keys/$row.id/usage" },
+          { "label": "Rotate", "when": "row.status === 'active'", "action": "rotate" },
+          { "label": "Revoke", "when": "row.status === 'active'", "action": "revoke" }
+        ] },
+        { "type": "secret-reveal", "when": "state.created", "value": "state.created.key", "warning": "This secret is shown once and cannot be retrieved later", "acknowledgeLabel": "I stored it" }
+      ],
+      "create": { "fields": [
+        { "name": "name", "type": "text", "required": true, "min": 2, "max": 60 },
+        { "name": "scopes", "type": "multi-select", "optionsFrom": "enums.ApiKeyScope", "default": ["READ"] },
+        { "name": "expiresAt", "type": "date", "required": false }
+      ] },
+      "actions": [
+        { "id": "create", "method": "POST", "path": "/api-keys", "body": { "name": "$form.name", "scopes": "$form.scopes", "expiresAt": "$form.expiresAt" }, "onSuccess": [{ "bind": "state.created", "from": "response" }, { "invalidate": ["keys"] }] },
+        { "id": "rotate", "method": "POST", "path": "/api-keys/$row.id/rotate", "confirm": "The old key stops working immediately", "onSuccess": [{ "bind": "state.created", "from": "response" }, { "invalidate": ["keys"] }] },
+        { "id": "revoke", "method": "DELETE", "path": "/api-keys/$row.id", "confirm": "Revoke this key?", "onSuccess": [{ "invalidate": ["keys"] }] }
+      ]
+    },
+    {
+      "id": "api-key.usage",
+      "route": "/settings/api-keys/:id/usage",
+      "title": "API key usage",
+      "auth": "session",
+      "data": [{ "key": "usage", "method": "GET", "path": "/api-keys/$route.id/usage", "query": { "days": "$state.days" } }],
+      "ui": [
+        { "type": "stat-grid", "source": "usage", "items": [{ "label": "Last used", "bind": "lastUsedAt", "format": "date" }] },
+        { "type": "chart", "source": "usage.days", "kind": "bar", "x": "day", "series": [{ "field": "orders", "label": "Orders" }, { "field": "playerChecks", "label": "Player checks" }] }
+      ],
+      "filters": [{ "name": "days", "type": "segmented", "options": [7, 30, 90], "default": 30 }]
+    },
+    {
+      "id": "admin.organizations",
+      "route": "/admin/organizations",
+      "title": "Organizations",
+      "auth": "session",
+      "requires": ["capability:isSuperAdmin"],
+      "data": [{ "key": "orgs", "method": "GET", "path": "/admin/organizations", "query": { "search": "$state.search", "page": "$state.page" } }],
+      "ui": [{ "type": "table", "source": "orgs.data", "columns": [
+        { "key": "name" }, { "key": "slug", "format": "code" }, { "key": "owner.email" }, { "key": "plan" }, { "key": "subscriptionStatus", "format": "status" },
+        { "key": "currentPeriodEnd", "format": "date" }, { "key": "counts", "format": "object" }, { "key": "createdAt", "format": "date" }
+      ], "rowActions": [{ "label": "Open", "navigate": "/admin/organizations/$row.id" }] }],
+      "filters": [{ "name": "search", "type": "search", "help": "Name, slug or owner email" }]
+    },
+    {
+      "id": "admin.organization",
+      "route": "/admin/organizations/:id",
+      "title": "Organization",
+      "auth": "session",
+      "requires": ["capability:isSuperAdmin"],
+      "data": [{ "key": "org", "method": "GET", "path": "/admin/organizations/$route.id" }],
+      "ui": [
+        { "type": "detail", "sections": [
+          { "title": "Account", "fields": [
+            { "label": "Name", "bind": "org.name" }, { "label": "Slug", "bind": "org.slug", "format": "code" }, { "label": "Status", "bind": "org.status", "format": "status" },
+            { "label": "Owner", "bind": "org.owner.email" }, { "label": "Members", "bind": "org.memberships.length" }, { "label": "Orders", "bind": "org._count.orders" }, { "label": "Checks", "bind": "org._count.playerChecks" }
+          ] },
+          { "title": "Subscription", "fields": [
+            { "label": "Plan", "bind": "org.subscription.plan.code" }, { "label": "Status", "bind": "org.subscription.status", "format": "status" },
+            { "label": "Interval", "bind": "org.subscription.interval" }, { "label": "Period end", "bind": "org.subscription.currentPeriodEnd", "format": "date" }
+          ] },
+          { "title": "Quota override", "fields": [
+            { "label": "Player checks", "bind": "org.quotaOverride.dailyPlayerChecks" }, { "label": "Top-ups", "bind": "org.quotaOverride.dailyTopups" },
+            { "label": "API keys", "bind": "org.quotaOverride.maxApiKeys" }, { "label": "Games", "bind": "org.quotaOverride.maxGames" }, { "label": "Note", "bind": "org.quotaOverride.note" }
+          ] }
+        ] }
+      ],
+      "forms": [
+        { "id": "subscription-form", "fields": [
+          { "name": "planCode", "type": "select", "options": ["TRIAL", "STARTER", "PRO"], "required": true },
+          { "name": "status", "type": "select", "optionsFrom": "enums.SubscriptionStatus" },
+          { "name": "interval", "type": "select", "optionsFrom": "enums.BillingInterval" },
+          { "name": "currentPeriodEnd", "type": "date" }
+        ] },
+        { "id": "quota-form", "fields": [
+          { "name": "dailyPlayerChecks", "type": "number", "min": 0, "nullable": true },
+          { "name": "dailyTopups", "type": "number", "min": 0, "nullable": true },
+          { "name": "maxApiKeys", "type": "number", "min": 0, "nullable": true },
+          { "name": "maxGames", "type": "number", "min": 0, "nullable": true },
+          { "name": "note", "type": "text", "max": 500, "nullable": true }
+        ] }
+      ],
+      "actions": [
+        { "id": "change-subscription", "method": "PATCH", "path": "/admin/organizations/$route.id/subscription", "body": "$form.subscription-form", "confirm": "Apply this manual subscription change?", "onSuccess": [{ "invalidate": ["org"] }] },
+        { "id": "set-quotas", "method": "PATCH", "path": "/admin/organizations/$route.id/quotas", "body": "$form.quota-form", "onSuccess": [{ "invalidate": ["org"] }] }
+      ]
+    },
+    {
+      "id": "admin.operations",
+      "route": "/admin/operations",
+      "title": "Operations",
+      "auth": "session",
+      "requires": ["capability:isSuperAdmin"],
+      "tabs": ["stats", "providers", "audit"],
+      "data": [
+        { "key": "stats", "method": "GET", "path": "/admin/stats", "when": "tab == 'stats'" },
+        { "key": "providers", "method": "GET", "path": "/admin/providers", "when": "tab == 'providers'" },
+        { "key": "audit", "method": "GET", "path": "/admin/audit-logs", "when": "tab == 'audit'", "query": { "orgId": "$state.orgId", "action": "$state.action", "actorUserId": "$state.actorUserId", "page": "$state.page" } }
+      ],
+      "ui": [
+        { "type": "stat-grid", "when": "tab == 'stats'", "source": "stats", "items": [
+          { "label": "Organizations", "bind": "organizations" }, { "label": "Active subscriptions", "bind": "activeSubscriptions" },
+          { "label": "Orders (30d)", "bind": "ordersLast30d.total" }, { "label": "Revenue by currency", "bind": "ordersLast30d.volumeByCurrency", "format": "object" }
+        ] },
+        { "type": "table", "when": "tab == 'providers'", "source": "providers", "columns": [
+          { "key": "code", "format": "code" }, { "key": "name" }, { "key": "kind" }, { "key": "enabled", "format": "boolean" }, { "key": "priority" }, { "key": "baseUrl" }
+        ], "rowActions": [{ "label": "Toggle", "action": "toggle-provider" }] },
+        { "type": "table", "when": "tab == 'audit'", "source": "audit.data", "columns": [
+          { "key": "createdAt", "format": "date" }, { "key": "action" }, { "key": "actorUser.email" }, { "key": "orgId", "format": "code" }, { "key": "targetType" }, { "key": "targetId", "format": "code" }
+        ] }
+      ],
+      "actions": [
+        { "id": "toggle-provider", "method": "PATCH", "path": "/admin/providers/$row.code", "body": { "enabled": "!row.enabled" }, "onSuccess": [{ "invalidate": ["providers"] }] },
+        { "id": "sync-catalog", "label": "Sync catalog", "method": "POST", "path": "/admin/catalog/sync", "confirm": "Refresh games and products from the upstream?", "onSuccess": [{ "toast": "Catalog synchronized" }] },
+        { "id": "create-provider", "method": "POST", "path": "/admin/providers", "fields": ["code", "name", "kind", "enabled", "priority", "baseUrl"] }
+      ]
+    }
+  ],
+  "polling": [
+    { "resource": "order", "while": "status in [PENDING, PROCESSING]", "everySeconds": 5, "stopAfterSeconds": 600, "onStop": "show manual-refresh hint" },
+    { "resource": "subscription", "when": "after checkout redirect", "everySeconds": 5, "stopAfterSeconds": 120 },
+    { "resource": "dashboard", "everySeconds": 60, "when": "tab visible" }
+  ],
+  "rules": [
+    "Every request sends the session cookie; add x-organization-id from /auth/me.memberships[current].orgId",
+    "On UNAUTHENTICATED clear local state and navigate to /login",
+    "Never expose an API key secret twice: render it only from the create/rotate response",
+    "Disable any write action when subscription.writeAccess is false and show the renewal banner",
+    "Show quota warnings when a response contains quota.softLimitReached = true",
+    "Do not cache order or subscription responses: status changes asynchronously",
+    "Money fields are strings; sum only inside one currency bucket",
+    "Treat every list as paginated, even when the first response fits on one page"
+  ],
+  "versioning": {
+    "policy": "additive only inside v1; removing or renaming a screen/action requires schema fondeo.sdui/v2",
+    "unknownKeys": "ignore",
+    "sourceOfTruth": "OpenAPI (/docs/openapi.json) for payload shapes; this file for UI semantics, gating and actions"
+  }
+}
