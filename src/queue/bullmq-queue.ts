@@ -33,6 +33,7 @@ export class BullMqQueue implements QueuePort, OnModuleDestroy {
   async add(name: JobName, payload: Record<string, unknown>, options: EnqueueOptions = {}): Promise<void> {
     await this.queue.add(name, payload, {
       delay: options.delayMs ?? 0,
+      ...(options.jobId ? { jobId: options.jobId } : {}),
       attempts: 3,
       backoff: { type: 'exponential', delay: 5_000 },
       removeOnComplete: 1_000,

@@ -91,7 +91,6 @@ export class CatalogService {
       );
     }
 
-    const upstream = upstreamProducts[0]!.upstream;
     for (const product of upstreamProducts) {
       operations.push(
         this.prisma.product.upsert({
@@ -126,15 +125,23 @@ export class CatalogService {
       );
     }
 
-    operations.push(
-      this.prisma.product.updateMany({
-        where: {
-          upstream,
-          externalId: { notIn: upstreamProducts.map((product) => product.externalId) },
-        },
-        data: { available: false },
-      }),
-    );
+    const byUpstream = new Map<string, string[]>();
+    for (const product of upstreamProducts) {
+      const upstream = product.upstream;
+      const ids = byUpstream.get(upstream) ?? [];
+      ids.push(product.externalId);
+      byUpstream.set(upstream, ids);
+    }
+    // Deactivate the stale products of each upstream present in this sync, not only the
+    // first one: with two providers, the second provider's removed items stayed available.
+    for (const [upstream, externalIds] of byUpstream) {
+      operations.push(
+        this.prisma.product.updateMany({
+          where: { upstream, externalId: { notIn: externalIds } },
+          data: { available: false },
+        }),
+      );
+    }
 
     // shortcut: one transaction for the whole catalog; chunk it if a provider ever
     // returns thousands of products (long transaction / statement timeout).

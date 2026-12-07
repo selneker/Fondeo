@@ -332,6 +332,11 @@ export class AuthService {
     ttlMs = 24 * 60 * 60 * 1000,
   ): Promise<{ token: string }> {
     const token = randomToken(32);
+    // A new link invalidates the previous unused one: only the latest reset/verify works.
+    await this.prisma.verificationToken.updateMany({
+      where: { userId, type, usedAt: null },
+      data: { usedAt: new Date() },
+    });
     await this.prisma.verificationToken.create({
       data: {
         tokenHash: sha256(token),

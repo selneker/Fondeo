@@ -45,17 +45,16 @@ export class Shop2TopupClient implements TopupProvider {
   }
 
   async listProducts(): Promise<NormalizedProduct[]> {
-    const categories = arrayOf(await this.request('/catalog/categories'), 'categories') ?? [];
+    const categories = await this.listAll('/catalog/categories', 'categories');
     const rows: Array<{ item: Record<string, unknown>; categoryName?: string }> = [];
 
     for (const rawCategory of categories) {
       const category = recordOf(rawCategory);
       const categoryId = numberOf(category, 'id');
       if (!category || categoryId === undefined) continue;
-      const subcategories = arrayOf(
-        await this.request(`/catalog/subcategories?categoryId=${categoryId}`),
-        'subcategories',
-      ) ?? [];
+      const subcategories = await this.listAll('/catalog/subcategories', 'subcategories', {
+        categoryId: String(categoryId),
+      });
       for (const rawItem of subcategories) {
         const item = recordOf(rawItem);
         if (!item) continue;
@@ -149,6 +148,41 @@ export class Shop2TopupClient implements TopupProvider {
     }
     if (body.success !== true) throw errorFromBody(body);
     return body;
+  }
+
+  /**
+   * Walks every page of a catalog list. The first request keeps the historical URL
+   * (no `page` param) so existing integrations and tests are unaffected; later pages
+   * are fetched only when the response advertises `pagination.total_pages > 1`.
+   */
+  private async listAll(
+    path: string,
+    key: string,
+    query: Record<string, string> = {},
+  ): Promise<unknown[]> {
+    const base = new URLSearchParams(query).toString();
+    const first = await this.fetchList(base ? `${path}?${base}` : path, key);
+    const rows = [...first.rows];
+    const totalPages = Math.min(first.totalPages, 50);
+    for (let page = 2; page <= totalPages; page += 1) {
+      const params = new URLSearchParams(base);
+      params.set('page', String(page));
+      const next = await this.fetchList(`${path}?${params.toString()}`, key);
+      if (next.rows.length === 0) break;
+      rows.push(...next.rows);
+    }
+    return rows;
+  }
+
+  private async fetchList(
+    url: string,
+    key: string,
+  ): Promise<{ rows: unknown[]; totalPages: number }> {
+    const body = await this.request(url);
+    return {
+      rows: arrayOf(body, key) ?? [],
+      totalPages: numberOf(recordOf(body.pagination), 'total_pages') ?? 1,
+    };
   }
 
   /**

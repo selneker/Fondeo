@@ -40,11 +40,7 @@ export function verifyStandardWebhook(options: {
   const keyVariants: Array<string | Buffer> = [secret];
   const withoutPrefix = secret.startsWith('whsec_') ? secret.slice('whsec_'.length) : secret;
   keyVariants.push(withoutPrefix);
-  try {
-    keyVariants.push(Buffer.from(withoutPrefix, 'base64'));
-  } catch {
-    // ignore invalid base64 secrets
-  }
+  keyVariants.push(Buffer.from(withoutPrefix, 'base64'));
 
   const expected = signature.split(' ').flatMap((part) => part.split(',')).filter((part) => part !== 'v1');
   for (const key of keyVariants) {

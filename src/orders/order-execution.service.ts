@@ -72,7 +72,7 @@ export class OrderExecutionService implements OnModuleInit {
           where: { id: order.id },
           data: { upstream: provider, upstreamOrderId: result.upstreamOrderId, status: 'PROCESSING' },
         });
-        await this.queue.add('order.poll', { orderId: order.id }, { delayMs: POLL_DELAY_MS });
+        await this.queue.add('order.poll', { orderId: order.id }, { delayMs: POLL_DELAY_MS, jobId: `order.poll:${order.id}` });
       }
     } catch (error) {
       await this.onExecutionError(order, attempt, error);
@@ -106,7 +106,13 @@ export class OrderExecutionService implements OnModuleInit {
       this.logger.error(`Order ${order.id} failed after ${MAX_POLLS} polls, manual retry required`);
       return;
     }
-    await this.prisma.order.update({ where: { id: order.id }, data: { pollAttempts: polls } });
+    // CAS on pollAttempts: two workers polling the same order must not both advance the
+    // counter (which could mark the order FAILED while the upstream had in fact settled).
+    const claimedPoll = await this.prisma.order.updateMany({
+      where: { id: order.id, status: 'PROCESSING', pollAttempts: order.pollAttempts },
+      data: { pollAttempts: polls },
+    });
+    if (claimedPoll.count === 0) return;
 
     try {
       const result = await this.registry.getStatus(order.upstream, order.upstreamOrderId);
@@ -115,13 +121,13 @@ export class OrderExecutionService implements OnModuleInit {
       } else if (result.status === 'failed') {
         await this.finish(order, 'FAILED', order.upstream, order.upstreamOrderId, result.failureCode, result.failureMessage);
       } else {
-        await this.queue.add('order.poll', { orderId: order.id }, { delayMs: POLL_DELAY_MS });
+        await this.queue.add('order.poll', { orderId: order.id }, { delayMs: POLL_DELAY_MS, jobId: `order.poll:${order.id}` });
       }
     } catch (error) {
       this.logger.warn(
         `Polling order ${order.id} failed: ${error instanceof Error ? error.message : String(error)}`,
       );
-      await this.queue.add('order.poll', { orderId: order.id }, { delayMs: POLL_DELAY_MS });
+      await this.queue.add('order.poll', { orderId: order.id }, { delayMs: POLL_DELAY_MS, jobId: `order.poll:${order.id}` });
     }
   }
 
@@ -145,7 +151,7 @@ export class OrderExecutionService implements OnModuleInit {
       await this.queue.add(
         'order.execute',
         { orderId: order.id },
-        { delayMs: Math.min(attempt, 5) * 15_000 },
+        { delayMs: Math.min(attempt, 5) * 15_000, jobId: `order.execute:${order.id}:${attempt + 1}` },
       );
       this.logger.warn(`Order ${order.id} failed (attempt ${attempt}), retrying: ${message}`);
       return;

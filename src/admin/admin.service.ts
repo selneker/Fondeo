@@ -166,7 +166,7 @@ export class AdminService {
   async updateProvider(
     code: string,
     actorUserId: string,
-    input: { enabled?: boolean; priority?: number; baseUrl?: string; name?: string },
+    input: { enabled?: boolean; priority?: number; name?: string },
   ) {
     const existing = await this.prisma.upstreamProvider.findUnique({ where: { code } });
     if (!existing) throw AppError.notFound('Provider', code);
@@ -175,7 +175,6 @@ export class AdminService {
       data: {
         enabled: input.enabled,
         priority: input.priority,
-        baseUrl: input.baseUrl,
         name: input.name,
       },
     });
@@ -192,7 +191,7 @@ export class AdminService {
 
   async createProvider(
     actorUserId: string,
-    input: { code: string; name: string; kind: UpstreamKind; enabled?: boolean; priority?: number; baseUrl?: string },
+    input: { code: string; name: string; kind: UpstreamKind; enabled?: boolean; priority?: number },
   ) {
     let provider: UpstreamProvider;
     try {
@@ -203,7 +202,6 @@ export class AdminService {
           kind: input.kind,
           enabled: input.enabled ?? true,
           priority: input.priority ?? 100,
-          baseUrl: input.baseUrl,
         },
       });
     } catch (error) {

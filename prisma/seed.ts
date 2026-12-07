@@ -148,7 +148,7 @@ async function main(): Promise<void> {
         isSuperAdmin: true,
         emailVerifiedAt: new Date(),
       },
-      update: { isSuperAdmin: true, emailVerifiedAt: new Date(), passwordHash: await hashPassword(adminPassword) },
+      update: { isSuperAdmin: true, emailVerifiedAt: new Date() },
     });
     console.warn(`Super admin ensured: ${adminEmail}`);
   }
