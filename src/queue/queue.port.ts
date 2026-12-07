@@ -4,6 +4,8 @@ export type JobName = 'order.execute' | 'order.poll';
 
 export interface EnqueueOptions {
   delayMs?: number;
+  /** Deterministic id: BullMQ drops a job with an id that is already queued. */
+  jobId?: string;
 }
 
 export interface QueuePort {
