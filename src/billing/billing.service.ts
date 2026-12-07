@@ -43,6 +43,25 @@ export class BillingService {
       throw new AppError(ERROR_CODES.NOT_FOUND, 'Plan not found');
     }
 
+    // One organization has a single subscription row (Subscription.orgId is unique).
+    // Starting a second checkout while a provider subscription is live would create a
+    // second paying subscription the database can no longer track or cancel.
+    const current = await this.prisma.subscription.findUnique({
+      where: { orgId },
+      select: { status: true, providerSubscriptionId: true },
+    });
+    if (
+      current?.providerSubscriptionId &&
+      (current.status === SubscriptionStatus.ACTIVE ||
+        current.status === SubscriptionStatus.TRIALING ||
+        current.status === SubscriptionStatus.PAST_DUE)
+    ) {
+      throw new AppError(
+        ERROR_CODES.CONFLICT,
+        'This organization already has an active subscription. Cancel it before starting a new checkout.',
+      );
+    }
+
     const result = await this.provider.createCheckout({
       orgId,
       planCode: plan.code,
