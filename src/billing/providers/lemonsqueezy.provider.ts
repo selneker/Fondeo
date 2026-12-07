@@ -120,6 +120,8 @@ export class LemonSqueezyBillingProvider implements BillingProviderPort {
     if (!body) return null;
     const meta = recordOf(body.meta);
     const eventType = stringOf(meta, 'event_name') ?? stringOf(body, 'event_name') ?? 'unknown';
+    // Allowlist: order_created carries an order id in `data.id`, not a subscription id.
+    if (!eventType.startsWith('subscription_')) return null;
     const data = recordOf(body.data) ?? body;
     const attributes = recordOf(data.attributes) ?? data;
     const custom = recordOf(meta?.custom_data) ?? recordOf(attributes.custom_data) ?? {};
