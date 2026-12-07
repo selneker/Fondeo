@@ -9,7 +9,7 @@
     "endpointReference": "/docs/ENDPOINTS.md",
     "sessionCookie": "fondeo_session",
     "locale": "fr-MG",
-    "defaultCurrency": "EUR"
+    "defaultCurrency": "USD"
   },
   "purpose": [
     "Server-driven description of the reseller panel. The front agent owns visuals and routing internals;",
