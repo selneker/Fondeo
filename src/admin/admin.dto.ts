@@ -48,7 +48,6 @@ export const updateProviderSchema = z
   .object({
     enabled: z.boolean().optional(),
     priority: z.coerce.number().int().min(1).max(1000).optional(),
-    baseUrl: z.string().url().max(300).optional(),
     name: z.string().trim().min(2).max(80).optional(),
   })
   .refine((value) => Object.keys(value).length > 0, { message: 'At least one field must be provided' });
@@ -60,6 +59,5 @@ export const createProviderSchema = z.object({
   kind: z.nativeEnum(UpstreamKind),
   enabled: z.boolean().optional(),
   priority: z.coerce.number().int().min(1).max(1000).optional(),
-  baseUrl: z.string().url().max(300).optional(),
 });
 export class CreateProviderDto extends createZodDto(createProviderSchema) {}
