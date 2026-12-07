@@ -3471,17 +3471,16 @@ table.tbl { width: 100%; border-collapse: collapse; font-size: 0.92rem; }
       if (!c.emailVerified) showBanner($('#pl-gate'), 'warning', 'Vérifiez votre e-mail avant de démarrer un paiement.', '#/settings/profile', 'Profil');
       if (!c.canManageBilling) showBanner($('#pl-gate'), 'warning', 'Seuls les propriétaires et admins peuvent lancer un paiement.');
       $('#pl-table').innerHTML = tableHTML([
-        { label: 'Plan' }, { label: 'Mensuel', num: true }, { label: 'Annuel', num: true }, { label: 'Devise' },
+        { label: 'Plan' }, { label: 'Mensuel', num: true }, { label: 'Devise' },
         { label: 'Top-ups / jour' }, { label: 'Accès API' }, { label: '' }
       ], plans, function (p) {
         var current = sub && sub.plan && sub.plan.code === p.code;
         return '<tr><td><b>' + esc(p.name || p.code) + '</b>' + (current ? ' <span class="bdg bdg--info">Actuel</span>' : '') + '</td>' +
-          '<td class="num">' + fmtMoney(p.priceMonthly, p.currency) + '</td><td class="num">' + fmtMoney(p.priceYearly, p.currency) + '</td>' +
+          '<td class="num">' + fmtMoney(p.priceMonthly, p.currency) + '</td>' +
           '<td>' + esc(p.currency || '—') + '</td><td>' + esc(p.limits && p.limits.dailyTopups != null ? p.limits.dailyTopups : 'Illimité') + '</td>' +
           '<td>' + cell(p.apiAccess, 'boolean') + '</td>' +
           '<td class="wrap">' + (p.code === 'TRIAL' ? '' :
-            '<button type="button" class="rowact" data-checkout="' + esc(p.code) + '|MONTH">Mensuel</button>' +
-            '<button type="button" class="rowact" data-checkout="' + esc(p.code) + '|YEAR">Annuel</button>') + '</td></tr>';
+            '<button type="button" class="rowact" data-checkout="' + esc(p.code) + '|MONTH">Mensuel</button>') + '</td></tr>';
       });
     }).catch(function (err) { if (seq === state.renderSeq) handleErr(err, { view: view }); });
   }
