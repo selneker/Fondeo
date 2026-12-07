@@ -67,6 +67,11 @@ Lis le cahier des charges ci-dessous en entier, puis :
 - Propose les textes AVANT de modifier : (1) retirer les faux témoignages (Abidjan, Dakar, Douala) ; (2) mentionner Madagascar et l'Ariary ; (3) afficher « Tarif de bêta : Starter 4,99 $ / Pro 9,99 $, peut évoluer » ; (4) corriger « API Keys illimitées » en « jusqu'à 10 clés » ; (5) retirer les jeux non prouvés (liste réelle = catalogue synchronisé) ; (6) supprimer les prix en « F ».
 - Le fondateur approuve le texte, puis tu modifies.
 - **Fini quand** : plus aucune mention d'Abidjan/Dakar/Douala ni de « F » comme monnaie.
+- A0 (lecture seule, en attente) : la clé Shop2Topup est absente de l'environnement de l'agent. La page revendeur annonce **500+ jeux** ; à confronter au catalogue réel avant d'élargir la liste. Tant que A0 n'est pas faite : seuls Free Fire, Mobile Legends, PUBG Mobile + « liste complète dans le panel » (PR #11).
+
+### T4b – `test/seed-plan-pricing` (après T4)
+- Un test qui valide les prix, la devise et l'essai de 14 jours du seed. Plan et checklist d'abord.
+- Signaler l'incohérence : TRIAL a `maxGames: 4` mais seuls **3** jeux sont `trialAllowed` (`prisma/seed.ts`).
 
 ### T5 – `chore/versioning-and-ci`
 - Plan d'abord : release-please vs semantic-release, avec avantages/inconvénients ; recommandation.
@@ -83,13 +88,15 @@ Lis le cahier des charges ci-dessous en entier, puis :
 - Livre un runbook : variables d'environnement par environnement (noms), services nécessaires (API Node, PostgreSQL, Redis), vérifications de démarrage, `migrate deploy`, `/health` et `/health/ready`, rotation des secrets, sauvegarde/restauration, retour arrière.
 - Rappelle les contraintes de production déjà dans le code : Redis/BullMQ obligatoires, mode simulé refusé, secrets requis.
 - Liste les questions à poser à l'hébergeur : IP sortante fixe, sauvegardes, Redis inclus, cookies/domaine.
+- La clé Shop2Topup est restreinte par **liste d'IP** : l'hôte doit avoir une **IP sortante fixe**, à déclarer chez Shop2Topup (déjà noté dans `docs/DEPLOYMENT.md`, PR #3).
 - Préciser la **version PostgreSQL cible de l'hébergeur** (le dépôt est vérifié sur 18.3 uniquement, cible annoncée 15+) et que **le seed se lance séparément** après `migrate deploy` : les prix des plans vivent dans `prisma/seed.ts`, pas dans les migrations.
 - **Fini quand** : le fondateur peut déployer en suivant le runbook sans aide. **Le déploiement réel attend le choix de l'hébergeur.**
 
 ### T8 – Plan seul : `feat/wallet-ledger` (aucun code cette semaine)
 - Rends un plan : tables, types d'écritures, invariants, tests prévus, effort S/M/L.
 - Règles produit déjà décidées : solde interne en USD ; grand livre en ajout seul (jamais de mise à jour de solde) ; 1 USDT = 1 USD au départ ; arrondi vers le bas à 6 décimales ; aucun solde négatif ; clés d'idempotence uniques ; séparation `costPrice` / `salePrice` ; règle de solvabilité (somme des soldes ≤ fonds détenus) ; alerte de solde bas.
-- Points à intégrer au plan : (a) **devise des produits** — le seed crée les produits en `EUR` (`prisma/seed.ts`) alors que Shop2Topup peut renvoyer `USD` (`src/integrations/shop2topup/shop2topup.client.ts`, `currencyFor` retourne `USD` par défaut) ; (b) **mélange de devises** dans `src/orders/dashboard.service.ts`, `stats()` : `successVolume` et `averageOrderValue` additionnent toutes les devises et le panel les formate avec sa devise par défaut.
+- Points à intégrer au plan : (a) **devise des produits** — le seed crée les produits en `EUR` (`prisma/seed.ts`) alors que Shop2Topup peut renvoyer `USD` (`src/integrations/shop2topup/shop2topup.client.ts`, `currencyFor` retourne `USD` par défaut) ; (b) **mélange de devises** dans `src/orders/dashboard.service.ts`, `stats()` : `successVolume` et `averageOrderValue` additionnent toutes les devises et le panel les formate avec sa devise par défaut ; (c) **remboursements amont** recrédités sur le solde interne ; (d) **validation de joueur** — comparer Shop2Topup et Neferbyte (couverture, prix, conditions), sans rien changer ; (e) **taux de change P2P.army** — API publique ou non, conditions, repli sur le dernier taux connu et taux manuel admin.
+- Le plan doit inclure des tests d'isolation (solde, dépôts, crédit admin) et un **test de concurrence sur le débit** (jamais de solde négatif).
 - **Fini quand** : plan approuvé. Le code est prévu en semaine 2.
 
 ## 4. Hors périmètre cette semaine
