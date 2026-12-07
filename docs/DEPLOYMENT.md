@@ -1,5 +1,7 @@
 # Deployment
 
+> **Option VPS + tunnel : hébergement non encore choisi.**
+
 ## Decided architecture
 
 ```
@@ -42,6 +44,8 @@ The process refuses to boot with `NODE_ENV=production` unless all of these are s
 - `DATABASE_URL`, `REDIS_URL`, `CACHE_DRIVER=redis`, `QUEUE_DRIVER=bullmq`
 - `INTEGRATIONS_MODE=live` + `SHOP2TOPUP_BASE_URL`, `SHOP2TOPUP_API_KEY`,
   `SHOP2TOPUP_WEBHOOK_SECRET`, `NEFERBYTE_BASE_URL`, `NEFERBYTE_API_KEY`
+- La clé Shop2Topup est restreinte par **liste d'IP** : l'hôte doit avoir une **IP sortante
+  fixe**, déclarée dans le compte Shop2Topup. Une IP flottante casse le catalogue et les commandes.
 - `MAIL_PROVIDER=resend` + `RESEND_API_KEY`, `MAIL_FROM`
 - billing: `BILLING_PROVIDER=polar` + `POLAR_ACCESS_TOKEN`, `POLAR_WEBHOOK_SECRET`
   (+ product ids) or `BILLING_PROVIDER=lemonsqueezy` + `LEMONSQUEEZY_API_KEY`,
@@ -199,7 +203,7 @@ invisible to Prisma and the next migration fails unpredictably.
 
 - No host, no domain, no provider/billing credentials exist yet: nothing here has been
   deployed or booted in production.
-- The initial migration has not been executed against a real PostgreSQL (the local
-  throwaway-cluster test was blocked on installing PostgreSQL).
+- The `0_init` baseline was applied once on a disposable PostgreSQL 18.3 (T1) and
+  `migrate diff` reported no difference; it has never been applied to a production host.
 - No CI: builds currently run on the host. Add a GitHub Actions workflow (build, test,
   artifact, SSH deploy) before scaling past one operator.
