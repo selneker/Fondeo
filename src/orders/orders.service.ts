@@ -61,22 +61,28 @@ export class OrdersService {
 
   async create(orgId: string, auth: AuthContext, input: CreateOrderInput): Promise<CreateOrderResult> {
     const idempotencyKey = input.idempotencyKey?.trim() || `auto:${randomUUID()}`;
+    const gameCode = input.gameCode.trim().toUpperCase();
+    const quantity = input.quantity ?? 1;
 
-    // Fast path: a retried request returns the already-created order.
+    // Fast path: a retried request returns the already-created order. A reused key
+    // with a different body must fail loudly instead of silently replaying the old order.
     const existing = await this.prisma.order.findUnique({
       where: { orgId_idempotencyKey: { orgId, idempotencyKey } },
     });
-    if (existing) return { order: existing, replayed: true };
+    if (existing) {
+      return {
+        order: this.assertReplayMatches(existing, gameCode, input.productExternalId, input.playerId, quantity),
+        replayed: true,
+      };
+    }
 
     const entitlements = await this.entitlements.get(orgId);
     if (!entitlements.writeAccess) {
       throw new AppError(ERROR_CODES.SUBSCRIPTION_REQUIRED, 'Your subscription is inactive');
     }
 
-    const gameCode = input.gameCode.trim().toUpperCase();
     await this.games.assertGameAllowed(orgId, gameCode, entitlements);
     const product = await this.catalog.findProduct(gameCode, input.productExternalId);
-    const quantity = input.quantity ?? 1;
     if (quantity < product.minQuantity || quantity > product.maxQuantity) {
       throw new AppError(ERROR_CODES.VALIDATION_ERROR, 'Quantity is out of range for this product', {
         details: { min: product.minQuantity, max: product.maxQuantity, requested: quantity },
@@ -141,7 +147,12 @@ export class OrdersService {
         const raced = await this.prisma.order.findUnique({
           where: { orgId_idempotencyKey: { orgId, idempotencyKey } },
         });
-        if (raced) return { order: raced, replayed: true };
+        if (raced) {
+          return {
+            order: this.assertReplayMatches(raced, gameCode, input.productExternalId, input.playerId, quantity),
+            replayed: true,
+          };
+        }
       }
       throw error;
     }
@@ -256,6 +267,27 @@ export class OrdersService {
       targetId: updated.id,
     });
     return updated;
+  }
+
+  private assertReplayMatches(
+    existing: Order,
+    gameCode: string,
+    productExternalId: string,
+    playerId: string,
+    quantity: number,
+  ): Order {
+    if (
+      existing.gameCode !== gameCode ||
+      existing.productExternalId !== productExternalId ||
+      existing.playerId !== playerId ||
+      existing.quantity !== quantity
+    ) {
+      throw new AppError(
+        ERROR_CODES.IDEMPOTENCY_CONFLICT,
+        'This idempotency key was already used for a different request',
+      );
+    }
+    return existing;
   }
 
   private serialize(
