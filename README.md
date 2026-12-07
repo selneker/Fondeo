@@ -129,9 +129,9 @@ and `set-cookie`.
 
 Unit tests cover password hashing, tokens/API keys, webhook signatures, entitlements, quotas, order execution
 transitions and the fake upstreams. E2E boots the whole module graph with a fake Prisma client (catching DI/guard
-wiring errors) and exercises the health endpoints. Full HTTP e2e flows against PostgreSQL and live provider
-sandboxes are **not** included because no database or upstream credentials are available in this environment; see
-`docs/ARCHITECTURE.md` for the verification checklist.
+wiring errors) and exercises the health endpoints. The tenant-isolation and admin-authorization suites run the real
+app against a disposable PostgreSQL database: set `TEST_DATABASE_URL` (localhost, database name ending in `_test`)
+and they fail loudly without it, never skipping silently.
 
 ## Known deviations and next steps
 
