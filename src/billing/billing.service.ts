@@ -149,12 +149,23 @@ export class BillingService {
   }
 
   private async applyEvent(event: NormalizedBillingEvent): Promise<boolean> {
-    const existing = await this.prisma.subscription.findFirst({
-      where: event.providerSubscriptionId
-        ? { OR: [{ orgId: event.orgId ?? '__none__' }, { providerSubscriptionId: event.providerSubscriptionId }] }
-        : { orgId: event.orgId ?? '__none__' },
-      include: { plan: true },
-    });
+    // Prefer the provider subscription id (unique) over the organization id, and never
+    // let an event carrying an orgId write a subscription that belongs to another org.
+    let existing = event.providerSubscriptionId
+      ? await this.prisma.subscription.findFirst({
+          where: { providerSubscriptionId: event.providerSubscriptionId },
+          include: { plan: true },
+        })
+      : null;
+    if (!existing && event.orgId) {
+      existing = await this.prisma.subscription.findFirst({
+        where: { orgId: event.orgId },
+        include: { plan: true },
+      });
+    }
+    if (existing && event.orgId && existing.orgId !== event.orgId) {
+      throw new AppError(ERROR_CODES.BILLING_ERROR, 'Billing event references a different organization');
+    }
 
     const orgId = event.orgId ?? existing?.orgId;
     if (!orgId) return true; // Nothing to attach this event to.

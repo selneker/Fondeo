@@ -95,6 +95,10 @@ export class PolarBillingProvider implements BillingProviderPort {
     const body = recordOf(payload);
     if (!body) return null;
     const eventType = stringOf(body, 'type') ?? 'unknown';
+    // Allowlist: only subscription lifecycle events may touch a subscription. Order
+    // events (order.paid, …) carry an order id in `data.id`, which would otherwise be
+    // stored as providerSubscriptionId and break cancel/resume.
+    if (!eventType.startsWith('subscription.')) return null;
     const data = recordOf(body.data) ?? body;
     const metadata = recordOf(data.metadata) ?? {};
     const productId = stringOf(data, 'product_id', 'productId');
