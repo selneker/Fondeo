@@ -83,11 +83,13 @@ Lis le cahier des charges ci-dessous en entier, puis :
 - Livre un runbook : variables d'environnement par environnement (noms), services nécessaires (API Node, PostgreSQL, Redis), vérifications de démarrage, `migrate deploy`, `/health` et `/health/ready`, rotation des secrets, sauvegarde/restauration, retour arrière.
 - Rappelle les contraintes de production déjà dans le code : Redis/BullMQ obligatoires, mode simulé refusé, secrets requis.
 - Liste les questions à poser à l'hébergeur : IP sortante fixe, sauvegardes, Redis inclus, cookies/domaine.
+- Préciser la **version PostgreSQL cible de l'hébergeur** (le dépôt est vérifié sur 18.3 uniquement, cible annoncée 15+) et que **le seed se lance séparément** après `migrate deploy` : les prix des plans vivent dans `prisma/seed.ts`, pas dans les migrations.
 - **Fini quand** : le fondateur peut déployer en suivant le runbook sans aide. **Le déploiement réel attend le choix de l'hébergeur.**
 
 ### T8 – Plan seul : `feat/wallet-ledger` (aucun code cette semaine)
 - Rends un plan : tables, types d'écritures, invariants, tests prévus, effort S/M/L.
 - Règles produit déjà décidées : solde interne en USD ; grand livre en ajout seul (jamais de mise à jour de solde) ; 1 USDT = 1 USD au départ ; arrondi vers le bas à 6 décimales ; aucun solde négatif ; clés d'idempotence uniques ; séparation `costPrice` / `salePrice` ; règle de solvabilité (somme des soldes ≤ fonds détenus) ; alerte de solde bas.
+- Points à intégrer au plan : (a) **devise des produits** — le seed crée les produits en `EUR` (`prisma/seed.ts`) alors que Shop2Topup peut renvoyer `USD` (`src/integrations/shop2topup/shop2topup.client.ts`, `currencyFor` retourne `USD` par défaut) ; (b) **mélange de devises** dans `src/orders/dashboard.service.ts`, `stats()` : `successVolume` et `averageOrderValue` additionnent toutes les devises et le panel les formate avec sa devise par défaut.
 - **Fini quand** : plan approuvé. Le code est prévu en semaine 2.
 
 ## 4. Hors périmètre cette semaine
