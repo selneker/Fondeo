@@ -58,9 +58,11 @@ Full list and placeholders: `.env.example`. Secrets live in `/etc/fondeo/fondeo.
 ## 1. Provision the host (Ubuntu 24.04 example)
 
 ```bash
-# Node 22
+# Node 22, PostgreSQL 16 (pinned), Redis 7
 curl -fsSL https://deb.nodesource.com/setup_22.x | sudo -E bash -
-sudo apt-get install -y nodejs postgresql redis-server
+sudo apt-get install -y nodejs postgresql-16 redis-server
+sudo systemctl enable --now postgresql redis-server
+psql --version   # expect 16.x — the version this runbook targets
 
 # Service user
 sudo useradd --system --create-home --shell /usr/sbin/nologin fondeo
@@ -68,6 +70,23 @@ sudo useradd --system --create-home --shell /usr/sbin/nologin fondeo
 # Database (choose a strong password, do not paste secrets into shell history)
 sudo -u postgres psql -c "CREATE ROLE fondeo LOGIN PASSWORD 'REPLACE_ME';"
 sudo -u postgres psql -c "CREATE DATABASE fondeo OWNER fondeo;"
+
+# Redis: loopback only, password, persistence, no eviction (BullMQ drops jobs otherwise)
+sudoedit /etc/redis/redis.conf
+#   bind 127.0.0.1 -::1
+#   requirepass <strong password>
+#   appendonly yes
+#   maxmemory-policy noeviction
+sudo systemctl restart redis-server
+redis-cli -h 127.0.0.1 ping          # expect NOAUTH, proving the password is enforced
+# REDIS_URL=redis://:<password>@127.0.0.1:6379
+
+# Firewall: SSH only inbound; cloudflared connects outbound, so no web port is opened
+sudo ufw default deny incoming
+sudo ufw default allow outgoing
+sudo ufw allow OpenSSH
+sudo ufw enable
+sudo ss -ltnp | grep -E ':(5432|6379)'   # expect 127.0.0.1 only
 
 # Code + env + releases
 sudo mkdir -p /opt/fondeo/releases /etc/fondeo
@@ -181,6 +200,32 @@ Pages domain.
 pg_dump --format=custom "$DATABASE_URL" > /var/backups/fondeo-$(date +%F-%H%M).dump
 ```
 
+A dump on the same disk is not a backup. Schedule a daily dump, copy it off-host, and
+restore it into a scratch database at least monthly:
+
+```bash
+sudo install -d -m 700 /var/backups/fondeo
+sudo tee /etc/cron.daily/fondeo-backup >/dev/null <<'SH'
+#!/bin/sh
+set -eu
+umask 077
+. /etc/fondeo/fondeo.env
+pg_dump --format=custom "$DATABASE_URL" > "/var/backups/fondeo/fondeo-$(date +%F).dump"
+find /var/backups/fondeo -name 'fondeo-*.dump' -mtime +14 -delete
+SH
+sudo chmod +x /etc/cron.daily/fondeo-backup
+# then copy /var/backups/fondeo off-host (rsync/rclone/scp)
+
+# Restore test — never into the live database
+sudo -u postgres createdb fondeo_restore
+sudo -u postgres pg_restore --dbname=fondeo_restore --clean --if-exists /var/backups/fondeo/fondeo-<date>.dump
+sudo -u postgres psql -d fondeo_restore -c 'select code, "priceMonthly", currency from plans order by "sortOrder";'
+sudo -u postgres dropdb fondeo_restore
+```
+
+The restore test passes only if the three plans come back and the API boots against the
+scratch database; an untested dump is not a backup.
+
 - Cloudflare: Pages deployments can be rolled back from the dashboard; tunnel and DNS
   changes are reverted in the dashboard (no CLI undo).
 
@@ -205,5 +250,7 @@ invisible to Prisma and the next migration fails unpredictably.
   deployed or booted in production.
 - The `0_init` baseline was applied once on a disposable PostgreSQL 18.3 (T1) and
   `migrate diff` reported no difference; it has never been applied to a production host.
+- PostgreSQL is pinned to 16 in this runbook; the migrations were verified on 18.3 only,
+  so run `migrate deploy` and one restore test on the exact host version before opening.
 - No CI: builds currently run on the host. Add a GitHub Actions workflow (build, test,
   artifact, SSH deploy) before scaling past one operator.
