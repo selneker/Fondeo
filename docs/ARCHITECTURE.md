@@ -153,6 +153,8 @@ RETURNING "used";
 - Product price is snapshotted into the order at creation.
 - `PlayerVerificationService`:
   1. checks the Redis/memory cache `pc:v1:{gameCode}:{playerId}` (TTL `PLAYER_CHECK_CACHE_TTL_SECONDS`);
+     the cache is shared across organizations (the key has no `orgId`): assumed choice — a nickname is public
+     game data, not tenant data. Revisit if nicknames are ever deemed sensitive.
   2. on a miss, consumes one `PLAYER_CHECK` unit, then tries lookup providers by priority;
   3. caches hits, persists every attempt in `PlayerCheck` (cached, provider, status, error code);
   4. order creation calls the same resolver with `consumeQuota=false`, so a top-up never burns two units, and
