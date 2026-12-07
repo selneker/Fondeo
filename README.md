@@ -32,7 +32,7 @@ Resellers subscribe monthly or yearly to a plan; Fondeo does not take a commissi
 cp .env.example .env          # then set DATABASE_URL and a real API_KEY_PEPPER
 npm install
 npm run prisma:generate
-npm run prisma:migrate -- --name init   # requires a reachable PostgreSQL
+npm run prisma:deploy                    # apply committed migrations (needs PostgreSQL)
 npm run db:seed                          # plans, games, sample products, providers
 npm run dev
 ```
@@ -56,6 +56,7 @@ players containing `pending` stay pending. Billing also runs in fake mode with s
 | `npm test` | Unit tests (Jest, 1 worker) |
 | `npm run test:e2e` | E2E tests |
 | `npm run prisma:validate` | Validate the Prisma schema |
+| `npm run prisma:deploy` | Apply committed migrations (`prisma migrate deploy`) |
 | `npm run prisma:migrate` | Create/apply a dev migration |
 | `npm run db:seed` | Idempotent seed |
 | `npm run openapi:export` | Write `docs/openapi.json` (needs a reachable DB) |
@@ -141,7 +142,9 @@ sandboxes are **not** included because no database or upstream credentials are a
   provider-specific game requirements (extra fields from `/catalog/category/:id/requirements`) are not collected yet.
 - Billing cancellation is propagated to Polar/Lemon Squeezy before the local row changes (schedule/resume at period
   end); a provider rejection leaves the local state untouched.
-- No migrations are committed yet: run `prisma migrate dev --name init` against a real database.
+- `prisma/migrations/0_init` is the only committed migration. Apply it with `npm run prisma:deploy`; if a database was
+  already created with `prisma db push`, mark it once with `prisma migrate resolve --applied 0_init`. See
+  `docs/MIGRATIONS.md`.
 - Email goes through Resend (`MAIL_PROVIDER=resend`, required in production); the console adapter only logs outside
   production.
 # Fondeo
