@@ -57,6 +57,34 @@ describe('Shop2TopupClient', () => {
     );
   });
 
+  it('walks every page when the catalog response is paginated', async () => {
+    mockFetch()
+      .mockResolvedValueOnce(
+        jsonResponse({ success: true, categories: [{ id: 12, name: 'Free Fire' }], pagination: { page: 1, total_pages: 1 } }),
+      )
+      .mockResolvedValueOnce(
+        jsonResponse({
+          success: true,
+          subcategories: [{ item_id: 1, name: 'A', price: '1.00', in_stock: true, product_type: 'topup' }],
+          pagination: { page: 1, total_pages: 2 },
+        }),
+      )
+      .mockResolvedValueOnce(
+        jsonResponse({
+          success: true,
+          subcategories: [{ item_id: 2, name: 'B', price: '2.00', in_stock: true, product_type: 'topup' }],
+          pagination: { page: 2, total_pages: 2 },
+        }),
+      )
+      .mockResolvedValueOnce(jsonResponse({ success: true, price: { currency: 'USD' } }));
+
+    const products = await client.listProducts();
+
+    expect(products.map((product) => product.externalId)).toEqual(['1', '2']);
+    const urls = (global.fetch as jest.Mock).mock.calls.map((call) => String(call[0]));
+    expect(urls).toContain('https://shop2topup.test/api/endpoints/v1/catalog/subcategories?categoryId=12&page=2');
+  });
+
   it('creates an order with the documented payload and reuses the UUID', async () => {
     const fetchMock = mockFetch().mockResolvedValueOnce(
       jsonResponse({
