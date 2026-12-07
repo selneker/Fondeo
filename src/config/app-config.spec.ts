@@ -30,6 +30,10 @@ describe('loadConfig', () => {
     expect(config.docsEnabled).toBe(false);
   });
 
+  it('refuses to boot without an explicit NODE_ENV', () => {
+    expect(() => loadConfig({ DATABASE_URL: 'postgresql://user:pass@db:5432/fondeo' })).toThrow(/NODE_ENV/);
+  });
+
   it('refuses fake integrations in production', () => {
     expect(() => loadConfig({ ...productionEnv, INTEGRATIONS_MODE: 'fake' })).toThrow(/INTEGRATIONS_MODE/);
   });

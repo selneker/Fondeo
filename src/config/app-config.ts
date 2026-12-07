@@ -28,7 +28,7 @@ const optionalBoolean = z
 
 const envSchema = z
   .object({
-    NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
+    NODE_ENV: z.enum(['development', 'test', 'production']),
     PORT: envInt(3000),
     APP_URL: z.string().url().default('http://localhost:3000'),
     PANEL_URL: z.string().url().default('http://localhost:5173'),
