@@ -1,0 +1,13 @@
+# /etc/cloudflared/config.yml — copy of deploy/cloudflared/config.yml.example
+# Replace both placeholders with the values printed by `cloudflared tunnel create`.
+tunnel: REPLACE_WITH_TUNNEL_UUID
+credentials-file: /etc/cloudflared/REPLACE_WITH_TUNNEL_UUID.json
+
+ingress:
+  - hostname: api.fondeo.app
+    service: http://127.0.0.1:3000
+  - service: http_status:404
+
+originRequest:
+  connectTimeout: 10s
+  keepAliveTimeout: 90s

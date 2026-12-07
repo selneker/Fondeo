@@ -1,0 +1,27 @@
+# /etc/systemd/system/fondeo-api.service
+[Unit]
+Description=Fondeo API
+After=network-online.target postgresql.service redis-server.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=fondeo
+Group=fondeo
+WorkingDirectory=/opt/fondeo/current
+EnvironmentFile=/etc/fondeo/fondeo.env
+ExecStart=/usr/bin/node dist/main.js
+Restart=always
+RestartSec=3
+TimeoutStopSec=30
+KillSignal=SIGTERM
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/opt/fondeo
+MemoryMax=1536M
+LimitNOFILE=65535
+
+[Install]
+WantedBy=multi-user.target

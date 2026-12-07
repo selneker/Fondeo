@@ -1,0 +1,209 @@
+# Deployment
+
+> **Option VPS + tunnel : hébergement non encore choisi.**
+
+## Decided architecture
+
+```
+Internet
+  │  HTTPS (Cloudflare edge: TLS, WAF, rate limiting, cache bypass on /v1)
+  ▼
+Cloudflare Tunnel (cloudflared, outbound-only, no open ports on the host)
+  ▼
+VPS or free-tier VM: node dist/main.js  ──►  PostgreSQL (local or Neon)
+  │                                       └►  Redis (local or Upstash)
+  └─ BullMQ worker runs in the same process (src/queue/bullmq-queue.ts)
+```
+
+Why not Cloudflare Workers: this is a NestJS/Express app using `@prisma/client` over TCP,
+`ioredis` + `bullmq`, `pino`, cookie sessions and order jobs that poll upstream for up to
+10 minutes. Workers has no Node HTTP server, no Postgres/Redis TCP client, and no
+long-lived process. Running it there means a rewrite (Hono, Drizzle + Hyperdrive, Queues,
+Workflows), not a deploy configuration.
+
+Cloudflare R2 is **not used**: the API has no file or object storage. Do not create a
+bucket for this deployment.
+
+### Cost (monthly, low budget)
+
+| Piece | Option | Cost |
+| --- | --- | --- |
+| Compute | 1 VPS, 2 vCPU / 2 GB (Hetzner CX22, Contabo, OVH) | €4–6 |
+| Compute (alternative) | Oracle Cloud Always Free ARM VM | €0 (capacity/signup friction) |
+| PostgreSQL | on the same VPS, or Neon Free | €0 |
+| Redis | on the same VPS, or Upstash Free | €0 |
+| Cloudflare | Free plan + Tunnel | €0 |
+| Panel | Cloudflare Pages (static front) | €0 |
+
+## Blocking prerequisites
+
+The process refuses to boot with `NODE_ENV=production` unless all of these are set
+(`src/config/app-config.ts`, `superRefine`):
+
+- `API_KEY_PEPPER` — random, ≥ 32 chars, not starting with `dev-only`
+- `DATABASE_URL`, `REDIS_URL`, `CACHE_DRIVER=redis`, `QUEUE_DRIVER=bullmq`
+- `INTEGRATIONS_MODE=live` + `SHOP2TOPUP_BASE_URL`, `SHOP2TOPUP_API_KEY`,
+  `SHOP2TOPUP_WEBHOOK_SECRET`, `NEFERBYTE_BASE_URL`, `NEFERBYTE_API_KEY`
+- La clé Shop2Topup est restreinte par **liste d'IP** : l'hôte doit avoir une **IP sortante
+  fixe**, déclarée dans le compte Shop2Topup. Une IP flottante casse le catalogue et les commandes.
+- `MAIL_PROVIDER=resend` + `RESEND_API_KEY`, `MAIL_FROM`
+- billing: `BILLING_PROVIDER=polar` + `POLAR_ACCESS_TOKEN`, `POLAR_WEBHOOK_SECRET`
+  (+ product ids) or `BILLING_PROVIDER=lemonsqueezy` + `LEMONSQUEEZY_API_KEY`,
+  `LEMONSQUEEZY_STORE_ID`, `LEMONSQUEEZY_WEBHOOK_SECRET` (+ variant ids)
+- `COOKIE_SECURE=true`, `TRUST_PROXY=true`, `APP_URL`, `PANEL_URL`, `CORS_ORIGINS`
+
+Full list and placeholders: `.env.example`. Secrets live in `/etc/fondeo/fondeo.env`
+(mode `0600`, owned by the service user) — never in the repo, never in a systemd unit.
+
+## 1. Provision the host (Ubuntu 24.04 example)
+
+```bash
+# Node 22
+curl -fsSL https://deb.nodesource.com/setup_22.x | sudo -E bash -
+sudo apt-get install -y nodejs postgresql redis-server
+
+# Service user
+sudo useradd --system --create-home --shell /usr/sbin/nologin fondeo
+
+# Database (choose a strong password, do not paste secrets into shell history)
+sudo -u postgres psql -c "CREATE ROLE fondeo LOGIN PASSWORD 'REPLACE_ME';"
+sudo -u postgres psql -c "CREATE DATABASE fondeo OWNER fondeo;"
+
+# Code + env + releases
+sudo mkdir -p /opt/fondeo/releases /etc/fondeo
+sudo chown -R fondeo:fondeo /opt/fondeo
+sudo install -m 600 -o fondeo -g fondeo .env.example /etc/fondeo/fondeo.env   # fill it, then chmod 600
+```
+
+## 2. Build and release
+
+```bash
+SHORT_SHA=$(git rev-parse --short HEAD)
+REL=/opt/fondeo/releases/$SHORT_SHA
+git clone --depth 1 --branch main <repo-url> "$REL"
+cd "$REL"
+
+npm ci
+npx prisma generate
+npx prisma migrate deploy          # applies prisma/migrations (0_init first, then later ones)
+npm run db:seed                    # idempotent: plans, games, products, providers
+npm run build
+npm prune --omit=dev
+
+ln -sfn "$REL" /opt/fondeo/current
+sudo systemctl restart fondeo-api
+curl -fsS http://127.0.0.1:3000/health
+curl -fsS http://127.0.0.1:3000/health/ready
+```
+
+On a 2 GB host, if `tsc` gets OOM-killed, build in CI and ship `dist/` as an artifact.
+`migrate deploy` is the only migration command used in deployment; `migrate dev` is
+local-only. A migration that has never been applied to the target database must be
+baselined first — see “Existing database” below.
+
+## 3. systemd
+
+`deploy/systemd/fondeo-api.service.example` → `/etc/systemd/system/fondeo-api.service`:
+
+```bash
+sudo cp deploy/systemd/fondeo-api.service.example /etc/systemd/system/fondeo-api.service
+sudo systemctl daemon-reload
+sudo systemctl enable --now fondeo-api
+journalctl -u fondeo-api -f
+```
+
+The web server and the BullMQ worker are the same process; do not scale it to several
+instances without moving the worker out first (in-process worker, see
+`src/queue/bullmq-queue.ts`).
+
+## 4. Cloudflare
+
+Prerequisites: the zone (`fondeo.app`) is active on the account, and either
+`npx wrangler login` (OAuth, no token on disk) or a scoped `CLOUDFLARE_API_TOKEN` exported
+in your own shell (`Zone:DNS:Edit`, `Zone:Zone Settings:Edit`, `Zone:Zone WAF:Edit`,
+`Account:Cloudflare Tunnel:Edit`). Never paste the token into a file, a commit or a chat.
+
+```bash
+# Tunnel: outbound-only connection, no inbound ports to open
+cloudflared tunnel login
+cloudflared tunnel create fondeo-api
+cloudflared tunnel route dns fondeo-api api.fondeo.app
+sudo cp deploy/cloudflared/config.yml.example /etc/cloudflared/config.yml   # set tunnel id
+sudo cloudflared service install
+sudo systemctl enable --now cloudflared
+```
+
+Dashboard settings (zone `fondeo.app`):
+
+- DNS: `api` → the tunnel CNAME created above, **Proxied** (orange cloud).
+- SSL/TLS: **Full (strict)**, Always Use HTTPS **on**, Min TLS **1.2**.
+- Cache Rules: `uri.path starts with /v1/` → **Bypass cache**; `/health` → Bypass.
+- WAF: managed rules on; skip custom rules for `/v1/webhooks/*` (provider callbacks are
+  signed, not browser traffic).
+- Rate limiting rules (Cloudflare-level, in addition to the app's own limits):
+  - `/v1/auth/login`, `/v1/auth/register`, `/v1/auth/password/*` → 10 req/min per IP
+  - `/v1/*` → 300 req/min per IP
+- Transform Rule (optional): nothing needed — with `TRUST_PROXY=true`, Express derives
+  `request.ip` from Cloudflare's `X-Forwarded-For` (`src/common/request.ts`), which keeps
+  audit logs and login rate-limit keys on the real client IP.
+
+Verification from outside:
+
+```bash
+curl -sI https://api.fondeo.app/health | grep -Ei 'HTTP/|cf-ray'
+curl -s  https://api.fondeo.app/health/ready
+curl -sI https://api.fondeo.app/docs | grep -i 'HTTP/'   # expect 404 in production (docs disabled)
+```
+
+## 5. Panel (Cloudflare Pages)
+
+The panel is not in this repository. When its repo exists:
+
+```bash
+npx wrangler pages project create fondeo-panel --production-branch main
+npm ci && npm run build                                   # output: dist/
+npx wrangler pages deploy dist --project-name fondeo-panel --branch main       # production
+npx wrangler pages deploy dist --project-name fondeo-panel --branch "$BRANCH"  # preview per PR
+```
+
+Pages build settings: framework None/Vite, build `npm ci && npm run build`, output `dist`,
+`NODE_VERSION=22`, env `VITE_API_URL=https://api.fondeo.app`. Add `/* /index.html 200`
+to `_redirects` for SPA routing. Set `PANEL_URL` and `CORS_ORIGINS` on the API to the
+Pages domain.
+
+## 6. Rollback
+
+- App: `ln -sfn /opt/fondeo/releases/<previous-sha> /opt/fondeo/current && systemctl restart fondeo-api`.
+- Database: Prisma migrations have **no down step**. Take a `pg_dump` before every
+  `migrate deploy` on a live database and restore it if a release must be undone:
+
+```bash
+pg_dump --format=custom "$DATABASE_URL" > /var/backups/fondeo-$(date +%F-%H%M).dump
+```
+
+- Cloudflare: Pages deployments can be rolled back from the dashboard; tunnel and DNS
+  changes are reverted in the dashboard (no CLI undo).
+
+## Existing database (baseline, never executed by a deploy)
+
+If a target database already contains these tables (created earlier with `db push`),
+do **not** run `0_init` on it. Instead:
+
+```bash
+npx prisma migrate diff --from-url "$DATABASE_URL" \
+  --to-schema-datamodel prisma/schema.prisma --exit-code   # expect 0 = no drift
+npx prisma migrate resolve --applied 0_init                # record, do not execute
+npx prisma migrate status                                  # expect "Database schema is up to date"
+```
+
+Any non-zero diff must be resolved before `resolve --applied`, otherwise the drift stays
+invisible to Prisma and the next migration fails unpredictably.
+
+## Not done yet (honest limits)
+
+- No host, no domain, no provider/billing credentials exist yet: nothing here has been
+  deployed or booted in production.
+- The `0_init` baseline was applied once on a disposable PostgreSQL 18.3 (T1) and
+  `migrate diff` reported no difference; it has never been applied to a production host.
+- No CI: builds currently run on the host. Add a GitHub Actions workflow (build, test,
+  artifact, SSH deploy) before scaling past one operator.
