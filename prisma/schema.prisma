@@ -219,7 +219,7 @@ model Plan {
   description    String?
   priceMonthly   Decimal @default(0) @db.Decimal(12, 2)
   priceYearly    Decimal @default(0) @db.Decimal(12, 2)
-  currency       String  @default("EUR")
+  currency       String  @default("USD")
   trialDays      Int     @default(0)
   // null = unlimited
   maxGames       Int?
