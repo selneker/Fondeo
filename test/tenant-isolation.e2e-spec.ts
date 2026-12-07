@@ -1,6 +1,6 @@
 import type { INestApplication } from '@nestjs/common';
 import request from 'supertest';
-import { createTestApp, clearEntitlements, prismaOf } from './helpers/app';
+import { createTestApp, clearEntitlements, drainQueue, prismaOf } from './helpers/app';
 import { resetDatabase } from './helpers/db';
 import { seedTenants, TenantFixture } from './helpers/fixtures';
 
@@ -21,6 +21,10 @@ describe('Tenant isolation (e2e)', () => {
     await resetDatabase(prismaOf(app));
     fixture = await seedTenants(prismaOf(app));
     clearEntitlements(app, [fixture.orgA, fixture.orgB]);
+  });
+
+  afterEach(async () => {
+    await drainQueue(app);
   });
 
   afterAll(async () => {

@@ -5,6 +5,7 @@ import cookieParser from 'cookie-parser';
 import { AppModule } from '../../src/app.module';
 import { PrismaService } from '../../src/prisma/prisma.module';
 import { EntitlementsService } from '../../src/subscriptions/entitlements.service';
+import { QueuePort } from '../../src/queue/queue.port';
 import { testDatabaseUrl } from './db';
 
 export const TEST_PEPPER = 'test-pepper-0123456789abcdef0123456789abcdef';
@@ -38,4 +39,9 @@ export function prismaOf(app: INestApplication): PrismaService {
 export function clearEntitlements(app: INestApplication, orgIds: string[]): void {
   const entitlements = app.get(EntitlementsService);
   for (const orgId of orgIds) entitlements.invalidate(orgId);
+}
+
+/** Order creation is asynchronous in the in-memory queue; let it finish before truncating tables. */
+export async function drainQueue(app: INestApplication): Promise<void> {
+  await app.get<QueuePort>('QUEUE_PROVIDER').drain();
 }

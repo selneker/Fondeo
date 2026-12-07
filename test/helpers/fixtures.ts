@@ -23,6 +23,7 @@ export interface TenantFixture {
     unverifiedAdminA: string;
     revokedSession: string;
     expiredSession: string;
+    super: string;
   };
   keys: {
     writeA: string;
@@ -172,6 +173,7 @@ export async function seedTenants(prisma: PrismaClient): Promise<TenantFixture> 
     unverifiedAdminA: 'session-unverified-a',
     revokedSession: 'session-revoked-a',
     expiredSession: 'session-expired-a',
+    super: 'session-super',
   };
 
   await prisma.session.createMany({
