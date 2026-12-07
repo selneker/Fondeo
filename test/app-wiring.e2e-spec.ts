@@ -11,6 +11,7 @@ describe('AppModule wiring (e2e)', () => {
   let app: INestApplication;
 
   beforeAll(async () => {
+    process.env.NODE_ENV = 'test';
     process.env.DATABASE_URL = process.env.DATABASE_URL ?? 'postgresql://user:pass@localhost:5432/fondeo';
     process.env.INTEGRATIONS_MODE = 'fake';
     process.env.CACHE_DRIVER = 'memory';

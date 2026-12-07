@@ -37,7 +37,8 @@ bucket for this deployment.
 
 ## Blocking prerequisites
 
-The process refuses to boot with `NODE_ENV=production` unless all of these are set
+The process refuses to boot without an explicit `NODE_ENV` (`development`, `test` or
+`production`). With `NODE_ENV=production` it refuses to boot unless all of these are set
 (`src/config/app-config.ts`, `superRefine`):
 
 - `API_KEY_PEPPER` — random, ≥ 32 chars, not starting with `dev-only`
@@ -50,7 +51,7 @@ The process refuses to boot with `NODE_ENV=production` unless all of these are s
 - billing: `BILLING_PROVIDER=polar` + `POLAR_ACCESS_TOKEN`, `POLAR_WEBHOOK_SECRET`
   (+ product ids) or `BILLING_PROVIDER=lemonsqueezy` + `LEMONSQUEEZY_API_KEY`,
   `LEMONSQUEEZY_STORE_ID`, `LEMONSQUEEZY_WEBHOOK_SECRET` (+ variant ids)
-- `COOKIE_SECURE=true`, `TRUST_PROXY=true`, `APP_URL`, `PANEL_URL`, `CORS_ORIGINS`
+- `COOKIE_SECURE=true`, `TRUST_PROXY=true`, `NODE_ENV=production`, `APP_URL`, `PANEL_URL`, `CORS_ORIGINS`
 
 Full list and placeholders: `.env.example`. Secrets live in `/etc/fondeo/fondeo.env`
 (mode `0600`, owned by the service user) — never in the repo, never in a systemd unit.
