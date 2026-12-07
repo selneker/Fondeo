@@ -10,7 +10,7 @@ import { InjectCache } from '../cache/cache.module';
 import { AuditService } from '../audit/audit.module';
 import { MailPort } from '../mail/mail.port';
 import { InjectMail } from '../mail/mail.module';
-import { hashPassword, verifyPassword } from './password';
+import { hashPassword, TIMING_SAFE_DUMMY_HASH, verifyPassword } from './password';
 import { sha256 } from './token';
 
 export interface AuthMeta {
@@ -178,7 +178,7 @@ export class AuthService {
       where: { email },
       include: { memberships: { include: { organization: true } } },
     });
-    const valid = await verifyPassword(password, user?.passwordHash);
+    const valid = await verifyPassword(password, user?.passwordHash ?? TIMING_SAFE_DUMMY_HASH);
     if (!user || !valid) {
       throw new AppError(ERROR_CODES.UNAUTHENTICATED, 'Invalid email or password');
     }

@@ -2,6 +2,13 @@ import { randomBytes, scrypt as scryptCallback, timingSafeEqual } from 'node:cry
 
 const PARAMS = { N: 16_384, r: 8, p: 1, keylen: 64 };
 
+/**
+ * A valid scrypt hash of a throwaway value, verified when the account does not exist
+ * so login spends the same scrypt time for a known and an unknown email.
+ */
+export const TIMING_SAFE_DUMMY_HASH =
+  'scrypt$16384$8$1$CoNEJansSX0GcZAJOSXo9g$OLkW3xD5hqyNp5oFXgmwR2NrzyIcqT8LCVyhyVXPTf9rAlbUfDaQ8-7_UbZqL6jTCDVEENCIrpQFQyfOJE0OvA';
+
 function deriveKey(
   password: string,
   salt: Buffer,

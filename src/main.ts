@@ -36,7 +36,9 @@ async function bootstrap(): Promise<void> {
   app.useBodyParser('json', { limit: '1mb' });
   app.useBodyParser('urlencoded', { limit: '1mb', extended: true });
   app.use(cookieParser());
-  app.set('trust proxy', bootConfig.trustProxy);
+  // A single trusted hop (the reverse proxy / tunnel). `true` would trust every
+  // X-Forwarded-For entry, letting a client spoof its IP for rate limits and audit logs.
+  app.set('trust proxy', bootConfig.trustProxy ? 1 : false);
   app.enableCors({
     origin: bootConfig.corsOrigins,
     credentials: true,
