@@ -162,9 +162,10 @@ Dashboard settings (zone `fondeo.app`):
 - Rate limiting rules (Cloudflare-level, in addition to the app's own limits):
   - `/v1/auth/login`, `/v1/auth/register`, `/v1/auth/password/*` → 10 req/min per IP
   - `/v1/*` → 300 req/min per IP
-- Transform Rule (optional): nothing needed — with `TRUST_PROXY=true`, Express derives
-  `request.ip` from Cloudflare's `X-Forwarded-For` (`src/common/request.ts`), which keeps
-  audit logs and login rate-limit keys on the real client IP.
+- Transform Rule (optional): nothing needed — with `TRUST_PROXY=true`, Express trusts
+  **exactly one hop** (`app.set('trust proxy', 1)`, `src/main.ts`) and derives `request.ip`
+  from the address the tunnel forwards in `X-Forwarded-For` (`src/common/request.ts`), which keeps
+  audit logs and login rate-limit keys on the real client IP without trusting a client-supplied header.
 
 Verification from outside:
 

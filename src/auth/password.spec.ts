@@ -1,4 +1,4 @@
-import { hashPassword, verifyPassword } from './password';
+import { hashPassword, TIMING_SAFE_DUMMY_HASH, verifyPassword } from './password';
 
 describe('password hashing', () => {
   it('hashes a password with scrypt and verifies it', async () => {
@@ -23,6 +23,11 @@ describe('password hashing', () => {
     await expect(verifyPassword('secret', '')).resolves.toBe(false);
     await expect(verifyPassword('secret', 'bcrypt$1$2$3')).resolves.toBe(false);
     await expect(verifyPassword('secret', 'scrypt$x$8$1$c2FsdA$aGFzaA')).resolves.toBe(false);
+  });
+
+  it('verifies against the timing-safe dummy hash (scrypt runs for unknown accounts)', async () => {
+    await expect(verifyPassword('anything', TIMING_SAFE_DUMMY_HASH)).resolves.toBe(false);
+    expect(TIMING_SAFE_DUMMY_HASH.split('$')).toHaveLength(6);
   });
 
   it('normalizes unicode passwords consistently', async () => {
