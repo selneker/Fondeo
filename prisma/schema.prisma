@@ -109,6 +109,24 @@ enum WalletEntryType {
   ADJUSTMENT
 }
 
+enum DepositMethod {
+  MOBILE_MONEY
+  USDT_BEP20
+}
+
+enum DepositRequestStatus {
+  PENDING
+  REVIEW
+  CREDITED
+  REJECTED
+  EXPIRED
+}
+
+enum MobileOperator {
+  MVOLA
+  ORANGE_MONEY
+}
+
 enum Cohort {
   RESELLER
   FUN
@@ -156,6 +174,8 @@ model User {
   usedInvitations    Invitation[]       @relation("InvitationUsedBy")
   waitlistDecisions  WaitlistEntry[]    @relation("WaitlistDecidedBy")
   walletDeposits     WalletDeposit[]
+  createdDepositRequests DepositRequest[] @relation("DepositRequestCreatedBy")
+  decidedDepositRequests DepositRequest[] @relation("DepositRequestDecidedBy")
 
   @@map("users")
 }
@@ -185,6 +205,8 @@ model Organization {
   wallet       Wallet?
   walletEntries WalletEntry[]
   walletDeposits WalletDeposit[]
+  payerNumbers PayerNumber[]
+  depositRequests DepositRequest[]
 
   @@index([status])
   @@map("organizations")
@@ -619,6 +641,58 @@ model WalletDeposit {
   @@unique([orgId, reference])
   @@index([orgId, createdAt])
   @@map("wallet_deposits")
+}
+
+// A payer number is claimed by one organization at a time. A second organization
+// declaring the same (operator, number) is sent to manual review, never silently
+// reassigned; an admin releases the claim by deleting the row.
+model PayerNumber {
+  id        String         @id @default(cuid())
+  orgId     String
+  operator  MobileOperator
+  number    String
+  name      String?
+  createdAt DateTime       @default(now())
+
+  organization Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+
+  @@unique([operator, number])
+  @@index([orgId])
+  @@map("payer_numbers")
+}
+
+// A reseller's request to deposit money. Mobile money requests are valid 60 minutes
+// and carry the payer number the SMS must match; USDT requests carry a unique
+// expected amount valid 24 hours. Phase 1 never credits automatically: an admin
+// approves, which records a WalletDeposit in the same transaction.
+model DepositRequest {
+  id               String               @id @default(cuid())
+  orgId            String
+  createdById      String?
+  method           DepositMethod
+  status           DepositRequestStatus @default(PENDING)
+  operator         MobileOperator?
+  payerNumber      String?
+  payerName        String?
+  expectedAmount   Decimal?             @db.Decimal(18, 6)
+  currency         String               @default("USD")
+  reviewReason     String?
+  depositReference String?
+  decidedById      String?
+  decidedAt        DateTime?
+  expiresAt        DateTime
+  note             String?
+  createdAt        DateTime             @default(now())
+  updatedAt        DateTime             @updatedAt
+
+  organization Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  createdBy    User?        @relation("DepositRequestCreatedBy", fields: [createdById], references: [id])
+  decidedBy    User?        @relation("DepositRequestDecidedBy", fields: [decidedById], references: [id])
+
+  @@index([orgId, status, createdAt])
+  @@index([status, expiresAt])
+  @@index([operator, payerNumber, status])
+  @@map("deposit_requests")
 }
 
 // ---------------------------------------------------------------------------

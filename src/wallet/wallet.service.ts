@@ -111,7 +111,12 @@ export class WalletService {
    * credits the wallet in one transaction. The reference is unique, so the same
    * payment can never be credited twice.
    */
-  async deposit(orgId: string, input: WalletDepositInput, actorUserId?: string) {
+  async deposit(
+    orgId: string,
+    input: WalletDepositInput,
+    actorUserId?: string,
+    client?: Prisma.TransactionClient,
+  ) {
     const amount = new Prisma.Decimal(input.amount);
     if (amount.lte(0)) throw new AppError(ERROR_CODES.VALIDATION_ERROR, 'Deposit amount must be positive');
     const rate = new Prisma.Decimal(input.rate);
@@ -123,31 +128,33 @@ export class WalletService {
       );
     }
 
-    try {
-      const { deposit, entry } = await this.prisma.$transaction(async (tx) => {
-        const created = await tx.walletDeposit.create({
-          data: {
-            orgId,
-            reference: input.reference,
-            originalAmount: amount,
-            originalCurrency: input.currency.trim().toUpperCase(),
-            rate,
-            amountUsd,
-            actorUserId,
-            note: input.note,
-          },
-        });
-        const credited = await this.credit(orgId, {
-          type: 'DEPOSIT',
-          amount: amountUsd,
-          refType: 'deposit',
-          refId: input.reference,
+    const run = async (tx: Prisma.TransactionClient) => {
+      const created = await tx.walletDeposit.create({
+        data: {
+          orgId,
+          reference: input.reference,
+          originalAmount: amount,
+          originalCurrency: input.currency.trim().toUpperCase(),
+          rate,
+          amountUsd,
           actorUserId,
           note: input.note,
-          client: tx,
-        });
-        return { deposit: created, entry: credited.entry };
+        },
       });
+      const credited = await this.credit(orgId, {
+        type: 'DEPOSIT',
+        amount: amountUsd,
+        refType: 'deposit',
+        refId: input.reference,
+        actorUserId,
+        note: input.note,
+        client: tx,
+      });
+      return { deposit: created, entry: credited.entry };
+    };
+
+    try {
+      const { deposit, entry } = client ? await run(client) : await this.prisma.$transaction(run);
       return { deposit: this.serializeDeposit(deposit), entry: this.serialize(entry) };
     } catch (error) {
       if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
