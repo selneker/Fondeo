@@ -49,4 +49,34 @@ describe('OrdersService.create idempotency', () => {
       }),
     ).rejects.toMatchObject({ code: 'IDEMPOTENCY_CONFLICT' });
   });
+
+  it('rejects a reused key with a different delivery zone', async () => {
+    const service = setup({ ...existingOrder, metadata: { server: '1001' } });
+
+    await expect(
+      service.create('org_1', auth, {
+        gameCode: 'FREE_FIRE',
+        productExternalId: 'ff-100',
+        playerId: 'player_1',
+        quantity: 1,
+        server: '2002',
+        idempotencyKey: 'key_1',
+      }),
+    ).rejects.toMatchObject({ code: 'IDEMPOTENCY_CONFLICT' });
+  });
+
+  it('replays the same request with the same delivery zone', async () => {
+    const service = setup({ ...existingOrder, metadata: { server: '1001' } });
+
+    await expect(
+      service.create('org_1', auth, {
+        gameCode: 'FREE_FIRE',
+        productExternalId: 'ff-100',
+        playerId: 'player_1',
+        quantity: 1,
+        server: '1001',
+        idempotencyKey: 'key_1',
+      }),
+    ).resolves.toMatchObject({ replayed: true });
+  });
 });
