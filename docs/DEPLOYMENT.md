@@ -140,6 +140,22 @@ The web server and the BullMQ worker are the same process; do not scale it to se
 instances without moving the worker out first (in-process worker, see
 `src/queue/bullmq-queue.ts`).
 
+## Order reconciliation and Neon compute hours
+
+`ORDER_RECONCILE_INTERVAL_MINUTES` (default 60) controls the sweep that re-polls or
+flags stranded orders. On Neon Free (100 CU-hours/month per project, compute suspends
+after 5 idle minutes) every sweep resets the suspend timer, so compute stays active for
+roughly 5 minutes per wake-up:
+
+| Interval | Approx. CU-hours/month | Fits Neon Free (100) |
+|---------:|-----------------------:|:--------------------:|
+| 5 min    | ~730                   | no (paid)            |
+| 30 min   | ~122                   | no                   |
+| 60 min   | ~61                    | yes                  |
+
+Lower it only on a paid plan or when recovery latency matters more than compute cost;
+keep it above the 5-minute autosuspend window so Neon can actually idle.
+
 ## 4. Cloudflare
 
 Prerequisites: the zone (`fondeo.app`) is active on the account, and either

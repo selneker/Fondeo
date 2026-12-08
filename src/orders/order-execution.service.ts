@@ -13,6 +13,8 @@ import { uuidFromSeed } from '../common/utils';
 
 const POLL_DELAY_MS = 30_000;
 const MAX_POLLS = 120;
+/** Marks an order that needs a human to reconcile it (never auto-retried). */
+const RECONCILE_FLAG = 'RECONCILE_REQUIRED';
 
 /**
  * Allowed order status transitions. Every status write is conditioned on the
@@ -50,6 +52,11 @@ export class OrderExecutionService implements OnModuleInit {
       const orderId = typeof payload.orderId === 'string' ? payload.orderId : undefined;
       if (orderId) await this.poll(orderId);
     });
+    this.queue.process('order.reconcile', async () => {
+      await this.reconcileStuckOrders();
+    });
+    // Recovers orders stranded by a crash or a lost job.
+    this.queue.schedule('order.reconcile', this.reconcileIntervalMs());
   }
 
   /** Claims and executes a pending order. Safe to call concurrently. */
@@ -89,7 +96,7 @@ export class OrderExecutionService implements OnModuleInit {
           data: { upstream: provider, upstreamOrderId: result.upstreamOrderId },
         });
         if (recorded.count > 0) {
-          await this.queue.add('order.poll', { orderId: order.id }, { delayMs: POLL_DELAY_MS, jobId: `order.poll:${order.id}` });
+          await this.queue.add('order.poll', { orderId: order.id }, { delayMs: POLL_DELAY_MS, jobId: `order.poll:${order.id}:1` });
         }
       }
     } catch (error) {
@@ -136,14 +143,95 @@ export class OrderExecutionService implements OnModuleInit {
       } else if (result.status === 'failed') {
         await this.finish(order, 'FAILED', order.upstream, order.upstreamOrderId, result.failureCode, result.failureMessage);
       } else {
-        await this.queue.add('order.poll', { orderId: order.id }, { delayMs: POLL_DELAY_MS, jobId: `order.poll:${order.id}` });
+        await this.queue.add('order.poll', { orderId: order.id }, { delayMs: POLL_DELAY_MS, jobId: `order.poll:${order.id}:${polls + 1}` });
       }
     } catch (error) {
       this.logger.warn(
         `Polling order ${order.id} failed: ${error instanceof Error ? error.message : String(error)}`,
       );
-      await this.queue.add('order.poll', { orderId: order.id }, { delayMs: POLL_DELAY_MS, jobId: `order.poll:${order.id}` });
+      await this.queue.add('order.poll', { orderId: order.id }, { delayMs: POLL_DELAY_MS, jobId: `order.poll:${order.id}:${polls + 1}` });
     }
+  }
+
+  /**
+   * Recovers orders stranded in PENDING or PROCESSING (crash, lost job, broken
+   * poll chain). Never re-sends a top-up whose first send may have succeeded:
+   * an order without an upstream id, or a PENDING order that already consumed
+   * an attempt, is flagged for manual reconciliation instead.
+   */
+  async reconcileStuckOrders(): Promise<void> {
+    const staleBefore = new Date(Date.now() - this.config.orderStuckMinutes * 60_000);
+    const bucket = Math.floor(Date.now() / this.reconcileIntervalMs());
+    const stuck = await this.prisma.order.findMany({
+      where: {
+        OR: [
+          { status: 'PROCESSING', updatedAt: { lt: staleBefore } },
+          { status: 'PENDING', updatedAt: { lt: staleBefore } },
+        ],
+      },
+      select: { id: true, orgId: true, status: true, upstreamOrderId: true, attempts: true },
+      take: 100,
+    });
+
+    for (const order of stuck) {
+      if (order.status === 'PROCESSING') {
+        if (order.upstreamOrderId) {
+          // Reading the upstream status is safe; the poll CAS discards extra polls.
+          await this.queue.add(
+            'order.poll',
+            { orderId: order.id },
+            { jobId: `order.poll:${order.id}:recover:${bucket}` },
+          );
+        } else {
+          // The top-up may have been accepted before the crash: re-sending could
+          // charge twice and we have no id to poll. Never automatic.
+          await this.flagForReconcile(order.id, order.orgId, 'processing_without_upstream_id', 'PROCESSING');
+        }
+        continue;
+      }
+      if (order.attempts === 0) {
+        // Never sent upstream: safe to re-run the execution job.
+        await this.queue.add(
+          'order.execute',
+          { orderId: order.id },
+          { jobId: `order.execute:${order.id}:recover:${bucket}` },
+        );
+      } else {
+        // A send was already attempted; re-sending could charge twice.
+        await this.flagForReconcile(order.id, order.orgId, 'pending_after_attempt', 'PENDING');
+      }
+    }
+  }
+
+  private async flagForReconcile(
+    orderId: string,
+    orgId: string,
+    reason: string,
+    fromStatus: 'PENDING' | 'PROCESSING',
+  ): Promise<void> {
+    const flagged = await this.prisma.order.updateMany({
+      where: { id: orderId, status: fromStatus, failureCode: { not: RECONCILE_FLAG } },
+      data: {
+        // Keep the order PROCESSING, never FAILED: the wallet refunds on a definitive
+        // failure (FAILED/REFUNDED), so a reconcile-required order must stay out of it.
+        status: 'PROCESSING',
+        failureCode: RECONCILE_FLAG,
+        failureMessage: 'Automatic recovery is unsafe; manual reconciliation required',
+      },
+    });
+    if (flagged.count === 0) return; // already flagged by a previous sweep
+    await this.audit.record({
+      orgId,
+      action: 'order.reconcile_required',
+      targetType: 'order',
+      targetId: orderId,
+      metadata: { reason },
+    });
+    this.logger.error(`Order ${orderId} needs manual reconciliation (${reason})`);
+  }
+
+  private reconcileIntervalMs(): number {
+    return this.config.orderReconcileIntervalMinutes * 60_000;
   }
 
   /** Server/zone captured at order creation (required by some games). */
