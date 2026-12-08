@@ -112,17 +112,24 @@ export class SmsDepositService {
         createdAt: { lte: receivedAt },
         expiresAt: { gte: receivedAt },
       },
-      select: { id: true, payerNumber: true },
+      select: { id: true, payerNumber: true, expectedAmount: true },
     });
 
     const wanted = normalizeMsisdn(parsed.payerNumber);
-    const strong = candidates.filter((candidate) => normalizeMsisdn(candidate.payerNumber) === wanted);
-    if (strong.length === 0) return { status: 'REVIEW', reason: 'NO_CANDIDATE' };
-    if (strong.length > 1) return { status: 'REVIEW', reason: 'MULTIPLE_CANDIDATES' };
+    const byNumber = candidates.filter((candidate) => normalizeMsisdn(candidate.payerNumber) === wanted);
+    if (byNumber.length === 0) return { status: 'REVIEW', reason: 'NO_CANDIDATE' };
+
+    // A payer may overpay to cover withdrawal fees, never underpay the declared amount.
+    const received = new Prisma.Decimal(parsed.amount!);
+    const eligible = byNumber.filter(
+      (candidate) => !candidate.expectedAmount || received.gte(candidate.expectedAmount),
+    );
+    if (eligible.length === 0) return { status: 'REVIEW', reason: 'AMOUNT_BELOW_EXPECTED' };
+    if (eligible.length > 1) return { status: 'REVIEW', reason: 'MULTIPLE_CANDIDATES' };
 
     // shortcut: two SMS racing on one request can both link as MATCHED; one SMS per
     // request is not yet enforced by the DB. Add a partial unique index past the beta.
-    const requestId = strong[0].id;
+    const requestId = eligible[0].id;
     const alreadyMatched = await this.prisma.smsDepositEvent.findFirst({
       where: { requestId, status: 'MATCHED' },
       select: { id: true },

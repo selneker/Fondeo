@@ -15,7 +15,7 @@ export const createDepositRequestSchema = z
     operator: z.nativeEnum(MobileOperator).optional(),
     payerNumber: z.string().trim().min(6).max(30).optional(),
     payerName: z.string().trim().min(2).max(80).optional(),
-    /** Base USD amount for a USDT request; the server adds a unique micro-suffix. */
+    /** Amount the payer will send: declared MGA for mobile money, base USD for USDT. */
     amount: decimal.optional(),
     note: z.string().trim().max(500).optional(),
   })
@@ -29,6 +29,15 @@ export const createDepositRequestSchema = z
           code: z.ZodIssueCode.custom,
           path: ['payerNumber'],
           message: 'payerNumber is required for mobile money',
+        });
+      }
+      if (!value.amount) {
+        ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['amount'], message: 'amount is required for mobile money' });
+      } else if (!/^\d+$/.test(value.amount)) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ['amount'],
+          message: 'mobile money amount must be a whole number of Ariary',
         });
       }
     }

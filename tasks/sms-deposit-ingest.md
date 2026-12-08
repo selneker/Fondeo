@@ -56,6 +56,18 @@ automatically**: an admin approves via the existing deposit-request route.
 - The webhook body is our own contract `{ sender, message, receivedAt? }`; the SMS
   forwarder app is not chosen yet, so its payload shape is not a given.
 
+## Amount rule (added 2026-12-08)
+
+- Mobile money requests now carry a **declared amount in Ar** (reuses
+  `DepositRequest.expectedAmount`, with `currency = 'MGA'`): the create DTO requires
+  `amount` for `MOBILE_MONEY` and rejects a non-integer.
+- Received **≥ declared** is accepted (overpayment covers withdrawal fees); received
+  **< declared** is refused. Enforced twice: the SMS match files it as
+  `REVIEW/AMOUNT_BELOW_EXPECTED`, and `approve` returns 422 for an underpayment (and
+  requires the declared currency).
+- Exchange rate: `1 USD = 1 USDT = P2P.army rate`; the admin records the rate at
+  approval (no live P2P.army integration in this branch — follow-up).
+
 ## Open question — resolved
 - Real Orange + MVola layouts were provided on 2026-12-08 (numbers/references masked).
   Parsers now match those layouts exactly: first amount in Ar/MGA/Ariary, first phone

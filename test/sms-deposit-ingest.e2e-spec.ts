@@ -11,7 +11,13 @@ const session = (token: string, orgId?: string) => ({
 });
 
 // Fictional numbers and references; the layouts mirror the real operator SMS.
-const MOBILE = { method: 'MOBILE_MONEY', operator: 'MVOLA', payerNumber: '0340000001', payerName: 'Rina' };
+const MOBILE = {
+  method: 'MOBILE_MONEY',
+  operator: 'MVOLA',
+  payerNumber: '0340000001',
+  payerName: 'Rina',
+  amount: '1000',
+};
 const MVOLA_SMS = '65 900 Ar recu de Rina 0340000001 le 06/12/26 a 18:46. Raison: H. Solde: 68 299 Ar. Ref 1217721001';
 const ORANGE_SMS =
   'Vous avez recu un transfert de 42000Ar venant du 0340000001 Nouveau Solde: 44402Ar. Trans Id: PP261207.0744.1234. Orange Money vous remercie.';
@@ -86,6 +92,23 @@ describe('SMS deposit ingest (e2e)', () => {
       status: 'MATCHED',
     });
     expect(event.amount?.toFixed(6)).toBe('65900.000000');
+    await expectNoCredit();
+  });
+
+  it('accepts an exact or higher amount than declared', async () => {
+    const exact = await openRequest({ ...MOBILE, amount: '65900' });
+    const res = await post({ sender: 'Mvola', message: MVOLA_SMS }).expect(200);
+    expect(res.body).toMatchObject({ status: 'MATCHED', requestId: exact.body.id });
+  });
+
+  it('does not match an amount below the declared minimum', async () => {
+    const declared = await openRequest({ ...MOBILE, amount: '70000' });
+    const res = await post({ sender: 'Mvola', message: MVOLA_SMS }).expect(200);
+
+    expect(res.body).toMatchObject({ status: 'REVIEW', matchReason: 'AMOUNT_BELOW_EXPECTED' });
+    expect(res.body.requestId).toBeNull();
+    const request = await prismaOf(app).depositRequest.findUniqueOrThrow({ where: { id: declared.body.id } });
+    expect(request.status).toBe('PENDING');
     await expectNoCredit();
   });
 

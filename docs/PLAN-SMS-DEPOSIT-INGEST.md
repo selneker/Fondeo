@@ -59,9 +59,13 @@ parser, et les **rapprocher** d'une demande de dépôt mobile money. Phase 1 :
    - Montant = **montant reçu** (frais à la charge de l'expéditeur).
 5. **Rapprochement** : demande `PENDING`, `MOBILE_MONEY`, même opérateur,
    `receivedAt` du SMS dans `[createdAt, expiresAt]` (60 min), numéro payeur = numéro
-   déclaré (fort, cas normal) ou nom (faible, filet défensif).
-   - Un seul candidat fort → demande passée « à valider » (statut intermédiaire ou
-     événement lié), **aucun mouvement wallet**.
+   déclaré.
+   - Montant : le montant reçu doit être **≥ au montant déclaré** (Ar). Un client peut
+     surpayer pour couvrir les frais de retrait (1000 Ar déclarés, 1200 Ar reçus →
+     accepté) ; un montant inférieur est refusé (→ revue `AMOUNT_BELOW_EXPECTED`, et
+     l'approbation admin le refuse aussi).
+   - Un seul candidat → demande passée « à valider » (événement lié), **aucun mouvement
+     wallet**.
    - Zéro ou plusieurs candidats → file de revue manuelle.
    - Un SMS ne peut correspondre qu'à une organisation (le numéro est claimé par une
      seule org).

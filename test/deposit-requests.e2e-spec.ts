@@ -9,7 +9,13 @@ const session = (token: string, orgId?: string) => ({
   ...(orgId ? { 'x-organization-id': orgId } : {}),
 });
 
-const MOBILE = { method: 'MOBILE_MONEY', operator: 'MVOLA', payerNumber: '0340000001', payerName: 'Rina' };
+const MOBILE = {
+  method: 'MOBILE_MONEY',
+  operator: 'MVOLA',
+  payerNumber: '0340000001',
+  payerName: 'Rina',
+  amount: '45000',
+};
 
 describe('Deposit requests (e2e)', () => {
   let app: INestApplication;
@@ -43,6 +49,8 @@ describe('Deposit requests (e2e)', () => {
       status: 'PENDING',
       operator: 'MVOLA',
       payerNumber: MOBILE.payerNumber,
+      expectedAmount: '45000.000000',
+      currency: 'MGA',
     });
     const minutes = (new Date(created.body.expiresAt).getTime() - Date.now()) / 60_000;
     expect(minutes).toBeGreaterThan(58);
@@ -190,6 +198,31 @@ describe('Deposit requests (e2e)', () => {
       .expect(409);
   });
 
+  it('accepts an overpayment but refuses an underpayment at approval', async () => {
+    const declared = await request(app.getHttpServer())
+      .post('/v1/wallet/deposit-requests')
+      .set(reseller())
+      .send(MOBILE)
+      .expect(201);
+
+    // Under the declared 45 000 Ar: refused, the request stays pending.
+    await request(app.getHttpServer())
+      .post(`/v1/admin/deposit-requests/${declared.body.id}/approve`)
+      .set(session(fixture.tokens.super))
+      .send({ reference: 'TX-UNDER', amount: '40000', currency: 'MGA', rate: '4500' })
+      .expect(422);
+    const stillPending = await prismaOf(app).depositRequest.findUniqueOrThrow({ where: { id: declared.body.id } });
+    expect(stillPending.status).toBe('PENDING');
+
+    // Above the declared amount is accepted; the wallet is credited with the amount received.
+    const approved = await request(app.getHttpServer())
+      .post(`/v1/admin/deposit-requests/${declared.body.id}/approve`)
+      .set(session(fixture.tokens.super))
+      .send({ reference: 'TX-OVER', amount: '47000', currency: 'MGA', rate: '4500' })
+      .expect(200);
+    expect(approved.body.deposit.deposit).toMatchObject({ reference: 'TX-OVER', amountUsd: '10.444444' });
+  });
+
   it('rejects a request and isolates organizations', async () => {
     const created = await request(app.getHttpServer())
       .post('/v1/wallet/deposit-requests')
@@ -249,6 +282,11 @@ describe('Deposit requests (e2e)', () => {
       .post('/v1/wallet/deposit-requests')
       .set(reseller())
       .send({ method: 'MOBILE_MONEY', operator: 'MVOLA' })
+      .expect(422);
+    await request(app.getHttpServer())
+      .post('/v1/wallet/deposit-requests')
+      .set(reseller())
+      .send({ method: 'MOBILE_MONEY', operator: 'MVOLA', payerNumber: MOBILE.payerNumber })
       .expect(422);
     await request(app.getHttpServer())
       .post('/v1/wallet/deposit-requests')
