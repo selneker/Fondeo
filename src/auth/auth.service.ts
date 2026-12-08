@@ -248,16 +248,21 @@ export class AuthService {
       where: { tokenHash: sha256(token) },
     });
     this.assertTokenValid(record, 'EMAIL_VERIFY');
-    await this.prisma.$transaction([
-      this.prisma.user.update({
+    await this.prisma.$transaction(async (tx) => {
+      // Atomic consume: a second request with the same token finds usedAt set
+      // and must fail instead of verifying the address again.
+      const consumed = await tx.verificationToken.updateMany({
+        where: { id: record!.id, usedAt: null },
+        data: { usedAt: new Date() },
+      });
+      if (consumed.count === 0) {
+        throw new AppError(ERROR_CODES.INVALID_TOKEN, 'This link is invalid or has expired');
+      }
+      await tx.user.update({
         where: { id: record!.userId },
         data: { emailVerifiedAt: new Date() },
-      }),
-      this.prisma.verificationToken.update({
-        where: { id: record!.id },
-        data: { usedAt: new Date() },
-      }),
-    ]);
+      });
+    });
     await this.audit.record({ actorUserId: record!.userId, action: 'auth.email_verified' });
     return { verified: true };
   }
@@ -288,14 +293,22 @@ export class AuthService {
     });
     this.assertTokenValid(record, 'PASSWORD_RESET');
     const passwordHash = await hashPassword(newPassword);
-    await this.prisma.$transaction([
-      this.prisma.user.update({ where: { id: record!.userId }, data: { passwordHash } }),
-      this.prisma.verificationToken.update({ where: { id: record!.id }, data: { usedAt: new Date() } }),
-      this.prisma.session.updateMany({
+    await this.prisma.$transaction(async (tx) => {
+      // Atomic consume: two concurrent resets with the same token must not both
+      // apply a password (each would revoke the other's sessions).
+      const consumed = await tx.verificationToken.updateMany({
+        where: { id: record!.id, usedAt: null },
+        data: { usedAt: new Date() },
+      });
+      if (consumed.count === 0) {
+        throw new AppError(ERROR_CODES.INVALID_TOKEN, 'This link is invalid or has expired');
+      }
+      await tx.user.update({ where: { id: record!.userId }, data: { passwordHash } });
+      await tx.session.updateMany({
         where: { userId: record!.userId, revokedAt: null },
         data: { revokedAt: new Date() },
-      }),
-    ]);
+      });
+    });
     await this.audit.record({ actorUserId: record!.userId, action: 'auth.password_reset' });
   }
 
