@@ -22,7 +22,6 @@ export interface WaitlistInput {
   email: string;
   gamesSold?: string;
   volume?: string;
-  cohort?: Cohort;
 }
 
 @Injectable()
@@ -117,7 +116,8 @@ export class InvitationsService {
         email: input.email.trim().toLowerCase(),
         gamesSold: input.gamesSold?.trim() || null,
         volume: input.volume?.trim() || null,
-        cohort: input.cohort ?? 'RESELLER',
+        // Only an admin can set a cohort; a public submission always lands in RESELLER.
+        cohort: 'RESELLER',
         consentAt: new Date(),
       },
     });
@@ -139,13 +139,19 @@ export class InvitationsService {
   async approveWaitlist(id: string, actorUserId: string, input: { expiresInDays?: number; note?: string } = {}) {
     const entry = await this.prisma.waitlistEntry.findUnique({ where: { id } });
     if (!entry) throw AppError.notFound('Waitlist entry', id);
-    if (entry.status !== 'PENDING') {
-      throw new AppError(ERROR_CODES.CONFLICT, `This waitlist entry is already ${entry.status.toLowerCase()}`);
-    }
 
     const code = randomToken(18);
     const expiresAt = new Date(Date.now() + (input.expiresInDays ?? DEFAULT_INVITATION_DAYS) * 86_400_000);
     const invitation = await this.prisma.$transaction(async (tx) => {
+      // Atomic claim: only one approval can flip PENDING -> APPROVED, so a single
+      // entry can never yield two invitation codes under concurrent approvals.
+      const claimed = await tx.waitlistEntry.updateMany({
+        where: { id, status: 'PENDING' },
+        data: { status: 'APPROVED', decidedAt: new Date(), decidedById: actorUserId },
+      });
+      if (claimed.count !== 1) {
+        throw new AppError(ERROR_CODES.CONFLICT, 'This waitlist entry was already decided');
+      }
       const created = await tx.invitation.create({
         data: {
           codeHash: sha256(code),
@@ -157,10 +163,7 @@ export class InvitationsService {
           note: input.note,
         },
       });
-      await tx.waitlistEntry.update({
-        where: { id },
-        data: { status: 'APPROVED', decidedAt: new Date(), decidedById: actorUserId, invitationId: created.id },
-      });
+      await tx.waitlistEntry.update({ where: { id }, data: { invitationId: created.id } });
       return created;
     });
     await this.audit.record({
@@ -176,13 +179,15 @@ export class InvitationsService {
   async rejectWaitlist(id: string, actorUserId: string, note?: string) {
     const entry = await this.prisma.waitlistEntry.findUnique({ where: { id } });
     if (!entry) throw AppError.notFound('Waitlist entry', id);
-    if (entry.status !== 'PENDING') {
-      throw new AppError(ERROR_CODES.CONFLICT, `This waitlist entry is already ${entry.status.toLowerCase()}`);
-    }
-    const updated = await this.prisma.waitlistEntry.update({
-      where: { id },
+    // Conditional claim: a reject racing an approval must not overwrite a decision.
+    const claimed = await this.prisma.waitlistEntry.updateMany({
+      where: { id, status: 'PENDING' },
       data: { status: 'REJECTED', decidedAt: new Date(), decidedById: actorUserId, note: note ?? entry.note },
     });
+    if (claimed.count !== 1) {
+      throw new AppError(ERROR_CODES.CONFLICT, 'This waitlist entry was already decided');
+    }
+    const updated = await this.prisma.waitlistEntry.findUniqueOrThrow({ where: { id } });
     await this.audit.record({
       actorUserId,
       action: 'admin.waitlist_rejected',

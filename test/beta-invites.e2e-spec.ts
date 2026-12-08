@@ -176,6 +176,49 @@ describe('Beta invites (e2e)', () => {
     expect(await prismaOf(app).waitlistEntry.count()).toBe(left - 1);
   });
 
+  it('issues one invitation when two approvals race, and refuses to reject an approved entry', async () => {
+    await request(app.getHttpServer())
+      .post('/v1/waitlist')
+      .send({ name: 'Racer', whatsapp: '+261 34 00 000 01', email: 'race@example.test', consent: true })
+      .expect(202);
+    const listed = await request(app.getHttpServer()).get('/v1/admin/waitlist').set(superSession()).expect(200);
+    const entryId = listed.body.data[0].id as string;
+
+    const results = await Promise.allSettled([
+      request(app.getHttpServer()).post(`/v1/admin/waitlist/${entryId}/approve`).set(superSession()).send({}),
+      request(app.getHttpServer()).post(`/v1/admin/waitlist/${entryId}/approve`).set(superSession()).send({}),
+    ]);
+    const statuses = results.map((result) => (result.status === 'fulfilled' ? result.value.status : 500)).sort();
+    expect(statuses).toEqual([201, 409]);
+
+    const entry = await prismaOf(app).waitlistEntry.findUniqueOrThrow({ where: { id: entryId } });
+    expect(entry.status).toBe('APPROVED');
+    expect(entry.invitationId).not.toBeNull();
+    expect(await prismaOf(app).invitation.count()).toBe(1);
+
+    await request(app.getHttpServer())
+      .post(`/v1/admin/waitlist/${entryId}/reject`)
+      .set(superSession())
+      .send({})
+      .expect(409);
+  });
+
+  it('ignores a cohort sent to the public waitlist', async () => {
+    await request(app.getHttpServer())
+      .post('/v1/waitlist')
+      .send({
+        name: 'Cohort Person',
+        whatsapp: '+261 34 00 000 02',
+        email: 'cohort@example.test',
+        consent: true,
+        cohort: 'FUN',
+      })
+      .expect(202);
+
+    const entry = await prismaOf(app).waitlistEntry.findFirstOrThrow({ where: { email: 'cohort@example.test' } });
+    expect(entry.cohort).toBe('RESELLER');
+  });
+
   it('keeps invite administration super-admin only', async () => {
     await request(app.getHttpServer()).post('/v1/admin/invitations').send({}).expect(401);
     await request(app.getHttpServer())

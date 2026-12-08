@@ -1,6 +1,5 @@
 import { z } from 'zod';
 import { createZodDto } from 'nestjs-zod';
-import { Cohort } from '@prisma/client';
 
 export const waitlistSchema = z.object({
   name: z.string().trim().min(2).max(80),
@@ -8,7 +7,7 @@ export const waitlistSchema = z.object({
   email: z.string().trim().toLowerCase().email().max(254),
   gamesSold: z.string().trim().max(200).optional(),
   volume: z.string().trim().max(200).optional(),
-  cohort: z.nativeEnum(Cohort).optional(),
+  // The cohort is server-side only: an admin sets it, a public submission cannot choose it.
   // Explicit consent is required; the timestamp is stored with the entry.
   consent: z.literal(true),
 });
