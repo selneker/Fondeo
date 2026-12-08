@@ -6,6 +6,15 @@ export function clientIp(request: Request): string | undefined {
   return request.ip ?? request.socket?.remoteAddress ?? undefined;
 }
 
+/**
+ * Express `trust proxy` value for a number of trusted proxy hops.
+ * `false` trusts no proxy (X-Forwarded-For is ignored); a number trusts that many
+ * hops counted from the socket, so a client-supplied header cannot spoof the IP.
+ */
+export function trustProxySetting(hops: number): number | false {
+  return hops > 0 ? hops : false;
+}
+
 export function userAgent(request: Request): string | undefined {
   const value = request.headers['user-agent'];
   return typeof value === 'string' ? value.slice(0, 512) : undefined;
