@@ -73,6 +73,8 @@ const envSchema = z
     SENTRY_ENVIRONMENT: z.string().default('development'),
     QUOTA_SOFT_LIMIT_RATIO: z.coerce.number().min(0.1).max(1).default(0.8),
     ORDER_MAX_ATTEMPTS: envInt(5),
+    // Orders stuck longer than this in PENDING/PROCESSING are reconciled.
+    ORDER_STUCK_MINUTES: envInt(10),
 
     MAIL_PROVIDER: z.enum(['console', 'resend']).default('console'),
     RESEND_API_KEY: optionalString,
@@ -223,6 +225,7 @@ export type AppConfig = Readonly<{
   sentryEnvironment: string;
   quotaSoftLimitRatio: number;
   orderMaxAttempts: number;
+  orderStuckMinutes: number;
   mailProvider: 'console' | 'resend';
   resendApiKey: string | undefined;
   mailFrom: string;
@@ -295,6 +298,7 @@ export function loadConfig(source: NodeJS.ProcessEnv = process.env): AppConfig {
     sentryEnvironment: env.SENTRY_ENVIRONMENT,
     quotaSoftLimitRatio: env.QUOTA_SOFT_LIMIT_RATIO,
     orderMaxAttempts: env.ORDER_MAX_ATTEMPTS,
+    orderStuckMinutes: env.ORDER_STUCK_MINUTES,
     mailProvider: env.MAIL_PROVIDER,
     resendApiKey: env.RESEND_API_KEY,
     mailFrom: env.MAIL_FROM,

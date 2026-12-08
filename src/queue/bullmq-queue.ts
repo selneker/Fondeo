@@ -46,6 +46,13 @@ export class BullMqQueue implements QueuePort, OnModuleDestroy {
     this.ensureWorker();
   }
 
+  /** Repeatable job: BullMQ deduplicates it across every application instance. */
+  schedule(name: JobName, everyMs: number): void {
+    void this.queue
+      .add(name, {}, { repeat: { every: everyMs }, removeOnComplete: true })
+      .catch((error: Error) => this.logger.warn(`BullMQ could not schedule ${name}: ${error.message}`));
+  }
+
   private ensureWorker(): void {
     if (this.worker) return;
     this.worker = new Worker(

@@ -43,15 +43,16 @@ const baseOrder = {
  */
 function makeHarness(
   initial: Order,
-  handlers: { createTopup?: jest.Mock; getStatus?: jest.Mock } = {},
+  handlers: { createTopup?: jest.Mock; getStatus?: jest.Mock; stuckOrders?: unknown[] } = {},
 ) {
   const store: { row: any } = { row: { ...initial } };
 
   const matchesWhere = (where: any): boolean => {
     return Object.entries(where).every(([key, value]) => {
       const row = store.row[key];
-      if (value && typeof value === 'object' && 'in' in (value as any)) {
-        return (value as { in: unknown[] }).in.includes(row);
+      if (value && typeof value === 'object') {
+        if ('in' in (value as any)) return (value as { in: unknown[] }).in.includes(row);
+        if ('not' in (value as any)) return row !== (value as { not: unknown }).not;
       }
       return row === value;
     });
@@ -75,6 +76,7 @@ function makeHarness(
           ? { ...store.row }
           : null,
       ),
+      findMany: jest.fn(async () => handlers.stuckOrders ?? []),
       updateMany: jest.fn(async ({ where, data }: any) => {
         if (!matchesWhere(where)) return { count: 0 };
         applyData(data);
@@ -95,12 +97,14 @@ function makeHarness(
   const queue = {
     add: jest.fn().mockResolvedValue(undefined),
     process: jest.fn(),
+    schedule: jest.fn(),
     drain: jest.fn().mockResolvedValue(undefined),
   } as unknown as QueuePort;
-  const config = { orderMaxAttempts: 3 } as AppConfig;
+const config = { orderMaxAttempts: 3, orderStuckMinutes: 10 } as AppConfig;
 
   return {
     service: new OrderExecutionService(prisma, registry as unknown as ProviderRegistry, audit, queue, config),
+    prisma: prisma.order as unknown as { updateMany: jest.Mock; findMany: jest.Mock },
     registry,
     audit,
     queue,
@@ -227,5 +231,90 @@ describe('OrderExecutionService', () => {
 
     expect(harness.store.row.status).toBe('SUCCESS');
     expect(harness.audit.record).toHaveBeenCalledTimes(1);
+  });
+
+  it('reschedules the next poll under a new job id', async () => {
+    // Re-adding the id of the still-active poll job would be dropped by BullMQ.
+    const inFlight = { ...baseOrder, status: 'PROCESSING', upstreamOrderId: 'up_1', pollAttempts: 1 } as unknown as Order;
+    const harness = makeHarness(inFlight, {
+      getStatus: jest.fn().mockResolvedValue({ status: 'pending' }),
+    });
+
+    await harness.service.poll(baseOrder.id);
+
+    const [name, , options] = (harness.queue.add as jest.Mock).mock.calls[0];
+    expect(name).toBe('order.poll');
+    expect(options.jobId).not.toBe('order.poll:order_1');
+    expect(options.jobId).toMatch(/^order\.poll:order_1:3$/);
+  });
+
+  it('registers and schedules the reconciliation job on init', () => {
+    const harness = makeHarness(baseOrder);
+    harness.service.onModuleInit();
+
+    expect(harness.queue.process).toHaveBeenCalledWith('order.reconcile', expect.any(Function));
+    expect(harness.queue.schedule).toHaveBeenCalledWith('order.reconcile', 300000);
+  });
+
+  it('re-polls an old PROCESSING order that still knows its upstream id', async () => {
+    const harness = makeHarness(baseOrder, {
+      stuckOrders: [{ id: 'order_1', orgId: 'org_1', status: 'PROCESSING', upstreamOrderId: 'up_1', attempts: 1 }],
+    });
+
+    await harness.service.reconcileStuckOrders();
+
+    expect(harness.queue.add).toHaveBeenCalledWith(
+      'order.poll',
+      { orderId: 'order_1' },
+      expect.objectContaining({ jobId: expect.stringContaining('order_1:recover:') }),
+    );
+    expect(harness.audit.record).not.toHaveBeenCalled();
+    const where = harness.prisma.findMany.mock.calls[0][0].where;
+    const cutoff = (where.OR[0].updatedAt.lt as Date).getTime();
+    expect(Date.now() - cutoff).toBeGreaterThanOrEqual(10 * 60_000 - 1000);
+  });
+
+  it('never auto-resends an old PROCESSING order with no upstream id', async () => {
+    const harness = makeHarness(baseOrder, {
+      stuckOrders: [{ id: 'order_1', orgId: 'org_1', status: 'PROCESSING', upstreamOrderId: null, attempts: 1 }],
+    });
+
+    await harness.service.reconcileStuckOrders();
+
+    expect(harness.queue.add).not.toHaveBeenCalled();
+    expect(harness.audit.record).toHaveBeenCalledWith(
+      expect.objectContaining({ action: 'order.reconcile_required', targetId: 'order_1' }),
+    );
+    expect(harness.prisma.updateMany).toHaveBeenCalledWith(
+      expect.objectContaining({ data: expect.objectContaining({ failureCode: 'RECONCILE_REQUIRED' }) }),
+    );
+  });
+
+  it('re-runs an old PENDING order that was never sent', async () => {
+    const harness = makeHarness(baseOrder, {
+      stuckOrders: [{ id: 'order_1', orgId: 'org_1', status: 'PENDING', upstreamOrderId: null, attempts: 0 }],
+    });
+
+    await harness.service.reconcileStuckOrders();
+
+    expect(harness.queue.add).toHaveBeenCalledWith(
+      'order.execute',
+      { orderId: 'order_1' },
+      expect.objectContaining({ jobId: expect.stringContaining('order_1:recover:') }),
+    );
+    expect(harness.audit.record).not.toHaveBeenCalled();
+  });
+
+  it('never auto-resends an old PENDING order that already consumed an attempt', async () => {
+    const harness = makeHarness(baseOrder, {
+      stuckOrders: [{ id: 'order_1', orgId: 'org_1', status: 'PENDING', upstreamOrderId: null, attempts: 1 }],
+    });
+
+    await harness.service.reconcileStuckOrders();
+
+    expect(harness.queue.add).not.toHaveBeenCalled();
+    expect(harness.audit.record).toHaveBeenCalledWith(
+      expect.objectContaining({ action: 'order.reconcile_required' }),
+    );
   });
 });
