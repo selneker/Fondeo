@@ -259,7 +259,7 @@ resellers can see their history and renew; writes, name checks and API keys are 
 ## 14. Production checklist
 
 1. Provision PostgreSQL and Redis; run `prisma migrate deploy` and the seed.
-2. Set a random `API_KEY_PEPPER` (≥32 chars), `COOKIE_SECURE=true`, `TRUST_PROXY=true` behind the proxy.
+2. Set a random `API_KEY_PEPPER` (≥32 chars), `COOKIE_SECURE=true`, `TRUST_PROXY_HOPS=<hops>` behind the proxy.
 3. Set `CACHE_DRIVER=redis`, `QUEUE_DRIVER=bullmq`, `REDIS_URL` — boot refuses memory drivers in production.
 4. Set `INTEGRATIONS_MODE=live` (boot refuses `fake`), plus the Shop2Topup/Neferbyte URLs, keys and webhook secret.
 5. Configure billing products/variants and webhook secrets; register webhook URLs:

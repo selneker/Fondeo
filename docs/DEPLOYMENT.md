@@ -53,7 +53,7 @@ The process refuses to boot without an explicit `NODE_ENV` (`development`, `test
   `LEMONSQUEEZY_STORE_ID`, `LEMONSQUEEZY_WEBHOOK_SECRET` (+ variant ids), or
   `BILLING_PROVIDER=manual` (no credentials; an administrator activates subscriptions
   through `PATCH /v1/admin/organizations/:id/subscription`)
-- `COOKIE_SECURE=true`, `TRUST_PROXY=true`, `NODE_ENV=production`, `APP_URL`, `PANEL_URL`, `CORS_ORIGINS`
+- `COOKIE_SECURE=true`, `TRUST_PROXY_HOPS=<hops>`, `NODE_ENV=production`, `APP_URL`, `PANEL_URL`, `CORS_ORIGINS`
 
 Full list and placeholders: `.env.example`. Secrets live in `/etc/fondeo/fondeo.env`
 (mode `0600`, owned by the service user) — never in the repo, never in a systemd unit.
@@ -165,10 +165,20 @@ Dashboard settings (zone `fondeo.app`):
 - Rate limiting rules (Cloudflare-level, in addition to the app's own limits):
   - `/v1/auth/login`, `/v1/auth/register`, `/v1/auth/password/*` → 10 req/min per IP
   - `/v1/*` → 300 req/min per IP
-- Transform Rule (optional): nothing needed — with `TRUST_PROXY=true`, Express trusts
-  **exactly one hop** (`app.set('trust proxy', 1)`, `src/main.ts`) and derives `request.ip`
-  from the address the tunnel forwards in `X-Forwarded-For` (`src/common/request.ts`), which keeps
-  audit logs and login rate-limit keys on the real client IP without trusting a client-supplied header.
+- `TRUST_PROXY_HOPS` counts the reverse proxies in front of the API. It defaults to `0`
+  (no proxy trusted: `X-Forwarded-For` is ignored and `request.ip` is the socket address).
+  Set it to the real number of hops — a client-supplied header is never trusted.
+  `TRUST_PROXY=true` is still read as a deprecated alias for `1`.
+
+  **Finding the right number** (do this on the first deployment):
+
+  1. Start with `TRUST_PROXY_HOPS=0`, then log in or register once. The event stores the IP
+     it saw in `sessions.ip` (or `audit_logs.ip`):
+     `psql "$DATABASE_URL" -c 'select ip, "userAgent", "createdAt" from sessions order by "createdAt" desc limit 1;'`
+  2. If it shows the proxy address (a Cloudflare or host address), raise `TRUST_PROXY_HOPS` by
+     one and try again. Stop at the value where `sessions.ip` is your own public IP.
+  3. Never set a value higher than the real number of proxies: each extra hop lets a client
+     spoof its IP through `X-Forwarded-For`.
 
 Verification from outside:
 

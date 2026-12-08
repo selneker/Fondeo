@@ -6,15 +6,6 @@ const optionalString = z
   .optional()
   .transform((value) => (value === '' ? undefined : value));
 
-const envBoolean = (defaultValue: boolean) =>
-  z
-    .union([z.boolean(), z.string()])
-    .optional()
-    .transform((value) => {
-      if (value === undefined) return defaultValue;
-      return value === true || value === 'true' || value === '1';
-    });
-
 const envInt = (defaultValue: number, min = 1) =>
   z.coerce.number().int().min(min).default(defaultValue);
 
@@ -33,7 +24,10 @@ const envSchema = z
     APP_URL: z.string().url().default('http://localhost:3000'),
     PANEL_URL: z.string().url().default('http://localhost:5173'),
     CORS_ORIGINS: z.string().default('http://localhost:5173'),
-    TRUST_PROXY: envBoolean(false),
+    // Number of reverse proxies in front of the app (Cloudflare Tunnel, Railway edge…).
+    // 0 = trust no proxy. `TRUST_PROXY=true` is kept as a deprecated alias for 1.
+    TRUST_PROXY_HOPS: z.coerce.number().int().min(0).max(10).optional(),
+    TRUST_PROXY: optionalBoolean,
     LOG_LEVEL: z.enum(['trace', 'debug', 'info', 'warn', 'error', 'fatal']).default('info'),
 
     DATABASE_URL: z.string().min(1, 'DATABASE_URL is required'),
@@ -188,7 +182,7 @@ export type AppConfig = Readonly<{
   appUrl: string;
   panelUrl: string;
   corsOrigins: string[];
-  trustProxy: boolean;
+  trustProxyHops: number;
   logLevel: string;
   databaseUrl: string;
   redisUrl: string | undefined;
@@ -242,7 +236,7 @@ export function loadConfig(source: NodeJS.ProcessEnv = process.env): AppConfig {
     corsOrigins: env.CORS_ORIGINS.split(',')
       .map((origin) => origin.trim())
       .filter(Boolean),
-    trustProxy: env.TRUST_PROXY,
+    trustProxyHops: env.TRUST_PROXY_HOPS ?? (env.TRUST_PROXY ? 1 : 0),
     logLevel: env.LOG_LEVEL,
     databaseUrl: env.DATABASE_URL,
     redisUrl: env.REDIS_URL,

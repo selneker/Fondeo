@@ -63,6 +63,14 @@ describe('loadConfig', () => {
     expect(config.billingProvider).toBe('manual');
   });
 
+  it('counts trusted proxy hops, defaulting to zero', () => {
+    const base = { NODE_ENV: 'test' as const, DATABASE_URL: 'postgresql://user:pass@localhost:5432/fondeo' };
+    expect(loadConfig(base).trustProxyHops).toBe(0);
+    expect(loadConfig({ ...base, TRUST_PROXY_HOPS: '2' }).trustProxyHops).toBe(2);
+    // The legacy boolean is still honoured as one hop, and the explicit value wins.
+    expect(loadConfig({ ...base, TRUST_PROXY: 'true' }).trustProxyHops).toBe(1);
+    expect(loadConfig({ ...base, TRUST_PROXY: 'true', TRUST_PROXY_HOPS: '3' }).trustProxyHops).toBe(3);
+  });
   it('enables docs by default outside production', () => {
     const config = loadConfig({
       NODE_ENV: 'test',

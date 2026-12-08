@@ -11,6 +11,7 @@ import type { Request, Response } from 'express';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { AppModule } from './app.module';
 import { loadConfig } from './config/app-config';
+import { trustProxySetting } from './common/request';
 
 async function bootstrap(): Promise<void> {
   const bootConfig = loadConfig();
@@ -36,9 +37,9 @@ async function bootstrap(): Promise<void> {
   app.useBodyParser('json', { limit: '1mb' });
   app.useBodyParser('urlencoded', { limit: '1mb', extended: true });
   app.use(cookieParser());
-  // A single trusted hop (the reverse proxy / tunnel). `true` would trust every
-  // X-Forwarded-For entry, letting a client spoof its IP for rate limits and audit logs.
-  app.set('trust proxy', bootConfig.trustProxy ? 1 : false);
+  // Only the configured number of proxies is trusted: trusting every X-Forwarded-For
+  // entry would let a client spoof its IP for rate limits and audit logs.
+  app.set('trust proxy', trustProxySetting(bootConfig.trustProxyHops));
   app.enableCors({
     origin: bootConfig.corsOrigins,
     credentials: true,
