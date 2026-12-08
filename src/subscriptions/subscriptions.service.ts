@@ -171,6 +171,14 @@ export class SubscriptionsService {
     if (!plan) throw new AppError(ERROR_CODES.NOT_FOUND, 'Plan not found');
     const subscription = await this.prisma.subscription.findUnique({ where: { orgId } });
     if (!subscription) throw new AppError(ERROR_CODES.NOT_FOUND, 'No subscription for this organization');
+    // A local-only change would diverge from what the payment provider keeps
+    // billing: admin changes only apply to manual subscriptions.
+    if (subscription.provider !== 'MANUAL') {
+      throw new AppError(
+        ERROR_CODES.CONFLICT,
+        `This subscription is managed by ${subscription.provider}; change it with the provider, not here`,
+      );
+    }
 
     const now = new Date();
     const interval = input.interval ?? subscription.interval;
@@ -190,7 +198,6 @@ export class SubscriptionsService {
         trialEndsAt: status === 'TRIALING' ? (subscription.trialEndsAt ?? currentPeriodEnd) : null,
         cancelAtPeriodEnd: false,
         canceledAt: status === 'CANCELED' ? now : null,
-        provider: subscription.provider === 'MANUAL' ? 'MANUAL' : subscription.provider,
       },
     });
     await this.prisma.subscriptionEvent.create({
