@@ -110,4 +110,15 @@ describe('SubscriptionsService', () => {
       }),
     });
   });
+
+  it('refuses an admin change on a subscription managed by a payment provider', async () => {
+    // A local-only change would diverge from what the provider keeps billing.
+    const { service, prisma } = setup({ provider: 'POLAR', providerSubscriptionId: 'polar_sub_1' });
+
+    await expect(
+      service.adminChange('org_1', 'user_admin', { planCode: 'STARTER' }),
+    ).rejects.toMatchObject({ code: 'CONFLICT' });
+    expect(prisma.subscription.update).not.toHaveBeenCalled();
+    expect(prisma.subscriptionEvent.create).not.toHaveBeenCalled();
+  });
 });
