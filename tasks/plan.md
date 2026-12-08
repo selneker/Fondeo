@@ -51,4 +51,5 @@ upstream failure, and never auto-refund an ambiguous order. Beta quantity is 1.
 | Legacy FAILED orders without refund | Low | retry only refuses refunded/flagged orders; beta has no legacy data |
 
 ## Open Questions
-- Confirmation of the ~15-minute Shop2Topup expiry (not found in FR/EN docs).
+- None open. The 20-minute Shop2Topup expiry is confirmed by the founder (still
+  absent from the public FR/EN docs) and stays configurable.

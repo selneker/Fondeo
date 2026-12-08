@@ -75,10 +75,10 @@ const envSchema = z
     ORDER_MAX_ATTEMPTS: envInt(5),
     // Beta cap: one unit per order (partial delivery needs at least two units).
     ORDER_MAX_QUANTITY: z.coerce.number().int().min(1).max(100).default(1),
-    // The upstream is said to cancel an unfinished order after ~15 min, but this is
-    // not in its public docs: keep it configurable and never refund without a
-    // terminal `refunded`. Local wait = provider expiry + margin.
-    ORDER_PROVIDER_EXPIRY_MINUTES: envInt(15),
+    // The upstream cancels an unfinished order after 20 min (confirmed by the
+    // founder; not in its public docs). Keep it configurable and never refund
+    // without a terminal `refunded`. Local wait = provider expiry + margin.
+    ORDER_PROVIDER_EXPIRY_MINUTES: envInt(20),
     ORDER_EXPIRY_MARGIN_MINUTES: z.coerce.number().int().min(0).default(5),
     // Orders stuck longer than this in PENDING/PROCESSING are reconciled.
     ORDER_STUCK_MINUTES: envInt(10),

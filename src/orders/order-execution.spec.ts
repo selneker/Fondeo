@@ -120,7 +120,7 @@ function makeHarness(
     orderMaxAttempts: 3,
     orderStuckMinutes: 10,
     orderReconcileIntervalMinutes: 60,
-    orderProviderExpiryMinutes: 15,
+    orderProviderExpiryMinutes: 20,
     orderExpiryMarginMinutes: 5,
   } as AppConfig;
 
