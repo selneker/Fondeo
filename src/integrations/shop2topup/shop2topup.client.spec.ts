@@ -189,6 +189,22 @@ describe('Shop2TopupClient', () => {
     expect(mapShop2TopupStatus('processing')).toEqual({ status: 'pending' });
     expect(mapShop2TopupStatus(undefined)).toEqual({ status: 'pending' });
   });
+
+  it('reads the reseller account balance defensively', async () => {
+    mockFetch().mockResolvedValueOnce(
+      jsonResponse({ success: true, account: { balance: '123.45', currency: 'EUR' } }),
+    );
+    await expect(client.getAccount()).resolves.toEqual({
+      provider: 'SHOP2TOPUP',
+      balance: '123.45',
+      currency: 'EUR',
+    });
+  });
+
+  it('leaves unknown account fields undefined instead of guessing', async () => {
+    mockFetch().mockResolvedValueOnce(jsonResponse({ success: true, account: { foo: 'bar' } }));
+    await expect(client.getAccount()).resolves.toMatchObject({ provider: 'SHOP2TOPUP', balance: undefined });
+  });
 });
 
 describe('Shop2Topup error translation', () => {
