@@ -86,8 +86,8 @@ export class WalletService {
     }
 
     const run = async (db: Prisma.TransactionClient): Promise<WalletMovementResult> => {
-      const key = { refType: movement.refType, refId: movement.refId, type: movement.type };
-      const replay = await db.walletEntry.findUnique({ where: { refType_refId_type: key } });
+      const key = { orgId, refType: movement.refType, refId: movement.refId, type: movement.type };
+      const replay = await db.walletEntry.findUnique({ where: { orgId_refType_refId_type: key } });
       if (replay) return { entry: replay, replayed: true };
 
       const wallet = await this.ensure(db, orgId, movement.currency ?? WALLET_CURRENCY);
@@ -119,7 +119,14 @@ export class WalletService {
       // Two concurrent calls with the same reference: the loser replays the winner's entry.
       if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
         const existing = await this.prisma.walletEntry.findUnique({
-          where: { refType_refId_type: { refType: movement.refType, refId: movement.refId, type: movement.type } },
+          where: {
+            orgId_refType_refId_type: {
+              orgId,
+              refType: movement.refType,
+              refId: movement.refId,
+              type: movement.type,
+            },
+          },
         });
         if (existing) return { entry: existing, replayed: true };
       }

@@ -569,8 +569,9 @@ model Wallet {
 }
 
 // Append-only ledger. `amount` is signed (credit > 0, debit < 0) and floored to 6
-// decimals. `(refType, refId, type)` is unique so re-applying the same movement
-// (order debit, refund, deposit, adjustment) can never be credited twice.
+// decimals. `(orgId, refType, refId, type)` is unique so re-applying the same movement
+// (order debit, refund, deposit, adjustment) can never be credited twice, while two
+// organizations may reuse the same external reference.
 model WalletEntry {
   id           String          @id @default(cuid())
   orgId        String
@@ -589,7 +590,7 @@ model WalletEntry {
   wallet       Wallet       @relation(fields: [walletId], references: [id], onDelete: Cascade)
   actorUser    User?        @relation(fields: [actorUserId], references: [id])
 
-  @@unique([refType, refId, type])
+  @@unique([orgId, refType, refId, type])
   @@index([walletId, createdAt])
   @@index([orgId, createdAt])
   @@map("wallet_entries")
