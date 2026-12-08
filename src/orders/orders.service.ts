@@ -71,7 +71,7 @@ export class OrdersService {
     });
     if (existing) {
       return {
-        order: this.assertReplayMatches(existing, gameCode, input.productExternalId, input.playerId, quantity),
+        order: this.assertReplayMatches(existing, gameCode, input.productExternalId, input.playerId, quantity, input.server),
         replayed: true,
       };
     }
@@ -149,7 +149,7 @@ export class OrdersService {
         });
         if (raced) {
           return {
-            order: this.assertReplayMatches(raced, gameCode, input.productExternalId, input.playerId, quantity),
+            order: this.assertReplayMatches(raced, gameCode, input.productExternalId, input.playerId, quantity, input.server),
             replayed: true,
           };
         }
@@ -275,12 +275,16 @@ export class OrdersService {
     productExternalId: string,
     playerId: string,
     quantity: number,
+    server: string | undefined,
   ): Order {
+    // Every delivery field must match: replaying a request with a corrected zone
+    // must fail loudly instead of silently returning the order sent to the old zone.
     if (
       existing.gameCode !== gameCode ||
       existing.productExternalId !== productExternalId ||
       existing.playerId !== playerId ||
-      existing.quantity !== quantity
+      existing.quantity !== quantity ||
+      this.serverOf(existing) !== (server?.trim() || undefined)
     ) {
       throw new AppError(
         ERROR_CODES.IDEMPOTENCY_CONFLICT,
@@ -288,6 +292,14 @@ export class OrdersService {
       );
     }
     return existing;
+  }
+
+  /** Server/zone stored in the order metadata (required by some games). */
+  private serverOf(order: Order): string | undefined {
+    const metadata = order.metadata;
+    if (metadata === null || typeof metadata !== 'object' || Array.isArray(metadata)) return undefined;
+    const value = (metadata as Record<string, unknown>).server;
+    return typeof value === 'string' && value.length > 0 ? value : undefined;
   }
 
   private serialize(
