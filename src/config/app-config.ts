@@ -56,6 +56,10 @@ const envSchema = z
     // deposit webhook. Optional comma-separated source IP allowlist (empty = any IP).
     SMS_GATEWAY_SECRET: optionalString,
     SMS_GATEWAY_IP_ALLOWLIST: optionalString,
+    // Deposit destinations shown in the panel. No address is ever hard-coded in the HTML.
+    DEPOSIT_USDT_BEP20_ADDRESS: optionalString,
+    DEPOSIT_MVOLA_NUMBER: optionalString,
+    DEPOSIT_ORANGE_NUMBER: optionalString,
 
     // `manual` needs no provider credentials: an administrator activates subscriptions.
     BILLING_PROVIDER: z.enum(['polar', 'lemonsqueezy', 'manual']).default('polar'),
@@ -224,6 +228,9 @@ export type AppConfig = Readonly<{
   playerCheckCacheTtlSeconds: number;
   smsGatewaySecret: string | undefined;
   smsGatewayIpAllowlist: string[];
+  depositUsdtBep20Address: string | undefined;
+  depositMvolaNumber: string | undefined;
+  depositOrangeNumber: string | undefined;
   billingProvider: 'polar' | 'lemonsqueezy' | 'manual';
   polar: {
     accessToken: string | undefined;
@@ -296,6 +303,9 @@ export function loadConfig(source: NodeJS.ProcessEnv = process.env): AppConfig {
       .split(',')
       .map((ip) => ip.trim())
       .filter(Boolean),
+    depositUsdtBep20Address: env.DEPOSIT_USDT_BEP20_ADDRESS,
+    depositMvolaNumber: env.DEPOSIT_MVOLA_NUMBER,
+    depositOrangeNumber: env.DEPOSIT_ORANGE_NUMBER,
     billingProvider: env.BILLING_PROVIDER,
     polar: {
       accessToken: env.POLAR_ACCESS_TOKEN,

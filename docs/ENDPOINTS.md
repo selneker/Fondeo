@@ -123,6 +123,7 @@ require `isSuperAdmin`.
 | DELETE | `/admin/payer-numbers/:id` | super admin | Release a payer number |
 | POST | `/webhooks/sms/deposit` | gateway secret (`X-SMS-Gateway-Secret`) | Ingest an operator SMS: parsed, matched to a pending request, **never credited** |
 | GET | `/admin/sms-events` | super admin | SMS ingest events, filter by `status` (`MATCHED` / `REVIEW` / `UNKNOWN` / `IGNORED`) |
+| GET | `/wallet/deposit-instructions` | session | Deposit destinations: USDT BEP20 address and the mobile-money collection numbers (from `DEPOSIT_*` env) |
 
 Mobile money: the request is valid 60 minutes and carries the declared Ar amount and the payer number the SMS must
 match. A payer number is claimed by one organization at a time; a second organization declaring it gets a `REVIEW`

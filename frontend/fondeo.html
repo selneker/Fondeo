@@ -1696,6 +1696,12 @@ table.tbl { width: 100%; border-collapse: collapse; font-size: 0.92rem; }
 .games-pick td, .games-pick th { text-align: left; }
 .games-pick td:first-child { width: 2.4rem; }
 
+/* ------------------------------------------------------------ portefeuille --- */
+.deposit-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 1.25rem; align-items: start; }
+.deposit-addr { display: block; margin: 0.6rem 0 0.9rem; padding: 0.8rem 0.95rem; background: var(--card); border-radius: var(--r-md); font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.95rem; word-break: break-all; }
+.deposit-list { margin: 0.4rem 0 0; padding-left: 1.1rem; color: var(--ink-soft); font-size: 0.92rem; }
+.deposit-list li { margin: 0.3rem 0; }
+
 @media (max-width: 640px) {
   .phead { align-items: flex-start; flex-direction: column; }
   .kv__row { grid-template-columns: 1fr; gap: 0.15rem; }
@@ -1816,12 +1822,16 @@ table.tbl { width: 100%; border-collapse: collapse; font-size: 0.92rem; }
   var SUB_STATUS = { TRIALING: ['info', 'Essai'], ACTIVE: ['success', 'Actif'], PAST_DUE: ['warning', 'Paiement échoué'], CANCELED: ['neutral', 'Annulé'], EXPIRED: ['danger', 'Expiré'] };
   var ROLE_STATUS = { OWNER: ['info', 'Propriétaire'], ADMIN: ['neutral', 'Admin'], MEMBER: ['neutral', 'Membre'] };
   var CHECK_STATUS = { SUCCESS: ['success', 'Succès'], NOT_FOUND: ['neutral', 'Introuvable'], ERROR: ['danger', 'Erreur'] };
+  var DEPOSIT_STATUS = { PENDING: ['info', 'En attente'], REVIEW: ['warning', 'À vérifier'], CREDITED: ['success', 'Crédité'], REJECTED: ['danger', 'Refusé'], EXPIRED: ['neutral', 'Expiré'] };
+  var ENTRY_TYPE = { DEPOSIT: 'Dépôt', ORDER_DEBIT: 'Commande', REFUND_CREDIT: 'Remboursement', ADJUSTMENT: 'Ajustement' };
+  var REVIEW_REASON = { PAYER_NUMBER_CONFLICT: 'Numéro en conflit', AMOUNT_BELOW_EXPECTED: 'Sous-paiement', NO_CANDIDATE: 'Aucun SMS', MULTIPLE_CANDIDATES: 'Plusieurs SMS', REQUEST_ALREADY_MATCHED: 'SMS déjà lié' };
   function badge(v, map, extraClass) {
     var s = (map || {})[v] || ['neutral', v || '—'];
     return '<span class="bdg bdg--' + s[0] + (extraClass ? ' ' + extraClass : '') + '">' + esc(s[1]) + '</span>';
   }
   function orderBadge(s) { return badge(s, ORDER_STATUS); }
   function subBadge(s) { return badge(s, SUB_STATUS); }
+  function depositBadge(s) { return badge(s, DEPOSIT_STATUS); }
 
   /* -------------------------------------------------------------- client API --- */
   function toQuery(q) {
@@ -2105,7 +2115,7 @@ table.tbl { width: 100%; border-collapse: collapse; font-size: 0.92rem; }
         (it.hint ? '<div class="sgrid__hint">' + it.hint + '</div>' : '') + '</div>';
     }).join('') + '</div>';
   }
-  var SEG_LABELS = { today: 'Aujourd’hui', '7d': '7 jours', '30d': '30 jours', stats: 'Statistiques', providers: 'Fournisseurs', audit: 'Journal d’audit' };
+  var SEG_LABELS = { today: 'Aujourd’hui', '7d': '7 jours', '30d': '30 jours', stats: 'Statistiques', providers: 'Fournisseurs', audit: 'Journal d’audit', deposits: 'Dépôts à valider', adjust: 'Ajustements', totals: 'Totaux', reconcile: 'À réconcilier' };
   function seg(name, options, current) {
     return '<div class="seg" data-seg="' + esc(name) + '">' + options.map(function (o) {
       var v = String(o), lab = SEG_LABELS[v] || v;
@@ -2265,9 +2275,11 @@ table.tbl { width: 100%; border-collapse: collapse; font-size: 0.92rem; }
     'billing.plans': { auth: 'session', render: screenPlans },
     'billing.subscription': { auth: 'session', render: screenSubscription },
     'billing.success': { auth: 'session', render: screenBillingSuccess },
+    'wallet': { auth: 'session', render: screenWallet },
     'admin.organizations': { auth: 'session', admin: true, render: screenAdminOrgs },
     'admin.organization': { auth: 'session', admin: true, render: screenAdminOrg },
-    'admin.operations': { auth: 'session', admin: true, render: screenAdminOps }
+    'admin.operations': { auth: 'session', admin: true, render: screenAdminOps },
+    'admin.wallet': { auth: 'session', admin: true, render: screenAdminWallet }
   };
   var ROUTE_PATTERNS = [
     [/^\/login$/, 'login', []],
@@ -2288,9 +2300,11 @@ table.tbl { width: 100%; border-collapse: collapse; font-size: 0.92rem; }
     [/^\/billing\/plans$/, 'billing.plans', []],
     [/^\/billing\/subscription$/, 'billing.subscription', []],
     [/^\/billing\/success$/, 'billing.success', []],
+    [/^\/wallet$/, 'wallet', []],
     [/^\/admin\/organizations$/, 'admin.organizations', []],
     [/^\/admin\/organizations\/([^\/]+)$/, 'admin.organization', ['id']],
-    [/^\/admin\/operations$/, 'admin.operations', []]
+    [/^\/admin\/operations$/, 'admin.operations', []],
+    [/^\/admin\/wallet$/, 'admin.wallet', []]
   ];
 
   function parseHash() {
@@ -2406,9 +2420,10 @@ table.tbl { width: 100%; border-collapse: collapse; font-size: 0.92rem; }
     var closeNav = nav.__closePanelNav;
     var main = [
       ['#/dashboard', 'Tableau de bord'], ['#/catalog', 'Catalogue'], ['#/player-checks', 'Vérifications'],
-      ['#/orders', 'Commandes']
+      ['#/orders', 'Commandes'], ['#/wallet', 'Portefeuille']
     ];
     if (state.me && state.me.isSuperAdmin) main.push(['#/admin/operations', 'Admin']);
+    if (state.me && state.me.isSuperAdmin) main.push(['#/admin/wallet', 'Admin · portefeuille']);
     nav.innerHTML =
       '<div class="nav__in">' +
       '<p class="nav__label">Panel</p>' +
@@ -3815,6 +3830,407 @@ table.tbl { width: 100%; border-collapse: collapse; font-size: 0.92rem; }
       }).catch(function (err) { handleErr(err, {}); });
       return loadAudit();
     }
+    return loadTab();
+  }
+
+  /* ============================================================ écrans : portefeuille === */
+  function screenWallet(view, route, seq) {
+    view.innerHTML =
+      phead('Portefeuille', 'Solde prépayé, dépôts et journal des mouvements.', '<a class="btn btn--ghost btn--sm" href="#/orders/new">Nouvelle commande</a>') +
+      '<div id="wl-top"><div class="skl"><i></i><i></i><i></i></div></div>' +
+      '<div class="deposit-grid" style="margin-top:1.25rem"><div id="wl-usdt"></div><div id="wl-mobile"></div></div>' +
+      '<div id="wl-requests" style="margin-top:1.25rem"></div>' +
+      '<div id="wl-entries" style="margin-top:1.25rem"></div>';
+
+    function showUsdtAmount(request) {
+      return modal({
+        title: 'Montant USDT à envoyer',
+        bodyHTML: '<p>Envoyez <b>' + esc(request.expectedAmount) + ' USDT</b> sur le réseau BEP20 à l’adresse ci-dessus.</p>' +
+          '<p class="muted">Ce montant est unique à votre demande et valable jusqu’au ' + fmtDate(request.expiresAt) + '.</p>',
+        confirmLabel: null, cancelLabel: 'Fermer'
+      });
+    }
+
+    function load() {
+      return Promise.all([
+        api('GET', '/wallet'),
+        api('GET', '/wallet/deposit-instructions').catch(function () { return null; }),
+        api('GET', '/wallet/deposit-requests', { query: { pageSize: 50 } }),
+        api('GET', '/wallet/entries', { query: { pageSize: 20 } })
+      ]).then(function (res) {
+        if (seq !== state.renderSeq) return;
+        var wallet = res[0] || {};
+        var instructions = res[1] || { usdt: { network: 'BEP20', address: null }, mobileMoney: [] };
+        var requests = (res[2] && res[2].data) || [];
+        var entries = (res[3] && res[3].data) || [];
+        var pending = requests.filter(function (r) { return r.status === 'PENDING' || r.status === 'REVIEW'; }).length;
+        var address = instructions.usdt && instructions.usdt.address;
+
+        $('#wl-top').innerHTML = statGrid([
+          { label: 'Solde disponible', value: fmtMoney(wallet.balance, wallet.currency), hint: 'Complément de l’abonnement, sans marge.' },
+          { label: 'Demandes en cours', value: esc(pending), hint: 'En attente de réception ou de validation.' },
+          { label: 'Devise', value: esc(wallet.currency || 'USD') }
+        ]);
+
+        $('#wl-usdt').innerHTML =
+          '<div class="card"><h2 class="card__title">Dépôt USDT — BEP20 uniquement</h2>' +
+          '<div class="pbanner pbanner--warning" style="margin:0 0 0.9rem"><span>N’envoyez que de l’USDT sur le réseau <b>BEP20 (BSC)</b>. Un autre réseau ou une autre monnaie est perdu.</span></div>' +
+          (address
+            ? '<p class="card__note" style="margin:0">Adresse de dépôt</p><code class="deposit-addr">' + esc(address) + '</code>' +
+              '<button type="button" class="btn btn--ghost btn--sm" id="wl-copy">Copier l’adresse</button>'
+            : '<p class="muted">Adresse à configurer par l’administrateur (<code class="code">DEPOSIT_USDT_BEP20_ADDRESS</code>).</p>') +
+          '<form id="wl-usdt-form" novalidate style="margin-top:1rem"><div class="fgrid">' +
+          fieldHTML({ name: 'usdtAmount', label: 'Montant de base (USDT)', type: 'text', required: true, placeholder: 'ex. 10' }) +
+          '</div><p class="field__help">Le serveur ajoute un suffixe unique : envoyez exactement le montant qui s’affiche après validation.</p>' +
+          '<p class="msg" id="wl-usdt-msg" role="status" aria-live="polite"></p>' +
+          '<div class="form-foot"><button class="btn btn--dark" type="submit">Obtenir le montant à envoyer</button></div></form></div>';
+
+        $('#wl-mobile').innerHTML =
+          '<div class="card"><h2 class="card__title">Dépôt mobile money</h2>' +
+          ((instructions.mobileMoney || []).length
+            ? '<ul class="deposit-list">' + instructions.mobileMoney.map(function (mm) {
+                return '<li><b>' + esc(mm.operator === 'MVOLA' ? 'MVola' : 'Orange Money') + '</b> : envoyez au ' + esc(mm.number) + '</li>';
+              }).join('') + '</ul>'
+            : '<p class="muted">Numéro de collecte à configurer par l’administrateur (<code class="code">DEPOSIT_MVOLA_NUMBER</code> / <code class="code">DEPOSIT_ORANGE_NUMBER</code>).</p>') +
+          '<form id="wl-mobile-form" novalidate style="margin-top:1rem"><div class="fgrid">' +
+          fieldHTML({ name: 'operator', label: 'Opérateur', type: 'select', required: true, options: [{ value: 'MVOLA', label: 'MVola' }, { value: 'ORANGE_MONEY', label: 'Orange Money' }] }) +
+          fieldHTML({ name: 'payerNumber', label: 'Votre numéro payeur', type: 'text', required: true, placeholder: 'ex. 034 00 000 01' }) +
+          fieldHTML({ name: 'payerName', label: 'Nom du payeur', type: 'text', placeholder: 'optionnel' }) +
+          fieldHTML({ name: 'mobileAmount', label: 'Montant déclaré (Ar)', type: 'number', min: 1, required: true, placeholder: 'ex. 45000' }) +
+          '</div><p class="field__help">Payez depuis ce numéro dans les 60 minutes. Un montant supérieur est accepté ; un montant inférieur est refusé.</p>' +
+          '<p class="msg" id="wl-mobile-msg" role="status" aria-live="polite"></p>' +
+          '<div class="form-foot"><button class="btn btn--dark" type="submit">Créer la demande</button></div></form></div>';
+
+        $('#wl-requests').innerHTML = '<div class="card"><h2 class="card__title">Mes demandes de dépôt</h2>' +
+          tableHTML([
+            { label: 'Créée' }, { label: 'Méthode' }, { label: 'Opérateur' }, { label: 'Montant', num: true },
+            { label: 'Statut' }, { label: 'Expire' }, { label: 'Référence' }
+          ], requests, function (r) {
+            return '<tr><td>' + fmtDate(r.createdAt) + '</td>' +
+              '<td>' + esc(r.method === 'USDT_BEP20' ? 'USDT BEP20' : 'Mobile money') + '</td>' +
+              '<td>' + esc(r.operator ? (r.operator === 'MVOLA' ? 'MVola' : 'Orange Money') : '—') + '</td>' +
+              '<td class="num">' + (r.expectedAmount ? fmtMoney(r.expectedAmount, r.currency) : '—') + '</td>' +
+              '<td>' + depositBadge(r.status) + (r.reviewReason ? '<div class="muted">' + esc(REVIEW_REASON[r.reviewReason] || r.reviewReason) + '</div>' : '') + '</td>' +
+              '<td>' + fmtDate(r.expiresAt) + '</td>' +
+              '<td>' + (r.depositReference ? '<code class="code">' + esc(r.depositReference) + '</code>' : '—') + '</td></tr>';
+          }) + '</div>';
+
+        $('#wl-entries').innerHTML = '<div class="card"><h2 class="card__title">Journal du portefeuille</h2>' +
+          '<p class="card__note" style="margin:0 0 0.5rem">20 derniers mouvements, du plus récent au plus ancien.</p>' +
+          tableHTML([
+            { label: 'Date' }, { label: 'Type' }, { label: 'Montant', num: true }, { label: 'Solde après', num: true },
+            { label: 'Référence' }, { label: 'Note' }
+          ], entries, function (e) {
+            return '<tr><td>' + fmtDate(e.createdAt) + '</td><td>' + esc(ENTRY_TYPE[e.type] || e.type) + '</td>' +
+              '<td class="num">' + fmtMoney(e.amount, e.currency) + '</td>' +
+              '<td class="num">' + fmtMoney(e.balanceAfter, e.currency) + '</td>' +
+              '<td><code class="code">' + esc(e.refType) + '/' + esc(e.refId) + '</code></td>' +
+              '<td class="wrap">' + esc(e.note || '—') + '</td></tr>';
+          }) + '</div>';
+
+        var copy = $('#wl-copy');
+        if (copy) {
+          copy.addEventListener('click', function () {
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+              navigator.clipboard.writeText(address).then(function () { toast('Adresse copiée.', 'ok'); },
+                function () { toast('Copie impossible : sélectionnez l’adresse.', 'err'); });
+            } else {
+              toast('Sélectionnez l’adresse pour la copier.', 'err');
+            }
+          });
+        }
+
+        $('#wl-usdt-form').addEventListener('submit', function (e) {
+          e.preventDefault();
+          var amount = $('#f-usdtAmount').value.trim();
+          if (!/^\d+(\.\d{1,6})?$/.test(amount)) {
+            formMsg($('#wl-usdt-msg'), false, 'Montant USDT invalide.');
+            return;
+          }
+          api('POST', '/wallet/deposit-requests', { body: { method: 'USDT_BEP20', amount: amount } })
+            .then(function (request) { showUsdtAmount(request); return load(); })
+            .catch(function (err) { handleErr(err, { form: $('#wl-usdt-form') }); });
+        });
+
+        $('#wl-mobile-form').addEventListener('submit', function (e) {
+          e.preventDefault();
+          var body = {
+            method: 'MOBILE_MONEY',
+            operator: $('#f-operator').value,
+            payerNumber: $('#f-payerNumber').value.trim(),
+            amount: $('#f-mobileAmount').value.trim()
+          };
+          if ($('#f-payerName').value.trim()) body.payerName = $('#f-payerName').value.trim();
+          if (!body.operator || !body.payerNumber || !/^\d+$/.test(body.amount)) {
+            formMsg($('#wl-mobile-msg'), false, 'Opérateur, numéro payeur et montant entier en Ar sont requis.');
+            return;
+          }
+          api('POST', '/wallet/deposit-requests', { body: body })
+            .then(function () { toast('Demande créée : payez au numéro indiqué dans les 60 minutes.', 'ok'); return load(); })
+            .catch(function (err) { handleErr(err, { form: $('#wl-mobile-form') }); });
+        });
+      }).catch(function (err) {
+        if (seq !== state.renderSeq) return;
+        handleErr(err, { view: view });
+      });
+    }
+
+    return load();
+  }
+
+  function screenAdminWallet(view, route, seq) {
+    var ui = { tab: route.query.tab || 'deposits', status: 'PENDING', page: 1, selected: null, requests: [], resolveId: null, resolve: 'FAILED' };
+
+    view.innerHTML =
+      phead('Portefeuille — administration', 'Dépôts à valider, ajustements, totaux et commandes à réconcilier.', '<a class="btn btn--ghost btn--sm" href="#/admin/operations">Opérations</a>') +
+      '<div class="qa">' + seg('tab', ['deposits', 'adjust', 'totals', 'reconcile'], ui.tab) + '</div>' +
+      '<div id="aw-zone"><div class="skl"><i></i><i></i><i></i></div></div>';
+
+    view.addEventListener('click', function (e) {
+      var d = e.target.closest('[data-deposit]');
+      if (d) {
+        var id = d.getAttribute('data-deposit');
+        ui.selected = ui.requests.filter(function (r) { return r.id === id; })[0] || null;
+        loadDeposits();
+        return;
+      }
+      var r = e.target.closest('[data-resolve]');
+      if (r) {
+        ui.resolveId = r.getAttribute('data-order');
+        ui.resolve = r.getAttribute('data-resolve');
+        loadReconcile();
+        return;
+      }
+      if (e.target.closest('#aw-reject')) {
+        var rf = $('#aw-reject-form');
+        if (rf) rf.hidden = false;
+        return;
+      }
+      if (e.target.closest('#aw-resolve-cancel')) {
+        ui.resolveId = null;
+        loadReconcile();
+        return;
+      }
+      var b = e.target.closest('[data-seg-val]');
+      if (b) {
+        ui.tab = b.getAttribute('data-seg-val');
+        ui.selected = null;
+        ui.resolveId = null;
+        ui.page = 1;
+        $$('#panel-view [data-seg] button').forEach(function (x) { x.classList.toggle('on', x === b); });
+        loadTab();
+      }
+    });
+
+    function loadTab() {
+      $('#aw-zone').innerHTML = '<div class="skl"><i></i><i></i><i></i></div>';
+      if (ui.tab === 'deposits') return loadDeposits();
+      if (ui.tab === 'adjust') { renderAdjust(); return Promise.resolve(); }
+      if (ui.tab === 'totals') return loadTotals();
+      return loadReconcile();
+    }
+
+    function actionHTML(r) {
+      var org = (r.organization && r.organization.name) || r.orgId;
+      return '<div class="card" style="margin-top:1.25rem"><h3 class="card__title">Traiter la demande</h3>' +
+        '<p class="muted">' + esc(org) + ' · ' + esc(r.operator || r.method) + ' · payeur ' + esc(r.payerNumber || '—') +
+        ' · déclaré ' + (r.expectedAmount ? fmtMoney(r.expectedAmount, r.currency) : '—') + '</p>' +
+        '<form id="aw-approve" novalidate><div class="fgrid">' +
+        fieldHTML({ name: 'reference', label: 'Référence de la transaction', type: 'text', required: true }) +
+        fieldHTML({ name: 'amount', label: 'Montant reçu', type: 'text', required: true, value: r.expectedAmount ? String(parseFloat(r.expectedAmount)) : '' }) +
+        fieldHTML({ name: 'currency', label: 'Devise', type: 'text', required: true, value: r.currency || 'MGA' }) +
+        fieldHTML({ name: 'rate', label: 'Taux (unités par USD)', type: 'text', required: true, placeholder: 'ex. 4500' }) +
+        '</div><p class="msg" id="aw-approve-msg" role="status" aria-live="polite"></p>' +
+        '<div class="form-foot"><button class="btn btn--dark" type="submit">Approuver et créditer</button>' +
+        '<button class="btn btn--ghost" type="button" id="aw-reject">Refuser</button></div></form>' +
+        '<form id="aw-reject-form" novalidate hidden><div class="fgrid">' +
+        fieldHTML({ name: 'note', label: 'Motif du refus', type: 'text', required: true, min: 3 }) +
+        '</div><div class="form-foot"><button class="btn btn--dark" type="submit">Confirmer le refus</button></div></form></div>';
+    }
+
+    function loadDeposits() {
+      return api('GET', '/admin/deposit-requests', { query: { status: ui.status, page: ui.page } }).then(function (res) {
+        if (seq !== state.renderSeq) return;
+        var rows = (res && res.data) || [];
+        ui.requests = rows;
+        var options = ['PENDING', 'REVIEW', 'CREDITED', 'REJECTED', 'EXPIRED'].map(function (s) {
+          return '<option value="' + s + '"' + (s === ui.status ? ' selected' : '') + '>' + (DEPOSIT_STATUS[s] ? DEPOSIT_STATUS[s][1] : s) + '</option>';
+        }).join('');
+        $('#aw-zone').innerHTML =
+          '<div class="filters"><label class="field"><span class="field__label">Statut</span><select id="aw-status">' + options + '</select></label></div>' +
+          tableHTML([
+            { label: 'Créée' }, { label: 'Organisation' }, { label: 'Payeur' },
+            { label: 'Déclaré', num: true }, { label: 'Statut' }, { label: 'Expire' }, { label: '' }
+          ], rows, function (r) {
+            var org = (r.organization && r.organization.name) || r.orgId;
+            var open = r.status === 'PENDING' || r.status === 'REVIEW';
+            var payeur = r.method === 'USDT_BEP20'
+              ? 'USDT BEP20'
+              : (r.operator === 'MVOLA' ? 'MVola' : r.operator === 'ORANGE_MONEY' ? 'Orange Money' : 'Mobile money') + (r.payerNumber ? ' · ' + r.payerNumber : '');
+            return '<tr><td>' + fmtDate(r.createdAt, false) + '</td><td>' + esc(org) + '</td>' +
+              '<td>' + esc(payeur) + '</td>' +
+              '<td class="num">' + (r.expectedAmount ? fmtMoney(r.expectedAmount, r.currency) : '—') + '</td>' +
+              '<td>' + depositBadge(r.status) + (r.reviewReason ? '<div class="muted">' + esc(REVIEW_REASON[r.reviewReason] || r.reviewReason) + '</div>' : '') + '</td>' +
+              '<td>' + fmtDate(r.expiresAt) + '</td>' +
+              '<td>' + (open ? '<button type="button" class="rowact" data-deposit="' + esc(r.id) + '">Traiter</button>' : '') + '</td></tr>';
+          }) + '<div id="aw-pgn"></div>' + (ui.selected ? actionHTML(ui.selected) : '');
+        bindPagination($('#aw-pgn'), res && res.meta, function (p) { ui.page = p; loadDeposits(); });
+        $('#aw-status').addEventListener('change', function () {
+          ui.status = this.value;
+          ui.page = 1;
+          ui.selected = null;
+          loadDeposits();
+        });
+        if (ui.selected) {
+          $('#aw-approve').addEventListener('submit', function (e) {
+            e.preventDefault();
+            var body = {
+              reference: $('#f-reference').value.trim(),
+              amount: $('#f-amount').value.trim(),
+              currency: $('#f-currency').value.trim().toUpperCase(),
+              rate: $('#f-rate').value.trim()
+            };
+            if (!body.reference || !body.amount || !body.rate) {
+              formMsg($('#aw-approve-msg'), false, 'Référence, montant et taux sont requis.');
+              return;
+            }
+            api('POST', '/admin/deposit-requests/' + encodeURIComponent(ui.selected.id) + '/approve', { body: body })
+              .then(function () { toast('Dépôt crédité.', 'ok'); ui.selected = null; loadDeposits(); })
+              .catch(function (err) { handleErr(err, { refetch: function () { loadDeposits(); } }); });
+          });
+          $('#aw-reject-form').addEventListener('submit', function (e) {
+            e.preventDefault();
+            var note = $('#f-note').value.trim();
+            if (note.length < 3) {
+              formMsg($('#aw-reject-form .field__err'), false, 'Motif de 3 caractères minimum.');
+              return;
+            }
+            api('POST', '/admin/deposit-requests/' + encodeURIComponent(ui.selected.id) + '/reject', { body: { note: note } })
+              .then(function () { toast('Demande refusée.', 'ok'); ui.selected = null; loadDeposits(); })
+              .catch(function (err) { handleErr(err, { refetch: function () { loadDeposits(); } }); });
+          });
+        }
+      }).catch(function (err) { if (seq === state.renderSeq) handleErr(err, {}); });
+    }
+
+    function renderAdjust() {
+      $('#aw-zone').innerHTML =
+        '<div class="two-col">' +
+        '<div class="card"><h3 class="card__title">Enregistrer un dépôt reçu</h3>' +
+        '<form id="aw-offline" novalidate><div class="fgrid">' +
+        fieldHTML({ name: 'depositOrgId', label: 'ID de l’organisation', type: 'text', required: true }) +
+        fieldHTML({ name: 'depositReference', label: 'Référence (txid)', type: 'text', required: true }) +
+        fieldHTML({ name: 'depositAmount', label: 'Montant reçu', type: 'text', required: true }) +
+        fieldHTML({ name: 'depositCurrency', label: 'Devise', type: 'text', required: true, value: 'MGA' }) +
+        fieldHTML({ name: 'depositRate', label: 'Taux (unités par USD)', type: 'text', required: true, placeholder: 'ex. 4500' }) +
+        fieldHTML({ name: 'depositNote', label: 'Note', type: 'text' }) +
+        '</div><p class="msg" id="aw-offline-msg" role="status" aria-live="polite"></p>' +
+        '<div class="form-foot"><button class="btn btn--dark" type="submit">Créditer le portefeuille</button></div></form></div>' +
+        '<div class="card"><h3 class="card__title">Ajustement manuel</h3>' +
+        '<p class="card__note" style="margin:0 0 0.75rem">Montant signé en USD : positif pour créditer, négatif pour débiter.</p>' +
+        '<form id="aw-adjust" novalidate><div class="fgrid">' +
+        fieldHTML({ name: 'adjustOrgId', label: 'ID de l’organisation', type: 'text', required: true }) +
+        fieldHTML({ name: 'adjustAmount', label: 'Montant signé (USD)', type: 'text', required: true, placeholder: 'ex. -1.5' }) +
+        fieldHTML({ name: 'adjustNote', label: 'Motif (obligatoire)', type: 'text', required: true, min: 3 }) +
+        '</div><p class="msg" id="aw-adjust-msg" role="status" aria-live="polite"></p>' +
+        '<div class="form-foot"><button class="btn btn--dark" type="submit">Enregistrer l’ajustement</button></div></form></div></div>';
+
+      $('#aw-offline').addEventListener('submit', function (e) {
+        e.preventDefault();
+        var orgId = $('#f-depositOrgId').value.trim();
+        var body = {
+          reference: $('#f-depositReference').value.trim(),
+          amount: $('#f-depositAmount').value.trim(),
+          currency: $('#f-depositCurrency').value.trim().toUpperCase(),
+          rate: $('#f-depositRate').value.trim()
+        };
+        if ($('#f-depositNote').value.trim()) body.note = $('#f-depositNote').value.trim();
+        if (!orgId || !body.reference || !body.amount || !body.rate) {
+          formMsg($('#aw-offline-msg'), false, 'Organisation, référence, montant et taux sont requis.');
+          return;
+        }
+        api('POST', '/admin/organizations/' + encodeURIComponent(orgId) + '/wallet/deposits', { body: body })
+          .then(function () { toast('Dépôt enregistré et portefeuille crédité.', 'ok'); renderAdjust(); })
+          .catch(function (err) { handleErr(err, { form: $('#aw-offline') }); });
+      });
+
+      $('#aw-adjust').addEventListener('submit', function (e) {
+        e.preventDefault();
+        var orgId = $('#f-adjustOrgId').value.trim();
+        var body = { amount: $('#f-adjustAmount').value.trim(), note: $('#f-adjustNote').value.trim() };
+        if (!orgId || !/^-?\d+(\.\d{1,6})?$/.test(body.amount) || body.note.length < 3) {
+          formMsg($('#aw-adjust-msg'), false, 'Organisation, montant signé et motif (3 caractères) sont requis.');
+          return;
+        }
+        api('POST', '/admin/organizations/' + encodeURIComponent(orgId) + '/wallet/adjustments', { body: body })
+          .then(function () { toast('Ajustement enregistré.', 'ok'); renderAdjust(); })
+          .catch(function (err) { handleErr(err, { form: $('#aw-adjust') }); });
+      });
+    }
+
+    function loadTotals() {
+      return api('GET', '/admin/wallet/totals').then(function (t) {
+        if (seq !== state.renderSeq) return;
+        var internal = (t && t.internal) || [];
+        $('#aw-zone').innerHTML =
+          '<div class="card"><h3 class="card__title">Passif interne (soldes revendeurs)</h3>' +
+          tableHTML([{ label: 'Devise' }, { label: 'Total', num: true }], internal, function (x) {
+            return '<tr><td>' + esc(x.currency) + '</td><td class="num">' + fmtMoney(x.total, x.currency) + '</td></tr>';
+          }) + '</div>' +
+          '<div class="card"><h3 class="card__title">Compte amont</h3><p class="muted">' + fmtObj(t && t.upstream) + '</p>' +
+          '<p class="card__note" style="margin:0.5rem 0 0">Le solde amont vient du fournisseur actif ; il peut être indisponible.</p></div>';
+      }).catch(function (err) { if (seq === state.renderSeq) handleErr(err, {}); });
+    }
+
+    function resolveHTML(id, resolution) {
+      return '<div class="card" style="margin-top:1.25rem"><h3 class="card__title">' +
+        (resolution === 'FAILED' ? 'Marquer échoué et rembourser' : 'Marquer livré') + '</h3>' +
+        '<p class="muted">Commande <code class="code">' + esc(id) + '</code>. Le motif est conservé dans le journal d’audit.</p>' +
+        '<form id="aw-resolve" novalidate><div class="fgrid">' +
+        fieldHTML({ name: 'reason', label: 'Motif', type: 'textarea', required: true }) +
+        '</div><p class="msg" id="aw-resolve-msg" role="status" aria-live="polite"></p>' +
+        '<div class="form-foot"><button class="btn btn--dark" type="submit">Confirmer</button>' +
+        '<button class="btn btn--ghost" type="button" id="aw-resolve-cancel">Annuler</button></div></form></div>';
+    }
+
+    function loadReconcile() {
+      return api('GET', '/admin/orders/reconcile', { query: { page: ui.page } }).then(function (res) {
+        if (seq !== state.renderSeq) return;
+        var rows = (res && res.data) || [];
+        $('#aw-zone').innerHTML =
+          tableHTML([
+            { label: 'Mise à jour' }, { label: 'Organisation' }, { label: 'Commande' },
+            { label: 'Jeu / joueur' }, { label: 'Montant', num: true }, { label: '' }
+          ], rows, function (o) {
+            return '<tr><td>' + fmtDate(o.updatedAt) + '</td>' +
+              '<td>' + esc(o.organization && o.organization.name || o.orgId) + '</td>' +
+              '<td><a href="#/orders/' + encodeURIComponent(o.id) + '"><code class="code">' + esc(o.id) + '</code></a></td>' +
+              '<td>' + esc((o.gameCode || '—') + ' · ' + (o.playerId || '—')) + '</td>' +
+              '<td class="num">' + fmtMoney(o.totalPrice, o.currency) + '</td>' +
+              '<td><button type="button" class="rowact" data-resolve="SUCCESS" data-order="' + esc(o.id) + '">Livré</button> ' +
+              '<button type="button" class="rowact rowact--danger" data-resolve="FAILED" data-order="' + esc(o.id) + '">Échoué + rembourser</button></td></tr>';
+          }) + '<div id="aw-pgn"></div>' + (ui.resolveId ? resolveHTML(ui.resolveId, ui.resolve) : '');
+        bindPagination($('#aw-pgn'), res && res.meta, function (p) { ui.page = p; loadReconcile(); });
+        if (ui.resolveId) {
+          $('#aw-resolve').addEventListener('submit', function (e) {
+            e.preventDefault();
+            var reason = $('#f-reason').value.trim();
+            if (reason.length < 5) {
+              formMsg($('#aw-resolve-msg'), false, 'Motif de 5 caractères minimum.');
+              return;
+            }
+            api('POST', '/admin/orders/' + encodeURIComponent(ui.resolveId) + '/resolve', { body: { resolution: ui.resolve, reason: reason } })
+              .then(function () {
+                toast(ui.resolve === 'FAILED' ? 'Commande échouée et remboursée.' : 'Commande marquée livrée.', 'ok');
+                ui.resolveId = null;
+                loadReconcile();
+              })
+              .catch(function (err) { handleErr(err, { refetch: function () { loadReconcile(); } }); });
+          });
+        }
+      }).catch(function (err) { if (seq === state.renderSeq) handleErr(err, {}); });
+    }
+
     return loadTab();
   }
 

@@ -1,9 +1,11 @@
 import { Injectable } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
-import { Prisma, Wallet, WalletDeposit, WalletEntry, WalletEntryType } from '@prisma/client';
+import { MobileOperator, Prisma, Wallet, WalletDeposit, WalletEntry, WalletEntryType } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.module';
 import { AppError, ERROR_CODES } from '../common/errors';
 import { PaginationQuery, paginated, paginationArgs } from '../common/pagination';
+import { InjectConfig } from '../config/app-config.module';
+import type { AppConfig } from '../config/app-config';
 
 /** The wallet and the catalog share one currency; a product priced in another is refused. */
 export const WALLET_CURRENCY = 'USD';
@@ -46,6 +48,11 @@ export interface WalletSummary {
   balance: string;
 }
 
+export interface DepositInstructions {
+  usdt: { network: 'BEP20'; address: string | null };
+  mobileMoney: Array<{ operator: MobileOperator; number: string }>;
+}
+
 export interface WalletDepositInput {
   /** Operator transaction id (txid, MVola/Orange reference): unique, the deposit cannot be recorded twice. */
   reference: string;
@@ -66,7 +73,10 @@ export interface WalletAdjustmentInput {
 
 @Injectable()
 export class WalletService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    @InjectConfig() private readonly config: AppConfig,
+  ) {}
 
   /** Reads the balance without creating a wallet row. */
   async summary(orgId: string): Promise<WalletSummary> {
@@ -75,6 +85,21 @@ export class WalletService {
       organizationId: orgId,
       currency: wallet?.currency ?? WALLET_CURRENCY,
       balance: (wallet?.balance ?? new Prisma.Decimal(0)).toFixed(6),
+    };
+  }
+
+  /** Deposit destinations are environment data: the panel never hard-codes an address. */
+  depositInstructions(): DepositInstructions {
+    const mobileMoney: DepositInstructions['mobileMoney'] = [];
+    if (this.config.depositMvolaNumber) {
+      mobileMoney.push({ operator: 'MVOLA', number: this.config.depositMvolaNumber });
+    }
+    if (this.config.depositOrangeNumber) {
+      mobileMoney.push({ operator: 'ORANGE_MONEY', number: this.config.depositOrangeNumber });
+    }
+    return {
+      usdt: { network: 'BEP20', address: this.config.depositUsdtBep20Address ?? null },
+      mobileMoney,
     };
   }
 
