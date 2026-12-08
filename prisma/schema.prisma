@@ -127,6 +127,15 @@ enum MobileOperator {
   ORANGE_MONEY
 }
 
+// One ingester of the dedicated phone's SMS. Phase 1 never credits: a matched event
+// only links the deposit request an admin still has to approve.
+enum SmsDepositEventStatus {
+  MATCHED
+  REVIEW
+  UNKNOWN
+  IGNORED
+}
+
 enum Cohort {
   RESELLER
   FUN
@@ -692,14 +701,44 @@ model DepositRequest {
   createdAt        DateTime             @default(now())
   updatedAt        DateTime             @updatedAt
 
-  organization Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
-  createdBy    User?        @relation("DepositRequestCreatedBy", fields: [createdById], references: [id])
-  decidedBy    User?        @relation("DepositRequestDecidedBy", fields: [decidedById], references: [id])
+  organization Organization      @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  createdBy    User?             @relation("DepositRequestCreatedBy", fields: [createdById], references: [id])
+  decidedBy    User?             @relation("DepositRequestDecidedBy", fields: [decidedById], references: [id])
+  smsEvents    SmsDepositEvent[]
 
   @@index([orgId, status, createdAt])
   @@index([status, expiresAt])
   @@index([operator, payerNumber, status])
   @@map("deposit_requests")
+}
+
+// Raw SMS from the dedicated phone, kept for audit and manual review. `externalId` is
+// the operator transaction id when parsed, otherwise the body SHA-256, so a replayed
+// SMS is stored once. `requestId` links the one candidate the SMS matched, if any.
+model SmsDepositEvent {
+  id             String                @id @default(cuid())
+  provider       String                @default("sms-gateway")
+  externalId     String
+  bodyHash       String
+  sender         String
+  operator       MobileOperator?
+  status         SmsDepositEventStatus
+  receivedAt     DateTime
+  payerNumber    String?
+  amount         Decimal?              @db.Decimal(18, 6)
+  transactionRef String?
+  requestId      String?
+  matchReason    String?
+  payload        Json
+  createdAt      DateTime              @default(now())
+
+  request DepositRequest? @relation(fields: [requestId], references: [id], onDelete: SetNull)
+
+  @@unique([provider, externalId])
+  @@index([status, createdAt])
+  @@index([requestId])
+  @@index([operator, payerNumber])
+  @@map("sms_deposit_events")
 }
 
 // ---------------------------------------------------------------------------
