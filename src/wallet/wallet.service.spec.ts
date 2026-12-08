@@ -22,7 +22,7 @@ describe('convertToUsd', () => {
 });
 
 describe('WalletService guards', () => {
-  const service = new WalletService({} as never);
+  const service = new WalletService({} as never, {} as never);
 
   it('refuses a debit of zero or a negative amount before touching the database', async () => {
     await expect(

@@ -66,6 +66,16 @@ describe('Deposit requests (e2e)', () => {
     expect(list.body.data.map((row: { id: string }) => row.id)).toEqual([created.body.id]);
   });
 
+  it('exposes the deposit destinations from configuration', async () => {
+    const res = await request(app.getHttpServer())
+      .get('/v1/wallet/deposit-instructions')
+      .set(reseller())
+      .expect(200);
+    expect(res.body.usdt).toMatchObject({ network: 'BEP20' });
+    expect(Array.isArray(res.body.mobileMoney)).toBe(true);
+    await request(app.getHttpServer()).get('/v1/wallet/deposit-instructions').expect(401);
+  });
+
   it('sends a second organization declaring the same payer number to manual review', async () => {
     await request(app.getHttpServer()).post('/v1/wallet/deposit-requests').set(reseller()).send(MOBILE).expect(201);
 

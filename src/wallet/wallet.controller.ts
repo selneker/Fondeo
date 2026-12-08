@@ -22,4 +22,10 @@ export class WalletController {
   entries(@Auth() auth: AuthContext, @Query() query: PaginationDto) {
     return this.wallet.entries(auth.orgId, query);
   }
+
+  @Get('deposit-instructions')
+  @ApiOperation({ summary: 'Where to send a deposit (USDT BEP20 address, mobile-money numbers)' })
+  depositInstructions() {
+    return this.wallet.depositInstructions();
+  }
 }
