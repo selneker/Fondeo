@@ -14,6 +14,11 @@ parser, et les **rapprocher** d'une demande de dépôt mobile money. Phase 1 :
 **aucun crédit automatique** ; un administrateur approuve via
 `POST /admin/deposit-requests/:id/approve` (branche `feat/deposit-requests`).
 
+## Faits confirmés par le fondateur
+
+- Une commande Shop2Topup non terminée expire après **20 min** (et non 15).
+- Le SMS de dépôt affiche **toujours le numéro de l'expéditeur**.
+
 ## Prérequis
 
 - `feat/deposit-requests` fusionnée (`DepositRequest`, `PayerNumber`).
@@ -37,12 +42,13 @@ parser, et les **rapprocher** d'une demande de dépôt mobile money. Phase 1 :
    - Orange Money : réception avec `Trans Id`.
    - MVola : formes « reçu » et « dépôt ».
    - Format inconnu → `UNKNOWN`, file de revue, **ne devine jamais**.
-   - Numéro payeur masqué → utiliser le nom du payeur, marquer `weakMatch`, revue
-     manuelle.
+   - **Numéro expéditeur toujours présent** dans les SMS réels : la correspondance par
+     numéro est la règle. Le nom du payeur (`weakMatch`) n'est qu'un filet défensif si
+     un format futur masque le numéro ; ce n'est pas le cas normal.
    - Montant = **montant reçu** (frais à la charge de l'expéditeur).
 5. **Rapprochement** : demande `PENDING`, `MOBILE_MONEY`, même opérateur,
    `receivedAt` du SMS dans `[createdAt, expiresAt]` (60 min), numéro payeur = numéro
-   déclaré (fort) ou nom (faible).
+   déclaré (fort, cas normal) ou nom (faible, filet défensif).
    - Un seul candidat fort → demande passée « à valider » (statut intermédiaire ou
      événement lié), **aucun mouvement wallet**.
    - Zéro ou plusieurs candidats → file de revue manuelle.
@@ -58,7 +64,7 @@ parser, et les **rapprocher** d'une demande de dépôt mobile money. Phase 1 :
 - Corps rejoué / même `Trans Id` → un seul événement, `duplicate: true`.
 - SMS hors fenêtre de 60 min → revue, jamais crédité.
 - Mauvais numéro payeur → revue.
-- Numéro masqué + nom → `weakMatch` → revue.
+- Numéro expéditeur présent → match fort ; cas masqué (défensif) → revue.
 - Deux demandes candidates → revue, aucun crédit.
 - Format inconnu → `UNKNOWN`, revue.
 - Deux organisations, même numéro → une seule demande claimée ; l'autre en revue.
