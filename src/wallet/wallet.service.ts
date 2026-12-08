@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
-import { Prisma, Wallet, WalletEntry, WalletEntryType } from '@prisma/client';
+import { randomUUID } from 'node:crypto';
+import { Prisma, Wallet, WalletDeposit, WalletEntry, WalletEntryType } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.module';
 import { AppError, ERROR_CODES } from '../common/errors';
 import { PaginationQuery, paginated, paginationArgs } from '../common/pagination';
@@ -12,6 +13,13 @@ export type Money = string | number | Prisma.Decimal;
 /** Floors a money value to 6 decimals: never rounds up, so a credit can never invent funds. */
 export function floorAmount(value: Money): Prisma.Decimal {
   return new Prisma.Decimal(value).mul(1_000_000).floor().div(1_000_000);
+}
+
+/** Converts an offline amount (Ar, EUR…) to USD at the recorded rate, floored to 6 decimals. */
+export function convertToUsd(amount: Money, rate: Money): Prisma.Decimal {
+  const divisor = new Prisma.Decimal(rate);
+  if (divisor.lte(0)) throw new AppError(ERROR_CODES.VALIDATION_ERROR, 'Exchange rate must be positive');
+  return floorAmount(new Prisma.Decimal(amount).div(divisor));
 }
 
 export interface WalletMovement {
@@ -38,6 +46,24 @@ export interface WalletSummary {
   balance: string;
 }
 
+export interface WalletDepositInput {
+  /** Operator transaction id (txid, MVola/Orange reference): unique, the deposit cannot be recorded twice. */
+  reference: string;
+  amount: Money;
+  /** Currency the money was received in (USDT, MGA…). */
+  currency: string;
+  /** Units of `currency` per 1 USD (MGA/USD…); 1 when the money is already in USD. */
+  rate: Money;
+  note?: string;
+}
+
+export interface WalletAdjustmentInput {
+  /** Signed: a positive value credits, a negative value debits. */
+  amount: Money;
+  /** Mandatory reason for the manual correction. */
+  note: string;
+}
+
 @Injectable()
 export class WalletService {
   constructor(private readonly prisma: PrismaService) {}
@@ -59,6 +85,92 @@ export class WalletService {
       this.prisma.walletEntry.count({ where: { orgId } }),
     ]);
     return paginated(rows.map((entry) => this.serialize(entry)), total, page, pageSize);
+  }
+
+  /** Offline deposits recorded for this organization, newest first. */
+  async deposits(orgId: string, query: PaginationQuery = {}) {
+    const { skip, take, page, pageSize } = paginationArgs(query);
+    const [rows, total] = await Promise.all([
+      this.prisma.walletDeposit.findMany({ where: { orgId }, orderBy: { createdAt: 'desc' }, skip, take }),
+      this.prisma.walletDeposit.count({ where: { orgId } }),
+    ]);
+    return paginated(rows.map((deposit) => this.serializeDeposit(deposit)), total, page, pageSize);
+  }
+
+  /** Sum of every organization balance, per currency (the platform's internal liability). */
+  async totals(): Promise<Array<{ currency: string; total: string }>> {
+    const rows = await this.prisma.wallet.groupBy({ by: ['currency'], _sum: { balance: true } });
+    return rows.map((row) => ({
+      currency: row.currency,
+      total: (row._sum.balance ?? new Prisma.Decimal(0)).toFixed(6),
+    }));
+  }
+
+  /**
+   * Records an administrator's offline top-up (USDT BEP20, MVola, Orange Money…) and
+   * credits the wallet in one transaction. The reference is unique, so the same
+   * payment can never be credited twice.
+   */
+  async deposit(orgId: string, input: WalletDepositInput, actorUserId?: string) {
+    const amount = new Prisma.Decimal(input.amount);
+    if (amount.lte(0)) throw new AppError(ERROR_CODES.VALIDATION_ERROR, 'Deposit amount must be positive');
+    const rate = new Prisma.Decimal(input.rate);
+    const amountUsd = convertToUsd(amount, rate);
+    if (amountUsd.lte(0)) {
+      throw new AppError(
+        ERROR_CODES.VALIDATION_ERROR,
+        `Deposit of ${input.amount} ${input.currency} at rate ${input.rate} converts to 0 USD; increase the amount or fix the rate`,
+      );
+    }
+
+    try {
+      const { deposit, entry } = await this.prisma.$transaction(async (tx) => {
+        const created = await tx.walletDeposit.create({
+          data: {
+            orgId,
+            reference: input.reference,
+            originalAmount: amount,
+            originalCurrency: input.currency.trim().toUpperCase(),
+            rate,
+            amountUsd,
+            actorUserId,
+            note: input.note,
+          },
+        });
+        const credited = await this.credit(orgId, {
+          type: 'DEPOSIT',
+          amount: amountUsd,
+          refType: 'deposit',
+          refId: input.reference,
+          actorUserId,
+          note: input.note,
+          client: tx,
+        });
+        return { deposit: created, entry: credited.entry };
+      });
+      return { deposit: this.serializeDeposit(deposit), entry: this.serialize(entry) };
+    } catch (error) {
+      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
+        throw new AppError(ERROR_CODES.CONFLICT, `Deposit reference "${input.reference}" was already recorded`);
+      }
+      throw error;
+    }
+  }
+
+  /** Manual correction with a mandatory reason; a debit cannot make the wallet negative. */
+  async adjust(orgId: string, input: WalletAdjustmentInput, actorUserId?: string) {
+    const amount = floorAmount(input.amount);
+    if (amount.isZero()) throw new AppError(ERROR_CODES.VALIDATION_ERROR, 'Adjustment amount cannot be zero');
+    const movement: WalletMovement = {
+      type: 'ADJUSTMENT',
+      amount: amount.abs(),
+      refType: 'adjustment',
+      refId: randomUUID(),
+      actorUserId,
+      note: input.note,
+    };
+    const result = await (amount.gt(0) ? this.credit(orgId, movement) : this.debit(orgId, movement));
+    return { entry: this.serialize(result.entry), replayed: result.replayed };
   }
 
   /** Adds funds (deposit, refund, positive adjustment). */
@@ -184,6 +296,15 @@ export class WalletService {
       ...entry,
       amount: entry.amount.toFixed(6),
       balanceAfter: entry.balanceAfter.toFixed(6),
+    };
+  }
+
+  private serializeDeposit(deposit: WalletDeposit) {
+    return {
+      ...deposit,
+      originalAmount: deposit.originalAmount.toFixed(6),
+      rate: deposit.rate.toFixed(6),
+      amountUsd: deposit.amountUsd.toFixed(6),
     };
   }
 }

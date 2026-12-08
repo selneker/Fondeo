@@ -8,6 +8,7 @@ import {
   TopupCreationResult,
   TopupProvider,
   TopupStatusResult,
+  UpstreamAccount,
 } from '../types';
 
 const GAMES = [
@@ -80,6 +81,10 @@ export class FakeShop2Topup implements TopupProvider {
 
   async getTopupStatus(upstreamOrderId: string): Promise<TopupStatusResult> {
     return { upstreamOrderId, status: 'success' };
+  }
+
+  async getAccount(): Promise<UpstreamAccount> {
+    return { provider: this.code, balance: '1000.000000', currency: 'EUR' };
   }
 
   async validatePlayer(input: PlayerLookupInput): Promise<{ found: boolean; nickname?: string }> {

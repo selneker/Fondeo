@@ -56,6 +56,13 @@ export interface PlayerLookupResult {
   provider: string;
 }
 
+/** Read-only upstream account snapshot (e.g. the Shop2Topup reseller balance). */
+export interface UpstreamAccount {
+  provider: string;
+  balance?: string;
+  currency?: string;
+}
+
 export class UpstreamError extends Error {
   readonly code: string;
   readonly retryable: boolean;
@@ -77,6 +84,8 @@ export interface TopupProvider {
   getTopupStatus(upstreamOrderId: string): Promise<TopupStatusResult>;
   /** Some upstreams can validate a player ID as part of the top-up API. */
   validatePlayer?(input: PlayerLookupInput): Promise<{ found: boolean; nickname?: string }>;
+  /** Read-only account snapshot when the upstream exposes one. */
+  getAccount?(): Promise<UpstreamAccount>;
 }
 
 export interface PlayerLookupProvider {

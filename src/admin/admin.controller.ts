@@ -12,6 +12,8 @@ import {
   AdminSubscriptionDto,
   AdminWaitlistDecisionDto,
   AdminWaitlistListDto,
+  AdminWalletAdjustmentDto,
+  AdminWalletDepositDto,
   CreateProviderDto,
   QuotaOverrideDto,
   UpdateProviderDto,
@@ -102,6 +104,44 @@ export class AdminController {
   @ApiOperation({ summary: 'Delete a waitlist entry (right to erasure)' })
   deleteWaitlist(@Auth() auth: AuthContext, @Param('id') id: string) {
     return this.admin.deleteWaitlist(id, auth.userId!);
+  }
+
+  @Get('wallet/totals')
+  @ApiOperation({ summary: 'Internal wallet liability and the upstream reseller balance' })
+  walletTotals() {
+    return this.admin.walletTotals();
+  }
+
+  @Get('organizations/:id/wallet')
+  @ApiOperation({ summary: 'Prepaid wallet balance of one organization' })
+  organizationWallet(@Param('id') id: string) {
+    return this.admin.organizationWallet(id);
+  }
+
+  @Get('organizations/:id/wallet/entries')
+  @ApiOperation({ summary: 'Wallet ledger of one organization' })
+  organizationWalletEntries(@Param('id') id: string, @Query() query: PaginationDto) {
+    return this.admin.organizationWalletEntries(id, query);
+  }
+
+  @Get('organizations/:id/wallet/deposits')
+  @ApiOperation({ summary: 'Offline deposits recorded for one organization' })
+  organizationWalletDeposits(@Param('id') id: string, @Query() query: PaginationDto) {
+    return this.admin.organizationWalletDeposits(id, query);
+  }
+
+  @Post('organizations/:id/wallet/deposits')
+  @HttpCode(201)
+  @ApiOperation({ summary: 'Record an offline top-up (unique reference) and credit the wallet' })
+  depositWallet(@Auth() auth: AuthContext, @Param('id') id: string, @Body() body: AdminWalletDepositDto) {
+    return this.admin.depositWallet(id, auth.userId!, body);
+  }
+
+  @Post('organizations/:id/wallet/adjustments')
+  @HttpCode(201)
+  @ApiOperation({ summary: 'Manual wallet correction with a mandatory reason' })
+  adjustWallet(@Auth() auth: AuthContext, @Param('id') id: string, @Body() body: AdminWalletAdjustmentDto) {
+    return this.admin.adjustWallet(id, auth.userId!, body);
   }
 
   @Get('providers')

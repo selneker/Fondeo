@@ -89,7 +89,7 @@ Source of truth: `prisma/schema.prisma`.
 | API access | `ApiKey` | unique prefix and hash, scopes array, revocation and rotation lineage |
 | Catalog | `Game`, `Product`, `OrganizationGame` | products cached from upstream; org selects games |
 | Orders | `Order`, `PlayerCheck` | order keeps price snapshot and idempotency key |
-| Wallet | `Wallet`, `WalletEntry` | prepaid USD balance, one per organization; append-only ledger, unique `(refType, refId, type)` |
+| Wallet | `Wallet`, `WalletEntry`, `WalletDeposit` | prepaid USD balance, one per organization; append-only ledger, unique `(refType, refId, type)`; offline deposits keep the original amount, currency and rate under a unique reference |
 | Quotas | `QuotaUsage`, `QuotaOverride` | daily counters per metric; admin override |
 | Webhooks | `WebhookEvent` | unique `(provider, externalId)` for replay protection |
 | Admin | `AuditLog`, `UpstreamProvider` | audit trail and provider enablement/priority |
