@@ -115,4 +115,27 @@ describe('Wallet ledger (e2e)', () => {
     const row = await prismaOf(app).wallet.findUniqueOrThrow({ where: { orgId: fixture.orgA } });
     expect(row.balance.toFixed(6)).toBe('25.000000');
   });
+
+  it('lets two organizations reuse the same external reference', async () => {
+    const entryA = await wallet.credit(fixture.orgA, {
+      type: 'DEPOSIT',
+      amount: '10',
+      refType: 'deposit',
+      refId: 'shared_reference',
+    });
+    const entryB = await wallet.credit(fixture.orgB, {
+      type: 'DEPOSIT',
+      amount: '20',
+      refType: 'deposit',
+      refId: 'shared_reference',
+    });
+
+    expect(entryA.replayed).toBe(false);
+    expect(entryB.replayed).toBe(false);
+    expect(entryB.entry.id).not.toBe(entryA.entry.id);
+    const balanceA = await prismaOf(app).wallet.findUniqueOrThrow({ where: { orgId: fixture.orgA } });
+    const balanceB = await prismaOf(app).wallet.findUniqueOrThrow({ where: { orgId: fixture.orgB } });
+    expect(balanceA.balance.toFixed(6)).toBe('10.000000');
+    expect(balanceB.balance.toFixed(6)).toBe('20.000000');
+  });
 });
