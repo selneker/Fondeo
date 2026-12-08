@@ -1,0 +1,190 @@
+import type { INestApplication } from '@nestjs/common';
+import request from 'supertest';
+import { createTestApp, prismaOf } from './helpers/app';
+import { resetDatabase } from './helpers/db';
+import { seedTenants, TenantFixture } from './helpers/fixtures';
+
+const GATEWAY_SECRET = 'test-sms-gateway-secret';
+const session = (token: string, orgId?: string) => ({
+  Authorization: `Bearer ${token}`,
+  ...(orgId ? { 'x-organization-id': orgId } : {}),
+});
+
+// Fictional numbers and operator-free wording only: no real phone number is committed.
+const MOBILE = { method: 'MOBILE_MONEY', operator: 'MVOLA', payerNumber: '0340000001', payerName: 'Rina' };
+const MVOLA_SMS = 'Vous avez recu 45 000 Ar de 034 00 000 01.';
+const ORANGE_SMS = 'Reception de 20.000 Ar du 034 00 000 01. Trans Id: MP240108.1234';
+
+describe('SMS deposit ingest (e2e)', () => {
+  let app: INestApplication;
+  let fixture: TenantFixture;
+
+  const post = (body: Record<string, unknown>, secret = GATEWAY_SECRET) =>
+    request(app.getHttpServer()).post('/v1/webhooks/sms/deposit').set('X-SMS-Gateway-Secret', secret).send(body);
+
+  const openRequest = (payload: Record<string, unknown> = MOBILE, org?: string, token?: string) =>
+    request(app.getHttpServer())
+      .post('/v1/wallet/deposit-requests')
+      .set(session(token ?? fixture.tokens.ownerA, org ?? fixture.orgA))
+      .send(payload)
+      .expect(201);
+
+  const expectNoCredit = async () => {
+    const wallet = await prismaOf(app).wallet.findUnique({ where: { orgId: fixture.orgA } });
+    expect(wallet?.balance.toFixed(6) ?? '0.000000').toBe('0.000000');
+    expect(await prismaOf(app).walletEntry.count({ where: { orgId: fixture.orgA } })).toBe(0);
+  };
+
+  beforeAll(async () => {
+    process.env.SMS_GATEWAY_SECRET = GATEWAY_SECRET;
+    process.env.SMS_GATEWAY_IP_ALLOWLIST = '';
+    app = await createTestApp();
+  });
+
+  beforeEach(async () => {
+    await resetDatabase(prismaOf(app));
+    fixture = await seedTenants(prismaOf(app));
+  });
+
+  afterAll(async () => {
+    await app.close();
+    delete process.env.SMS_GATEWAY_SECRET;
+    delete process.env.SMS_GATEWAY_IP_ALLOWLIST;
+  });
+
+  it('refuses a missing or wrong gateway secret', async () => {
+    await request(app.getHttpServer())
+      .post('/v1/webhooks/sms/deposit')
+      .send({ sender: 'Mvola', message: MVOLA_SMS })
+      .expect(401);
+    await post({ sender: 'Mvola', message: MVOLA_SMS }, 'wrong-secret').expect(401);
+    expect(await prismaOf(app).smsDepositEvent.count()).toBe(0);
+  });
+
+  it('ignores a non-whitelisted sender and never credits', async () => {
+    await openRequest();
+    const res = await post({ sender: 'Promo', message: 'Gagnez 45 000 Ar avec 034 00 000 01' }).expect(200);
+
+    expect(res.body).toMatchObject({ duplicate: false, status: 'IGNORED' });
+    expect(res.body.requestId).toBeNull();
+    expect(await prismaOf(app).smsDepositEvent.count({ where: { status: 'IGNORED' } })).toBe(1);
+    await expectNoCredit();
+  });
+
+  it('matches a MVola receipt to the pending request without crediting', async () => {
+    const created = await openRequest();
+    const res = await post({ sender: 'Mvola', message: MVOLA_SMS }).expect(200);
+
+    expect(res.body).toMatchObject({ status: 'MATCHED', duplicate: false });
+    expect(res.body.requestId).toBe(created.body.id);
+    const event = await prismaOf(app).smsDepositEvent.findUniqueOrThrow({ where: { id: res.body.eventId } });
+    expect(event).toMatchObject({ operator: 'MVOLA', payerNumber: '0340000001', status: 'MATCHED' });
+    expect(event.amount?.toFixed(6)).toBe('45000.000000');
+    await expectNoCredit();
+  });
+
+  it('matches an Orange receipt by its documented Trans Id', async () => {
+    const created = await openRequest({ ...MOBILE, operator: 'ORANGE_MONEY' });
+    const res = await post({ sender: 'OrangeMoney', message: ORANGE_SMS }).expect(200);
+
+    expect(res.body).toMatchObject({ status: 'MATCHED', requestId: created.body.id });
+    const event = await prismaOf(app).smsDepositEvent.findUniqueOrThrow({ where: { id: res.body.eventId } });
+    expect(event).toMatchObject({ operator: 'ORANGE_MONEY', transactionRef: 'MP240108.1234' });
+  });
+
+  it('stores a replayed SMS once', async () => {
+    const body = { sender: 'Mvola', message: MVOLA_SMS };
+    const first = await post(body).expect(200);
+    const second = await post(body).expect(200);
+
+    expect(second.body).toMatchObject({ duplicate: true, eventId: first.body.eventId });
+    expect(await prismaOf(app).smsDepositEvent.count()).toBe(1);
+  });
+
+  it('dedupes an Orange SMS by transaction id even when the body differs', async () => {
+    await openRequest({ ...MOBILE, operator: 'ORANGE_MONEY' });
+    const first = await post({ sender: 'OrangeMoney', message: ORANGE_SMS }).expect(200);
+    const second = await post({
+      sender: 'OrangeMoney',
+      message: ORANGE_SMS,
+      receivedAt: new Date().toISOString(),
+    }).expect(200);
+
+    expect(second.body).toMatchObject({ duplicate: true, eventId: first.body.eventId });
+    expect(await prismaOf(app).smsDepositEvent.count()).toBe(1);
+  });
+
+  it('sends an SMS received outside the 60-minute window to review', async () => {
+    await openRequest();
+    const receivedAt = new Date(Date.now() - 2 * 60 * 60_000).toISOString();
+    const res = await post({ sender: 'Mvola', message: MVOLA_SMS, receivedAt }).expect(200);
+
+    expect(res.body).toMatchObject({ status: 'REVIEW', matchReason: 'NO_CANDIDATE' });
+    expect(res.body.requestId).toBeNull();
+    await expectNoCredit();
+  });
+
+  it('sends a wrong payer number to review', async () => {
+    await openRequest();
+    const res = await post({ sender: 'Mvola', message: 'Vous avez recu 45 000 Ar de 034 00 000 99.' }).expect(200);
+
+    expect(res.body).toMatchObject({ status: 'REVIEW', matchReason: 'NO_CANDIDATE' });
+    expect(res.body.requestId).toBeNull();
+  });
+
+  it('sends two candidate requests to review', async () => {
+    await openRequest();
+    await openRequest();
+    const res = await post({ sender: 'Mvola', message: MVOLA_SMS }).expect(200);
+
+    expect(res.body).toMatchObject({ status: 'REVIEW', matchReason: 'MULTIPLE_CANDIDATES' });
+    expect(res.body.requestId).toBeNull();
+  });
+
+  it('files an unrecognised format as UNKNOWN', async () => {
+    await openRequest();
+    const res = await post({ sender: 'Mvola', message: 'Vous avez recu un paiement de 034 00 000 01.' }).expect(200);
+
+    expect(res.body).toMatchObject({ status: 'UNKNOWN', matchReason: 'UNPARSED_BODY' });
+    expect(res.body.requestId).toBeNull();
+  });
+
+  it('matches only the organization that claimed the payer number', async () => {
+    const claimed = await openRequest();
+    const conflicted = await openRequest(MOBILE, fixture.orgB, fixture.tokens.ownerB);
+    expect(conflicted.body.status).toBe('REVIEW');
+
+    const res = await post({ sender: 'Mvola', message: MVOLA_SMS }).expect(200);
+    expect(res.body.requestId).toBe(claimed.body.id);
+    const event = await prismaOf(app).smsDepositEvent.findUniqueOrThrow({
+      where: { id: res.body.eventId },
+      include: { request: true },
+    });
+    expect(event.request?.orgId).toBe(fixture.orgA);
+  });
+
+  it('exposes the SMS review queue to a super admin only', async () => {
+    await openRequest();
+    await post({ sender: 'Mvola', message: MVOLA_SMS }).expect(200);
+    await post({ sender: 'Promo', message: 'spam' }).expect(200);
+
+    const all = await request(app.getHttpServer())
+      .get('/v1/admin/sms-events')
+      .set(session(fixture.tokens.super))
+      .expect(200);
+    expect(all.body.data).toHaveLength(2);
+
+    const matched = await request(app.getHttpServer())
+      .get('/v1/admin/sms-events?status=MATCHED')
+      .set(session(fixture.tokens.super))
+      .expect(200);
+    expect(matched.body.data).toHaveLength(1);
+    expect(matched.body.data[0].amount).toBe('45000.000000');
+
+    await request(app.getHttpServer()).get('/v1/admin/sms-events').expect(401);
+    await request(app.getHttpServer())
+      .get('/v1/admin/sms-events')
+      .set(session(fixture.tokens.ownerA))
+      .expect(403);
+  });
+});
