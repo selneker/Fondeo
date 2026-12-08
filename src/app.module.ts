@@ -10,6 +10,7 @@ import { AuthGuard } from './auth/auth.guard';
 import { SuperAdminGuard } from './auth/super-admin.guard';
 import { BillingModule } from './billing/billing.module';
 import { CacheModule } from './cache/cache.module';
+import { DepositsModule } from './deposits/deposits.module';
 import { CatalogModule } from './catalog/catalog.module';
 import { CommonModule } from './common/common.module';
 import { GlobalExceptionFilter } from './common/error.filter';
@@ -73,6 +74,7 @@ import { WebhooksModule } from './webhooks/webhooks.module';
     OrdersModule,
     AdminModule,
     WalletModule,
+    DepositsModule,
     InvitationsModule,
     WebhooksModule,
     HealthModule,

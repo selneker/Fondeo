@@ -109,6 +109,25 @@ require `isSuperAdmin`.
 | 54 | GET | `/admin/orders/reconcile` | super admin | Orders flagged `RECONCILE_REQUIRED` (manual review queue) |
 | 55 | POST | `/admin/orders/:id/resolve` | super admin | Resolve a flagged order: `SUCCESS`, or `FAILED` with a refund (mandatory reason) |
 
+## Dépôts (wallet prépayé)
+
+| Method | Path | Auth | Description |
+| --- | --- | --- | --- |
+| POST | `/wallet/deposit-requests` | session | Open a deposit request: mobile money (payer number + operator, 60 min) or USDT BEP20 (unique amount, 24 h) |
+| GET | `/wallet/deposit-requests` | session | Own deposit requests, newest first |
+| GET | `/wallet/deposit-requests/:id` | session | One own deposit request |
+| GET | `/admin/deposit-requests` | super admin | Every request, filter by `status` / `orgId` |
+| POST | `/admin/deposit-requests/:id/approve` | super admin | Record the received payment and credit the wallet (phase 1: manual) |
+| POST | `/admin/deposit-requests/:id/reject` | super admin | Reject with a mandatory reason |
+| GET | `/admin/payer-numbers` | super admin | Payer numbers currently claimed |
+| DELETE | `/admin/payer-numbers/:id` | super admin | Release a payer number |
+
+Mobile money: the request is valid 60 minutes and carries the payer number the SMS must match. A payer number is
+claimed by one organization at a time; a second organization declaring it gets a `REVIEW` request, never a silent
+takeover. USDT BEP20: the server returns a unique `expectedAmount` valid 24 hours. **Phase 1 never credits
+automatically**: the admin approves, and the deposit is written atomically with the request status. Credit = amount
+received (Ar→USD rate proposed at approval, editable). Expiration is lazy; a stale request becomes `EXPIRED` when read.
+
 ## Outside `/v1`
 
 | Method | Path | Description |
