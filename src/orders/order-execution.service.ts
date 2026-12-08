@@ -1,5 +1,5 @@
 import { Inject, Injectable, Logger, OnModuleInit } from '@nestjs/common';
-import { Order } from '@prisma/client';
+import { Order, OrderStatus, Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.module';
 import { ProviderRegistry } from '../integrations/provider-registry';
 import { QueuePort } from '../queue/queue.port';
@@ -13,6 +13,21 @@ import { uuidFromSeed } from '../common/utils';
 
 const POLL_DELAY_MS = 30_000;
 const MAX_POLLS = 120;
+
+/**
+ * Allowed order status transitions. Every status write is conditioned on the
+ * order still being in the expected `from` state, so a webhook or a second
+ * worker can never overwrite a settlement that already happened.
+ * SUCCESS -> REFUNDED exists in the model but is reserved to the wallet.
+ */
+const ORDER_TRANSITIONS: Record<OrderStatus, readonly OrderStatus[]> = {
+  PENDING: ['PROCESSING', 'FAILED'],
+  PROCESSING: ['SUCCESS', 'FAILED', 'PENDING'],
+  SUCCESS: ['REFUNDED'],
+  FAILED: ['PENDING'],
+  REFUNDED: [],
+  CANCELED: [],
+};
 
 @Injectable()
 export class OrderExecutionService implements OnModuleInit {
@@ -42,11 +57,9 @@ export class OrderExecutionService implements OnModuleInit {
     const order = await this.prisma.order.findUnique({ where: { id: orderId } });
     if (!order || order.status !== 'PENDING') return;
 
-    const claimed = await this.prisma.order.updateMany({
-      where: { id: orderId, status: 'PENDING' },
-      data: { status: 'PROCESSING', attempts: { increment: 1 } },
-    });
-    if (claimed.count === 0) return; // another worker won the claim
+    // Claim: PENDING -> PROCESSING, conditional so a single worker wins.
+    const claimed = await this.transition(orderId, 'PENDING', 'PROCESSING', { attempts: { increment: 1 } });
+    if (!claimed) return; // another worker won the claim
 
     const attempt = order.attempts + 1;
     try {
@@ -68,11 +81,16 @@ export class OrderExecutionService implements OnModuleInit {
       } else if (result.status === 'failed') {
         await this.finish(order, 'FAILED', provider, result.upstreamOrderId, result.failureCode, result.failureMessage);
       } else {
-        await this.prisma.order.update({
-          where: { id: order.id },
-          data: { upstream: provider, upstreamOrderId: result.upstreamOrderId, status: 'PROCESSING' },
+        // Record the upstream id only while the order is still PROCESSING: if a
+        // webhook already settled it, this write affects zero rows and we must
+        // not touch upstreamOrderId or schedule a poll.
+        const recorded = await this.prisma.order.updateMany({
+          where: { id: order.id, status: 'PROCESSING' },
+          data: { upstream: provider, upstreamOrderId: result.upstreamOrderId },
         });
-        await this.queue.add('order.poll', { orderId: order.id }, { delayMs: POLL_DELAY_MS, jobId: `order.poll:${order.id}` });
+        if (recorded.count > 0) {
+          await this.queue.add('order.poll', { orderId: order.id }, { delayMs: POLL_DELAY_MS, jobId: `order.poll:${order.id}` });
+        }
       }
     } catch (error) {
       await this.onExecutionError(order, attempt, error);
@@ -87,15 +105,12 @@ export class OrderExecutionService implements OnModuleInit {
     const polls = order.pollAttempts + 1;
     if (polls > MAX_POLLS) {
       const failureMessage = `Upstream did not settle after ${MAX_POLLS} polls`;
-      await this.prisma.order.update({
-        where: { id: order.id },
-        data: {
-          status: 'FAILED',
-          failureCode: 'POLL_TIMEOUT',
-          failureMessage,
-          completedAt: new Date(),
-        },
+      const timedOut = await this.transition(order.id, 'PROCESSING', 'FAILED', {
+        failureCode: 'POLL_TIMEOUT',
+        failureMessage,
+        completedAt: new Date(),
       });
+      if (!timedOut) return; // a webhook settled the order while we were polling
       await this.audit.record({
         orgId: order.orgId,
         action: 'order.failed',
@@ -144,10 +159,11 @@ export class OrderExecutionService implements OnModuleInit {
     const message = error instanceof Error ? error.message : String(error);
 
     if (retryable && attempt < this.config.orderMaxAttempts) {
-      await this.prisma.order.update({
-        where: { id: order.id },
-        data: { status: 'PENDING', failureCode: 'RETRYING', failureMessage: message.slice(0, 500) },
+      const requeued = await this.transition(order.id, 'PROCESSING', 'PENDING', {
+        failureCode: 'RETRYING',
+        failureMessage: message.slice(0, 500),
       });
+      if (!requeued) return; // already settled by a webhook or another worker
       await this.queue.add(
         'order.execute',
         { orderId: order.id },
@@ -158,15 +174,12 @@ export class OrderExecutionService implements OnModuleInit {
     }
 
     const failureCode = error instanceof UpstreamError ? error.code : ERROR_CODES.UPSTREAM_ERROR;
-    await this.prisma.order.update({
-      where: { id: order.id },
-      data: {
-        status: 'FAILED',
-        failureCode,
-        failureMessage: message.slice(0, 500),
-        completedAt: new Date(),
-      },
+    const failed = await this.transition(order.id, 'PROCESSING', 'FAILED', {
+      failureCode,
+      failureMessage: message.slice(0, 500),
+      completedAt: new Date(),
     });
+    if (!failed) return;
     await this.audit.record({
       orgId: order.orgId,
       action: 'order.failed',
@@ -185,17 +198,18 @@ export class OrderExecutionService implements OnModuleInit {
     failureCode?: string,
     failureMessage?: string,
   ): Promise<void> {
-    await this.prisma.order.update({
-      where: { id: order.id },
-      data: {
-        status,
-        upstream: provider,
-        upstreamOrderId,
-        failureCode: failureCode?.slice(0, 100),
-        failureMessage: failureMessage?.slice(0, 500),
-        completedAt: new Date(),
-      },
+    const settled = await this.transition(order.id, 'PROCESSING', status, {
+      upstream: provider,
+      upstreamOrderId,
+      failureCode: failureCode?.slice(0, 100),
+      failureMessage: failureMessage?.slice(0, 500),
+      completedAt: new Date(),
     });
+    if (!settled) {
+      // Lost the race: a webhook or another worker already settled this order.
+      this.logger.warn(`Order ${order.id} was already settled; ignoring ${status} from ${provider}`);
+      return;
+    }
     await this.audit.record({
       orgId: order.orgId,
       action: status === 'SUCCESS' ? 'order.succeeded' : 'order.failed',
@@ -203,6 +217,27 @@ export class OrderExecutionService implements OnModuleInit {
       targetId: order.id,
       metadata: { provider, upstreamOrderId, failureCode },
     });
+  }
+
+  /**
+   * Applies a status change only if the order is still in `from`.
+   * Returns true when this caller won the race, false when the order was
+   * already settled (webhook, poll or another worker).
+   */
+  private async transition(
+    orderId: string,
+    from: OrderStatus,
+    to: OrderStatus,
+    data: Prisma.OrderUpdateManyMutationInput = {},
+  ): Promise<boolean> {
+    if (!ORDER_TRANSITIONS[from].includes(to)) {
+      throw new Error(`Illegal order transition ${from} -> ${to}`);
+    }
+    const { count } = await this.prisma.order.updateMany({
+      where: { id: orderId, status: from },
+      data: { ...data, status: to },
+    });
+    return count > 0;
   }
 
   async settleFromWebhook(input: {
@@ -216,14 +251,10 @@ export class OrderExecutionService implements OnModuleInit {
       where: { upstream: input.provider, upstreamOrderId: input.upstreamOrderId },
     });
     if (!order) return null;
-    if (order.status === 'SUCCESS' || order.status === 'FAILED') return order;
+    // Only a PROCESSING order can be settled; anything else is already final.
+    if (order.status !== 'PROCESSING') return order;
 
-    if (input.status === 'pending') {
-      return this.prisma.order.update({
-        where: { id: order.id },
-        data: { status: 'PROCESSING' },
-      });
-    }
+    if (input.status === 'pending') return order; // already PROCESSING: nothing to change
     if (input.status === 'success') {
       await this.finish(order, 'SUCCESS', input.provider, input.upstreamOrderId);
     } else {
