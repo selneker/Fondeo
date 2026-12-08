@@ -109,6 +109,22 @@ enum WalletEntryType {
   ADJUSTMENT
 }
 
+enum Cohort {
+  RESELLER
+  FUN
+}
+
+enum InvitationSource {
+  ADMIN
+  WAITLIST
+}
+
+enum WaitlistStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
 // ---------------------------------------------------------------------------
 // Identity & tenancy
 // ---------------------------------------------------------------------------
@@ -136,6 +152,9 @@ model User {
   playerChecks       PlayerCheck[]
   auditLogs          AuditLog[]
   walletEntries      WalletEntry[]
+  createdInvitations Invitation[]       @relation("InvitationCreatedBy")
+  usedInvitations    Invitation[]       @relation("InvitationUsedBy")
+  waitlistDecisions  WaitlistEntry[]    @relation("WaitlistDecidedBy")
 
   @@map("users")
 }
@@ -145,6 +164,7 @@ model Organization {
   name      String
   slug      String    @unique
   status    OrgStatus @default(ACTIVE)
+  cohort    Cohort    @default(RESELLER)
   ownerId   String
   timezone  String    @default("Indian/Antananarivo")
   settings  Json?
@@ -216,6 +236,56 @@ model VerificationToken {
   @@index([userId, type])
   @@index([expiresAt])
   @@map("verification_tokens")
+}
+
+// Beta access: only an invited person can create an account. Only the SHA-256 hash of
+// the code is stored, like verification tokens; the code is shown once at creation.
+model Invitation {
+  id           String           @id @default(cuid())
+  codeHash     String           @unique
+  email        String?
+  cohort       Cohort           @default(RESELLER)
+  source       InvitationSource @default(ADMIN)
+  expiresAt    DateTime
+  revokedAt    DateTime?
+  usedAt       DateTime?
+  usedByUserId String?
+  createdById  String?
+  note         String?
+  createdAt    DateTime         @default(now())
+
+  usedBy        User?          @relation("InvitationUsedBy", fields: [usedByUserId], references: [id])
+  createdBy     User?          @relation("InvitationCreatedBy", fields: [createdById], references: [id])
+  waitlistEntry WaitlistEntry?
+
+  @@index([email])
+  @@index([expiresAt])
+  @@map("invitations")
+}
+
+// Public waitlist. Minimal personal data, explicit consent timestamp. A rejected entry
+// can be deleted on request; an approved one is linked to the invitation it produced.
+model WaitlistEntry {
+  id           String         @id @default(cuid())
+  name         String
+  whatsapp     String
+  email        String
+  gamesSold    String?
+  volume       String?
+  cohort       Cohort         @default(RESELLER)
+  status       WaitlistStatus @default(PENDING)
+  consentAt    DateTime
+  decidedAt    DateTime?
+  decidedById  String?
+  invitationId String?        @unique
+  note         String?
+  createdAt    DateTime       @default(now())
+
+  decidedBy  User?       @relation("WaitlistDecidedBy", fields: [decidedById], references: [id])
+  invitation Invitation? @relation(fields: [invitationId], references: [id])
+
+  @@index([status, createdAt])
+  @@map("waitlist_entries")
 }
 
 // ---------------------------------------------------------------------------

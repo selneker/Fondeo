@@ -17,6 +17,7 @@ import { RateLimitGuard } from './common/rate-limit.guard';
 import { AppConfigModule } from './config/app-config.module';
 import { HealthModule } from './health/health.module';
 import { IntegrationsModule } from './integrations/integrations.module';
+import { InvitationsModule } from './invitations/invitations.module';
 import { MailModule } from './mail/mail.module';
 import { OrdersModule } from './orders/orders.module';
 import { OrganizationsModule } from './organizations/organizations.module';
@@ -72,6 +73,7 @@ import { WebhooksModule } from './webhooks/webhooks.module';
     OrdersModule,
     AdminModule,
     WalletModule,
+    InvitationsModule,
     WebhooksModule,
     HealthModule,
   ],

@@ -37,6 +37,8 @@ const envSchema = z
 
     SESSION_COOKIE_NAME: z.string().default('fondeo_session'),
     SESSION_TTL_DAYS: envInt(30),
+    // Beta is invite-only. Production refuses to boot with `open`; dev/test default to open.
+    REGISTRATION_MODE: z.enum(['invite', 'open']).default('open'),
     API_KEY_PEPPER: z.string().default('dev-only-pepper-change-me-please'),
     COOKIE_SECURE: z.optional(z.union([z.boolean(), z.string()])).transform((value) => {
       if (value === undefined) return undefined;
@@ -123,6 +125,14 @@ const envSchema = z
           message: 'must be "resend" with RESEND_API_KEY in production (verification emails are required)',
         });
       }
+      // The beta only accepts invited resellers; `open` would let anyone create an account.
+      if (env.REGISTRATION_MODE !== 'invite') {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ['REGISTRATION_MODE'],
+          message: 'must be "invite" in production',
+        });
+      }
       if (env.BILLING_PROVIDER === 'polar' && (!env.POLAR_ACCESS_TOKEN || !env.POLAR_WEBHOOK_SECRET)) {
         ctx.addIssue({
           code: z.ZodIssueCode.custom,
@@ -190,6 +200,7 @@ export type AppConfig = Readonly<{
   queueDriver: 'memory' | 'bullmq';
   sessionCookieName: string;
   sessionTtlDays: number;
+  registrationMode: 'invite' | 'open';
   apiKeyPepper: string;
   cookieSecure: boolean;
   integrationsMode: 'live' | 'fake';
@@ -244,6 +255,7 @@ export function loadConfig(source: NodeJS.ProcessEnv = process.env): AppConfig {
     queueDriver: env.QUEUE_DRIVER,
     sessionCookieName: env.SESSION_COOKIE_NAME,
     sessionTtlDays: env.SESSION_TTL_DAYS,
+    registrationMode: env.REGISTRATION_MODE,
     apiKeyPepper: env.API_KEY_PEPPER,
     cookieSecure: env.COOKIE_SECURE ?? env.NODE_ENV === 'production',
     integrationsMode: env.INTEGRATIONS_MODE,

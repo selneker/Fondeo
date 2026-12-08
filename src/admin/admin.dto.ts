@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { createZodDto } from 'nestjs-zod';
-import { BillingInterval, SubscriptionStatus, UpstreamKind } from '@prisma/client';
+import { BillingInterval, Cohort, SubscriptionStatus, UpstreamKind, WaitlistStatus } from '@prisma/client';
 import { paginationSchema } from '../common/dto/pagination.dto';
 
 export const adminOrganizationListSchema = paginationSchema.extend({
@@ -47,6 +47,28 @@ export const adminAuditLogSchema = paginationSchema.extend({
 });
 export class AdminAuditLogDto extends createZodDto(adminAuditLogSchema) {}
 
+export const adminInvitationSchema = z.object({
+  /** Optional: a code bound to an email only works for that address. */
+  email: z.string().trim().toLowerCase().email().max(254).optional(),
+  cohort: z.nativeEnum(Cohort).optional(),
+  expiresInDays: z.coerce.number().int().min(1).max(365).optional(),
+  note: z.string().trim().max(500).optional(),
+});
+export class AdminInvitationDto extends createZodDto(adminInvitationSchema) {}
+
+export const adminWaitlistListSchema = paginationSchema.extend({
+  status: z.nativeEnum(WaitlistStatus).optional(),
+});
+export class AdminWaitlistListDto extends createZodDto(adminWaitlistListSchema) {}
+
+export const adminWaitlistDecisionSchema = z.object({
+  expiresInDays: z.coerce.number().int().min(1).max(365).optional(),
+  note: z.string().trim().max(500).optional(),
+});
+export class AdminWaitlistDecisionDto extends createZodDto(adminWaitlistDecisionSchema) {}
+
+export const adminCohortSchema = z.object({ cohort: z.nativeEnum(Cohort) });
+export class AdminCohortDto extends createZodDto(adminCohortSchema) {}
 export const updateProviderSchema = z
   .object({
     enabled: z.boolean().optional(),

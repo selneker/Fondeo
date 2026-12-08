@@ -6,6 +6,8 @@ export const registerSchema = z.object({
   password: z.string().min(10, 'Password must be at least 10 characters').max(128),
   name: z.string().trim().min(2).max(80),
   organizationName: z.string().trim().min(2).max(80),
+  // Beta is invite-only: required when REGISTRATION_MODE=invite.
+  invitationCode: z.string().trim().min(8).max(200).optional(),
 });
 export class RegisterDto extends createZodDto(registerSchema) {}
 
