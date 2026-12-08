@@ -1,0 +1,182 @@
+import { Injectable } from '@nestjs/common';
+import { Prisma, Wallet, WalletEntry, WalletEntryType } from '@prisma/client';
+import { PrismaService } from '../prisma/prisma.module';
+import { AppError, ERROR_CODES } from '../common/errors';
+import { PaginationQuery, paginated, paginationArgs } from '../common/pagination';
+
+/** The wallet and the catalog share one currency; a product priced in another is refused. */
+export const WALLET_CURRENCY = 'USD';
+
+export type Money = string | number | Prisma.Decimal;
+
+/** Floors a money value to 6 decimals: never rounds up, so a credit can never invent funds. */
+export function floorAmount(value: Money): Prisma.Decimal {
+  return new Prisma.Decimal(value).mul(1_000_000).floor().div(1_000_000);
+}
+
+export interface WalletMovement {
+  type: WalletEntryType;
+  amount: Money;
+  /** Idempotency key of the movement: "order"/<id>, "deposit"/<reference>, "refund"/<orderId>… */
+  refType: string;
+  refId: string;
+  actorUserId?: string;
+  note?: string;
+  currency?: string;
+  /** Run inside the caller's transaction so a debit + quota + order stay atomic. */
+  client?: Prisma.TransactionClient;
+}
+
+export interface WalletMovementResult {
+  entry: WalletEntry;
+  replayed: boolean;
+}
+
+export interface WalletSummary {
+  organizationId: string;
+  currency: string;
+  balance: string;
+}
+
+@Injectable()
+export class WalletService {
+  constructor(private readonly prisma: PrismaService) {}
+
+  /** Reads the balance without creating a wallet row. */
+  async summary(orgId: string): Promise<WalletSummary> {
+    const wallet = await this.prisma.wallet.findUnique({ where: { orgId } });
+    return {
+      organizationId: orgId,
+      currency: wallet?.currency ?? WALLET_CURRENCY,
+      balance: (wallet?.balance ?? new Prisma.Decimal(0)).toFixed(6),
+    };
+  }
+
+  async entries(orgId: string, query: PaginationQuery = {}) {
+    const { skip, take, page, pageSize } = paginationArgs(query);
+    const [rows, total] = await Promise.all([
+      this.prisma.walletEntry.findMany({ where: { orgId }, orderBy: { createdAt: 'desc' }, skip, take }),
+      this.prisma.walletEntry.count({ where: { orgId } }),
+    ]);
+    return paginated(rows.map((entry) => this.serialize(entry)), total, page, pageSize);
+  }
+
+  /** Adds funds (deposit, refund, positive adjustment). */
+  credit(orgId: string, movement: WalletMovement): Promise<WalletMovementResult> {
+    return this.apply(orgId, movement, 1);
+  }
+
+  /** Removes funds (order debit, negative adjustment); fails with INSUFFICIENT_FUNDS rather than going negative. */
+  debit(orgId: string, movement: WalletMovement): Promise<WalletMovementResult> {
+    return this.apply(orgId, movement, -1);
+  }
+
+  /**
+   * One movement = one atomic (balance update + ledger entry). `(refType, refId, type)`
+   * is unique, so re-applying the same reference replays the first result instead of
+   * moving the balance twice.
+   */
+  private async apply(orgId: string, movement: WalletMovement, direction: 1 | -1): Promise<WalletMovementResult> {
+    const amount = floorAmount(movement.amount);
+    if (amount.lte(0)) {
+      throw new AppError(ERROR_CODES.VALIDATION_ERROR, `${direction > 0 ? 'Credit' : 'Debit'} amount must be positive`);
+    }
+    if (!movement.refType || !movement.refId) {
+      throw new AppError(ERROR_CODES.VALIDATION_ERROR, 'A wallet movement needs a reference type and id');
+    }
+
+    const run = async (db: Prisma.TransactionClient): Promise<WalletMovementResult> => {
+      const key = { refType: movement.refType, refId: movement.refId, type: movement.type };
+      const replay = await db.walletEntry.findUnique({ where: { refType_refId_type: key } });
+      if (replay) return { entry: replay, replayed: true };
+
+      const wallet = await this.ensure(db, orgId, movement.currency ?? WALLET_CURRENCY);
+      const balanceAfter = await this.move(db, orgId, amount, direction);
+
+      const entry = await db.walletEntry.create({
+        data: {
+          orgId,
+          walletId: wallet.id,
+          type: movement.type,
+          amount: direction > 0 ? amount : amount.neg(),
+          balanceAfter,
+          currency: wallet.currency,
+          refType: movement.refType,
+          refId: movement.refId,
+          actorUserId: movement.actorUserId,
+          note: movement.note,
+        },
+      });
+      return { entry, replayed: false };
+    };
+
+    // Caller owns the transaction (order flow): the unique constraint aborts it, as intended.
+    if (movement.client) return run(movement.client);
+
+    try {
+      return await this.prisma.$transaction(run);
+    } catch (error) {
+      // Two concurrent calls with the same reference: the loser replays the winner's entry.
+      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
+        const existing = await this.prisma.walletEntry.findUnique({
+          where: { refType_refId_type: { refType: movement.refType, refId: movement.refId, type: movement.type } },
+        });
+        if (existing) return { entry: existing, replayed: true };
+      }
+      throw error;
+    }
+  }
+
+  private async ensure(db: Prisma.TransactionClient, orgId: string, currency: string): Promise<Wallet> {
+    const existing = await db.wallet.findUnique({ where: { orgId } });
+    if (existing) return existing;
+    try {
+      return await db.wallet.create({ data: { orgId, currency } });
+    } catch (error) {
+      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
+        const raced = await db.wallet.findUnique({ where: { orgId } });
+        if (raced) return raced;
+      }
+      throw error;
+    }
+  }
+
+  /** The conditional UPDATE is the source of truth: a debit that would go negative updates no row. */
+  private async move(
+    db: Prisma.TransactionClient,
+    orgId: string,
+    amount: Prisma.Decimal,
+    direction: 1 | -1,
+  ): Promise<Prisma.Decimal> {
+    const value = amount.toFixed(6);
+    if (direction > 0) {
+      const rows = await db.$queryRaw<Array<{ balance: Prisma.Decimal }>>`
+        UPDATE "wallets" SET "balance" = "balance" + ${value}::numeric, "updatedAt" = NOW()
+        WHERE "orgId" = ${orgId}
+        RETURNING "balance"
+      `;
+      if (rows[0]) return rows[0].balance;
+      throw new AppError(ERROR_CODES.INTERNAL_ERROR, 'Wallet row missing after ensure');
+    }
+
+    const rows = await db.$queryRaw<Array<{ balance: Prisma.Decimal }>>`
+      UPDATE "wallets" SET "balance" = "balance" - ${value}::numeric, "updatedAt" = NOW()
+      WHERE "orgId" = ${orgId} AND "balance" >= ${value}::numeric
+      RETURNING "balance"
+    `;
+    if (rows[0]) return rows[0].balance;
+
+    const wallet = await db.wallet.findUnique({ where: { orgId }, select: { balance: true } });
+    throw new AppError(ERROR_CODES.INSUFFICIENT_FUNDS, 'Insufficient wallet balance', {
+      details: { available: (wallet?.balance ?? new Prisma.Decimal(0)).toFixed(6), required: value },
+    });
+  }
+
+  private serialize(entry: WalletEntry) {
+    return {
+      ...entry,
+      amount: entry.amount.toFixed(6),
+      balanceAfter: entry.balanceAfter.toFixed(6),
+    };
+  }
+}

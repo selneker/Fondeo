@@ -102,6 +102,13 @@ enum UpstreamKind {
   PLAYER_LOOKUP
 }
 
+enum WalletEntryType {
+  DEPOSIT
+  ORDER_DEBIT
+  REFUND_CREDIT
+  ADJUSTMENT
+}
+
 // ---------------------------------------------------------------------------
 // Identity & tenancy
 // ---------------------------------------------------------------------------
@@ -128,6 +135,7 @@ model User {
   orders             Order[]
   playerChecks       PlayerCheck[]
   auditLogs          AuditLog[]
+  walletEntries      WalletEntry[]
 
   @@map("users")
 }
@@ -153,6 +161,8 @@ model Organization {
   quotaUsages  QuotaUsage[]
   quotaOverride QuotaOverride?
   auditLogs    AuditLog[]
+  wallet       Wallet?
+  walletEntries WalletEntry[]
 
   @@index([status])
   @@map("organizations")
@@ -467,6 +477,52 @@ model QuotaOverride {
   organization Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
 
   @@map("quota_overrides")
+}
+
+// ---------------------------------------------------------------------------
+// Wallet (prepaid balance, complement to the subscription)
+// ---------------------------------------------------------------------------
+
+// One prepaid balance per organization, in the currency the catalog is priced in.
+model Wallet {
+  id        String   @id @default(cuid())
+  orgId     String   @unique
+  currency  String   @default("USD")
+  balance   Decimal  @default(0) @db.Decimal(18, 6)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  organization Organization  @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  entries      WalletEntry[]
+
+  @@map("wallets")
+}
+
+// Append-only ledger. `amount` is signed (credit > 0, debit < 0) and floored to 6
+// decimals. `(refType, refId, type)` is unique so re-applying the same movement
+// (order debit, refund, deposit, adjustment) can never be credited twice.
+model WalletEntry {
+  id           String          @id @default(cuid())
+  orgId        String
+  walletId     String
+  type         WalletEntryType
+  amount       Decimal         @db.Decimal(18, 6)
+  balanceAfter Decimal         @db.Decimal(18, 6)
+  currency     String          @default("USD")
+  refType      String
+  refId        String
+  actorUserId  String?
+  note         String?
+  createdAt    DateTime        @default(now())
+
+  organization Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  wallet       Wallet       @relation(fields: [walletId], references: [id], onDelete: Cascade)
+  actorUser    User?        @relation(fields: [actorUserId], references: [id])
+
+  @@unique([refType, refId, type])
+  @@index([walletId, createdAt])
+  @@index([orgId, createdAt])
+  @@map("wallet_entries")
 }
 
 // ---------------------------------------------------------------------------

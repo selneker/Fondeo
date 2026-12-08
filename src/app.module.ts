@@ -28,6 +28,7 @@ import { SubscriptionsModule } from './subscriptions/subscriptions.module';
 import { EntitlementsCacheModule } from './subscriptions/entitlements-cache';
 import { EntitlementsGuard } from './subscriptions/entitlements.guard';
 import { UsersModule } from './users/users.module';
+import { WalletModule } from './wallet/wallet.module';
 import { WebhooksModule } from './webhooks/webhooks.module';
 
 @Module({
@@ -70,6 +71,7 @@ import { WebhooksModule } from './webhooks/webhooks.module';
     OrganizationsModule,
     OrdersModule,
     AdminModule,
+    WalletModule,
     WebhooksModule,
     HealthModule,
   ],

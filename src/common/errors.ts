@@ -17,6 +17,7 @@ export const ERROR_CODES = {
   BILLING_ERROR: 'BILLING_ERROR',
   ORDER_NOT_RETRYABLE: 'ORDER_NOT_RETRYABLE',
   PLAYER_NOT_FOUND: 'PLAYER_NOT_FOUND',
+  INSUFFICIENT_FUNDS: 'INSUFFICIENT_FUNDS',
   INTERNAL_ERROR: 'INTERNAL_ERROR',
 } as const;
 
@@ -41,6 +42,7 @@ const TITLES: Record<ErrorCode, string> = {
   BILLING_ERROR: 'Billing provider error',
   ORDER_NOT_RETRYABLE: 'Order is not retryable',
   PLAYER_NOT_FOUND: 'Player not found',
+  INSUFFICIENT_FUNDS: 'Insufficient wallet balance',
   INTERNAL_ERROR: 'Internal server error',
 };
 
@@ -63,6 +65,7 @@ const STATUS: Record<ErrorCode, number> = {
   BILLING_ERROR: 502,
   ORDER_NOT_RETRYABLE: 409,
   PLAYER_NOT_FOUND: 422,
+  INSUFFICIENT_FUNDS: 409,
   INTERNAL_ERROR: 500,
 };
 

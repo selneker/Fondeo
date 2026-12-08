@@ -52,6 +52,7 @@ AppModule
 ├── OrganizationsModule           → Subscriptions, Catalog
 ├── OrdersModule                  → Subscriptions, Catalog, PlayerVerification, Quotas
 ├── AdminModule                   → Subscriptions, Catalog
+├── WalletModule                  prepaid balance + append-only ledger
 ├── WebhooksModule                → OrdersModule (execution service)
 └── HealthModule
 ```
@@ -86,11 +87,12 @@ Source of truth: `prisma/schema.prisma`.
 | API access | `ApiKey` | unique prefix and hash, scopes array, revocation and rotation lineage |
 | Catalog | `Game`, `Product`, `OrganizationGame` | products cached from upstream; org selects games |
 | Orders | `Order`, `PlayerCheck` | order keeps price snapshot and idempotency key |
+| Wallet | `Wallet`, `WalletEntry` | prepaid USD balance, one per organization; append-only ledger, unique `(refType, refId, type)` |
 | Quotas | `QuotaUsage`, `QuotaOverride` | daily counters per metric; admin override |
 | Webhooks | `WebhookEvent` | unique `(provider, externalId)` for replay protection |
 | Admin | `AuditLog`, `UpstreamProvider` | audit trail and provider enablement/priority |
 
-Money is `Decimal(12,2)` with an ISO currency; API responses serialize it as a string. Plan limits and override
+Money is `Decimal(12,2)` with an ISO currency; API responses serialize it as a string. The prepaid wallet uses `Decimal(18,6)` and floors every amount toward zero, so a credit can never invent funds. Plan limits and override
 values are nullable where unlimited is meaningful (`maxGames`, `dailyPlayerChecks`, `dailyTopups`), while
 `maxApiKeys` is a non-null integer.
 
