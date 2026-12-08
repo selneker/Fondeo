@@ -48,6 +48,8 @@ The process refuses to boot without an explicit `NODE_ENV` (`development`, `test
 - La clé Shop2Topup est restreinte par **liste d'IP** : l'hôte doit avoir une **IP sortante
   fixe**, déclarée dans le compte Shop2Topup. Une IP flottante casse le catalogue et les commandes.
 - `MAIL_PROVIDER=resend` + `RESEND_API_KEY`, `MAIL_FROM`
+- `REGISTRATION_MODE=invite` — the beta is invite-only and refuses to boot with `open`
+  (`src/config/app-config.ts`); codes are created by a super admin (`POST /v1/admin/invitations`)
 - billing: `BILLING_PROVIDER=polar` + `POLAR_ACCESS_TOKEN`, `POLAR_WEBHOOK_SECRET`
   (+ product ids) or `BILLING_PROVIDER=lemonsqueezy` + `LEMONSQUEEZY_API_KEY`,
   `LEMONSQUEEZY_STORE_ID`, `LEMONSQUEEZY_WEBHOOK_SECRET` (+ variant ids), or

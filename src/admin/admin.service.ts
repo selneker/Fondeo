@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { Prisma, UpstreamKind, UpstreamProvider } from '@prisma/client';
+import { Cohort, Prisma, UpstreamKind, UpstreamProvider, WaitlistStatus } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.module';
 import { AuditService } from '../audit/audit.module';
 import { AppError, ERROR_CODES } from '../common/errors';
@@ -8,6 +8,7 @@ import { SubscriptionsService, AdminSubscriptionInput } from '../subscriptions/s
 import { EntitlementsCache } from '../subscriptions/entitlements-cache';
 import { ProviderRegistry } from '../integrations/provider-registry';
 import { CatalogService } from '../catalog/catalog.service';
+import { CreateInvitationInput, InvitationsService } from '../invitations/invitations.service';
 
 @Injectable()
 export class AdminService {
@@ -18,6 +19,7 @@ export class AdminService {
     private readonly registry: ProviderRegistry,
     private readonly catalog: CatalogService,
     private readonly entitlementsCache: EntitlementsCache,
+    private readonly invitations: InvitationsService,
   ) {}
 
   async listOrganizations(query: { search?: string; page?: number; pageSize?: number }) {
@@ -85,6 +87,53 @@ export class AdminService {
 
   async changeSubscription(orgId: string, actorUserId: string, input: AdminSubscriptionInput) {
     return this.subscriptions.adminChange(orgId, actorUserId, input);
+  }
+
+  private async requireOrg(orgId: string): Promise<void> {
+    const org = await this.prisma.organization.findUnique({ where: { id: orgId }, select: { id: true } });
+    if (!org) throw AppError.notFound('Organization', orgId);
+  }
+
+  createInvitation(actorUserId: string, input: CreateInvitationInput) {
+    return this.invitations.create(input, actorUserId);
+  }
+
+  listInvitations(query: { page?: number; pageSize?: number }) {
+    return this.invitations.list(query);
+  }
+
+  revokeInvitation(id: string, actorUserId: string) {
+    return this.invitations.revoke(id, actorUserId);
+  }
+
+  listWaitlist(query: { status?: WaitlistStatus; page?: number; pageSize?: number }) {
+    return this.invitations.listWaitlist(query);
+  }
+
+  approveWaitlist(id: string, actorUserId: string, input: { expiresInDays?: number; note?: string }) {
+    return this.invitations.approveWaitlist(id, actorUserId, input);
+  }
+
+  rejectWaitlist(id: string, actorUserId: string, note?: string) {
+    return this.invitations.rejectWaitlist(id, actorUserId, note);
+  }
+
+  deleteWaitlist(id: string, actorUserId: string) {
+    return this.invitations.deleteWaitlist(id, actorUserId);
+  }
+
+  async setOrganizationCohort(orgId: string, actorUserId: string, cohort: Cohort) {
+    await this.requireOrg(orgId);
+    const organization = await this.prisma.organization.update({ where: { id: orgId }, data: { cohort } });
+    await this.audit.record({
+      orgId,
+      actorUserId,
+      action: 'admin.cohort_updated',
+      targetType: 'organization',
+      targetId: orgId,
+      metadata: { cohort },
+    });
+    return { id: organization.id, cohort: organization.cohort };
   }
 
   async setQuotaOverride(

@@ -12,6 +12,7 @@ import { MailPort } from '../mail/mail.port';
 import { InjectMail } from '../mail/mail.module';
 import { hashPassword, TIMING_SAFE_DUMMY_HASH, verifyPassword } from './password';
 import { sha256 } from './token';
+import { InvitationsService } from '../invitations/invitations.service';
 
 export interface AuthMeta {
   ip?: string;
@@ -23,6 +24,8 @@ export interface RegisterInput {
   password: string;
   name: string;
   organizationName: string;
+  /** Required in invite-only mode; validated and consumed inside the registration transaction. */
+  invitationCode?: string;
 }
 
 export interface SessionPayload {
@@ -73,6 +76,7 @@ export class AuthService {
     @InjectCache() private readonly cache: CachePort,
     private readonly audit: AuditService,
     @InjectMail() private readonly mail: MailPort,
+    private readonly invitations: InvitationsService,
   ) {}
 
   async register(input: RegisterInput, meta: AuthMeta) {
@@ -98,8 +102,14 @@ export class AuthService {
         const user = await tx.user.create({
           data: { email, name: input.name.trim(), passwordHash },
         });
+        // In invite-only mode the code is consumed atomically with the account: a failed
+        // registration rolls the code back, and a lost race leaves the account uncreated.
+        const cohort =
+          this.config.registrationMode === 'invite'
+            ? await this.invitations.consume(tx, user.id, input.invitationCode ?? '', email)
+            : ('RESELLER' as const);
         const organization = await tx.organization.create({
-          data: { name: input.organizationName.trim(), slug, ownerId: user.id },
+          data: { name: input.organizationName.trim(), slug, ownerId: user.id, cohort },
         });
         await tx.membership.create({
           data: { orgId: organization.id, userId: user.id, role: 'OWNER' },
@@ -155,6 +165,7 @@ export class AuthService {
         name: result.organization.name,
         slug: result.organization.slug,
         role: 'OWNER' as const,
+        cohort: result.organization.cohort,
       },
       subscription: result.subscription,
       session,

@@ -18,6 +18,7 @@ const productionEnv: NodeJS.ProcessEnv = {
   BILLING_PROVIDER: 'polar',
   POLAR_ACCESS_TOKEN: 'polar-token',
   POLAR_WEBHOOK_SECRET: 'polar-secret',
+  REGISTRATION_MODE: 'invite',
 };
 
 describe('loadConfig', () => {
@@ -63,7 +64,7 @@ describe('loadConfig', () => {
     expect(config.billingProvider).toBe('manual');
   });
 
-  it('counts trusted proxy hops, defaulting to zero', () => {
+it('counts trusted proxy hops, defaulting to zero', () => {
     const base = { NODE_ENV: 'test' as const, DATABASE_URL: 'postgresql://user:pass@localhost:5432/fondeo' };
     expect(loadConfig(base).trustProxyHops).toBe(0);
     expect(loadConfig({ ...base, TRUST_PROXY_HOPS: '2' }).trustProxyHops).toBe(2);
@@ -71,6 +72,19 @@ describe('loadConfig', () => {
     expect(loadConfig({ ...base, TRUST_PROXY: 'true' }).trustProxyHops).toBe(1);
     expect(loadConfig({ ...base, TRUST_PROXY: 'true', TRUST_PROXY_HOPS: '3' }).trustProxyHops).toBe(3);
   });
+
+  it('refuses open registration in production', () => {
+    expect(() => loadConfig({ ...productionEnv, REGISTRATION_MODE: 'open' })).toThrow(/REGISTRATION_MODE/);
+  });
+
+  it('defaults registration to open outside production', () => {
+    const config = loadConfig({
+      NODE_ENV: 'test',
+      DATABASE_URL: 'postgresql://user:pass@localhost:5432/fondeo',
+    });
+    expect(config.registrationMode).toBe('open');
+  });
+
   it('enables docs by default outside production', () => {
     const config = loadConfig({
       NODE_ENV: 'test',

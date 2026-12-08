@@ -53,6 +53,7 @@ AppModule
 ├── OrdersModule                  → Subscriptions, Catalog, PlayerVerification, Quotas
 ├── AdminModule                   → Subscriptions, Catalog
 ├── WalletModule                  prepaid balance + append-only ledger
+├── InvitationsModule             beta invites + public waitlist
 ├── WebhooksModule                → OrdersModule (execution service)
 └── HealthModule
 ```
@@ -82,7 +83,8 @@ Source of truth: `prisma/schema.prisma`.
 | Aggregate | Models | Notes |
 | --- | --- | --- |
 | Identity | `User`, `Session`, `VerificationToken` | email verification and password reset tokens are hashed |
-| Tenancy | `Organization`, `Membership` | roles OWNER / ADMIN / MEMBER, unique `(orgId, userId)` |
+| Tenancy | `Organization`, `Membership` | roles OWNER / ADMIN / MEMBER, unique `(orgId, userId)`; `cohort` RESELLER/FUN for stats |
+| Beta access | `Invitation`, `WaitlistEntry` | invite-only signup: single-use hashed code (optional email binding); waitlist keeps minimal data + consent timestamp |
 | Plans | `Plan`, `Subscription`, `SubscriptionEvent` | one subscription per organization; full transition history |
 | API access | `ApiKey` | unique prefix and hash, scopes array, revocation and rotation lineage |
 | Catalog | `Game`, `Product`, `OrganizationGame` | products cached from upstream; org selects games |
@@ -108,6 +110,10 @@ First-party implementation, isolated in `src/auth`:
 - **Reset password / change password** revoke every active session.
 - **Organization selection**: `x-organization-id` must match one of the user's memberships; otherwise the first
   membership is used. A super admin without memberships gets `orgId=''` and can call admin routes.
+- **Registration is invite-only** (`REGISTRATION_MODE=invite`, required in production): the code is validated and
+  consumed in the same transaction as the user, organization and trial. An unknown, expired, revoked, already-used
+  or email-mismatched code returns the same generic error, so the endpoint never reveals a code or account exists.
+  The invite's cohort (RESELLER/FUN) is copied onto the organization.
 
 Replacing this with Better Auth/Clerk only requires reimplementing `AuthService`, `SessionAuthService` and
 `ApiKeysService.authenticate` against the same `AuthContext`.

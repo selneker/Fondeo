@@ -1,12 +1,17 @@
-import { Body, Controller, Get, Param, Patch, Post, Query } from '@nestjs/common';
+import { Body, Controller, Delete, Get, HttpCode, Param, Patch, Post, Query } from '@nestjs/common';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import { Auth, SuperAdmin } from '../common/decorators';
+import { PaginationDto } from '../common/dto/pagination.dto';
 import type { AuthContext } from '../auth/auth-context';
 import { AdminService } from './admin.service';
 import {
   AdminAuditLogDto,
+  AdminCohortDto,
+  AdminInvitationDto,
   AdminOrganizationListDto,
   AdminSubscriptionDto,
+  AdminWaitlistDecisionDto,
+  AdminWaitlistListDto,
   CreateProviderDto,
   QuotaOverrideDto,
   UpdateProviderDto,
@@ -44,6 +49,59 @@ export class AdminController {
   @ApiOperation({ summary: 'Override daily quotas for one organization' })
   setQuotas(@Auth() auth: AuthContext, @Param('id') id: string, @Body() body: QuotaOverrideDto) {
     return this.admin.setQuotaOverride(id, auth.userId!, body);
+  }
+
+  @Patch('organizations/:id/cohort')
+  @ApiOperation({ summary: 'Set the organization cohort (RESELLER or FUN)' })
+  setCohort(@Auth() auth: AuthContext, @Param('id') id: string, @Body() body: AdminCohortDto) {
+    return this.admin.setOrganizationCohort(id, auth.userId!, body.cohort);
+  }
+
+  @Get('invitations')
+  @ApiOperation({ summary: 'List beta invitations (the code is never returned)' })
+  listInvitations(@Query() query: PaginationDto) {
+    return this.admin.listInvitations(query);
+  }
+
+  @Post('invitations')
+  @HttpCode(201)
+  @ApiOperation({ summary: 'Create a single-use invitation; the code is returned once' })
+  createInvitation(@Auth() auth: AuthContext, @Body() body: AdminInvitationDto) {
+    return this.admin.createInvitation(auth.userId!, body);
+  }
+
+  @Post('invitations/:id/revoke')
+  @HttpCode(200)
+  @ApiOperation({ summary: 'Revoke an unused invitation' })
+  revokeInvitation(@Auth() auth: AuthContext, @Param('id') id: string) {
+    return this.admin.revokeInvitation(id, auth.userId!);
+  }
+
+  @Get('waitlist')
+  @ApiOperation({ summary: 'List beta waitlist entries' })
+  listWaitlist(@Query() query: AdminWaitlistListDto) {
+    return this.admin.listWaitlist(query);
+  }
+
+  @Post('waitlist/:id/approve')
+  @HttpCode(201)
+  @ApiOperation({ summary: 'Approve a waitlist entry and return its single-use code' })
+  approveWaitlist(@Auth() auth: AuthContext, @Param('id') id: string, @Body() body: AdminWaitlistDecisionDto) {
+    return this.admin.approveWaitlist(id, auth.userId!, body);
+  }
+
+  @Post('waitlist/:id/reject')
+  @HttpCode(200)
+  @ApiOperation({ summary: 'Reject a waitlist entry' })
+  rejectWaitlist(@Auth() auth: AuthContext, @Param('id') id: string, @Body() body: AdminWaitlistDecisionDto) {
+    return this.admin.rejectWaitlist(id, auth.userId!, body.note);
+  }
+
+  @Delete('waitlist/:id')
+  @HttpCode(204)
+  @ApiOperation({ summary: 'Delete a waitlist entry (right to erasure)' })
+  deleteWaitlist(@Auth() auth: AuthContext, @Param('id') id: string) {
+    return this.admin.deleteWaitlist(id, auth.userId!);
   }
 
   @Get('providers')
