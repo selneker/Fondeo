@@ -210,7 +210,7 @@ export class OrderExecutionService implements OnModuleInit {
   private async failAndRefund(
     order: Order,
     provider: string,
-    upstreamOrderId: string,
+    upstreamOrderId: string | undefined,
     failureCode?: string,
     failureMessage?: string,
   ): Promise<boolean> {
@@ -220,7 +220,9 @@ export class OrderExecutionService implements OnModuleInit {
         data: {
           status: 'FAILED',
           upstream: provider,
-          upstreamOrderId,
+          // Only write a real id: '' would collide with the unique
+          // (upstream, upstreamOrderId) index and block the next refund.
+          ...(upstreamOrderId ? { upstreamOrderId } : {}),
           failureCode: failureCode?.slice(0, 100),
           failureMessage: failureMessage?.slice(0, 500),
           completedAt: new Date(),
@@ -364,7 +366,7 @@ export class OrderExecutionService implements OnModuleInit {
       });
       if (count === 0) throw new AppError(ERROR_CODES.CONFLICT, 'This order was already resolved');
     } else {
-      const refunded = await this.failAndRefund(order, order.upstream, order.upstreamOrderId ?? 'manual', 'RECONCILE_FAILED', reason);
+      const refunded = await this.failAndRefund(order, order.upstream, order.upstreamOrderId ?? undefined, 'RECONCILE_FAILED', reason);
       if (!refunded) throw new AppError(ERROR_CODES.CONFLICT, 'This order was already resolved');
     }
 
@@ -450,7 +452,7 @@ export class OrderExecutionService implements OnModuleInit {
 
     const failureCode = error instanceof UpstreamError ? error.code : ERROR_CODES.UPSTREAM_ERROR;
     // Definitive failure: refund the reseller (they were debited at creation).
-    await this.failAndRefund(order, order.upstream, order.upstreamOrderId ?? '', failureCode, message);
+    await this.failAndRefund(order, order.upstream, order.upstreamOrderId ?? undefined, failureCode, message);
   }
 
   /**

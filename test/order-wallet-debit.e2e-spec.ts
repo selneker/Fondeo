@@ -4,6 +4,7 @@ import { createTestApp, clearEntitlements, drainQueue, prismaOf } from './helper
 import { resetDatabase } from './helpers/db';
 import { fundWallet, seedTenants, TenantFixture } from './helpers/fixtures';
 import { OrderExecutionService } from '../src/orders/order-execution.service';
+import { WalletService } from '../src/wallet/wallet.service';
 
 const session = (token: string, orgId?: string) => ({
   Authorization: `Bearer ${token}`,
@@ -331,5 +332,72 @@ describe('Order wallet debit and refunds (e2e)', () => {
     expect(
       await prismaOf(app).walletEntry.count({ where: { orgId: fixture.orgB, type: 'REFUND_CREDIT' } }),
     ).toBe(0);
+  });
+
+  it('refunds two definitive failures that never reached the upstream', async () => {
+    const first = await createOrder({ ...ORDER, playerId: 'priceFirst' }, 'price-key-1').expect(201);
+    const second = await createOrder({ ...ORDER, playerId: 'priceSecond' }, 'price-key-2').expect(201);
+    await drainQueue(app);
+
+    for (const created of [first, second]) {
+      const order = await prismaOf(app).order.findUniqueOrThrow({ where: { id: created.body.order.id } });
+      expect(order.status).toBe('FAILED');
+      // No upstream id: the column must stay NULL, never an empty string.
+      expect(order.upstreamOrderId).toBeNull();
+      expect(
+        await prismaOf(app).walletEntry.count({
+          where: { orgId: fixture.orgA, type: 'REFUND_CREDIT', refId: order.id },
+        }),
+      ).toBe(1);
+    }
+    expect(await balanceOf(fixture.orgA)).toBe('1000.000000');
+  });
+
+  it('resolves two flagged orders that never got an upstream id', async () => {
+    const wallet = app.get(WalletService);
+    const seedFlaggedCandidate = async (key: string) => {
+      const order = await prismaOf(app).order.create({
+        data: {
+          orgId: fixture.orgA,
+          idempotencyKey: key,
+          upstream: 'SHOP2TOPUP',
+          gameCode: 'MLBB',
+          productExternalId: 'mlbb-100',
+          playerId: 'flaggedPlayer',
+          quantity: 1,
+          costPrice: 10,
+          salePrice: 10,
+          unitPrice: 10,
+          totalPrice: 10,
+          currency: 'USD',
+          status: 'PROCESSING',
+          updatedAt: new Date(Date.now() - 11 * 60_000),
+        },
+      });
+      await wallet.debit(fixture.orgA, { type: 'ORDER_DEBIT', amount: '10', refType: 'order', refId: order.id });
+      return order;
+    };
+
+    const one = await seedFlaggedCandidate('flagged-key-1');
+    const two = await seedFlaggedCandidate('flagged-key-2');
+    await app.get(OrderExecutionService).reconcileStuckOrders();
+
+    for (const order of [one, two]) {
+      const resolved = await request(app.getHttpServer())
+        .post(`/v1/admin/orders/${order.id}/resolve`)
+        .set(session(fixture.tokens.super))
+        .send({ resolution: 'FAILED', reason: 'provider never confirmed the order' })
+        .expect(200);
+      expect(resolved.body.status).toBe('FAILED');
+    }
+
+    for (const order of [one, two]) {
+      expect(
+        await prismaOf(app).walletEntry.count({
+          where: { orgId: fixture.orgA, type: 'REFUND_CREDIT', refId: order.id },
+        }),
+      ).toBe(1);
+    }
+    expect(await balanceOf(fixture.orgA)).toBe('1000.000000');
   });
 });

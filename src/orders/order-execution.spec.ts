@@ -448,4 +448,23 @@ describe('OrderExecutionService', () => {
     expect(harness.registry.getStatus).not.toHaveBeenCalled();
     expect(harness.wallet.credit).not.toHaveBeenCalled();
   });
+
+  it('leaves upstreamOrderId untouched when the failure happened before any upstream call', async () => {
+    // Two such failures must coexist: writing '' would collide with the unique
+    // (upstream, upstreamOrderId) index and block the second refund.
+    const order = { ...baseOrder, upstreamOrderId: null } as unknown as Order;
+    const harness = makeHarness(order, {
+      createTopup: jest
+        .fn()
+        .mockRejectedValue(new UpstreamError('SHOP2TOPUP', 'PRICE_INCREASED', 'price increased', false)),
+    });
+
+    await harness.service.execute(baseOrder.id);
+
+    const failedWrite = harness.prisma.updateMany.mock.calls
+      .map((call) => call[0])
+      .find((args) => args.data?.status === 'FAILED');
+    expect(failedWrite).toBeDefined();
+    expect(Object.prototype.hasOwnProperty.call(failedWrite!.data, 'upstreamOrderId')).toBe(false);
+  });
 });
