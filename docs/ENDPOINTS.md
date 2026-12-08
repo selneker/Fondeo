@@ -121,12 +121,21 @@ require `isSuperAdmin`.
 | POST | `/admin/deposit-requests/:id/reject` | super admin | Reject with a mandatory reason |
 | GET | `/admin/payer-numbers` | super admin | Payer numbers currently claimed |
 | DELETE | `/admin/payer-numbers/:id` | super admin | Release a payer number |
+| POST | `/webhooks/sms/deposit` | gateway secret (`X-SMS-Gateway-Secret`) | Ingest an operator SMS: parsed, matched to a pending request, **never credited** |
+| GET | `/admin/sms-events` | super admin | SMS ingest events, filter by `status` (`MATCHED` / `REVIEW` / `UNKNOWN` / `IGNORED`) |
 
 Mobile money: the request is valid 60 minutes and carries the payer number the SMS must match. A payer number is
 claimed by one organization at a time; a second organization declaring it gets a `REVIEW` request, never a silent
 takeover. USDT BEP20: the server returns a unique `expectedAmount` valid 24 hours. **Phase 1 never credits
 automatically**: the admin approves, and the deposit is written atomically with the request status. Credit = amount
 received (Ar→USD rate proposed at approval, editable). Expiration is lazy; a stale request becomes `EXPIRED` when read.
+
+SMS ingest: the dedicated phone's forwarder posts `{ sender, message, receivedAt? }` to `/webhooks/sms/deposit` with
+the shared secret. Only `Mvola` and `OrangeMoney` senders are parsed (anything else is `IGNORED`); the message must
+carry the Ar/MGA amount and the payer number. A replayed SMS is stored once (operator `Trans Id` first, body hash as
+fallback). Exactly one strong candidate (same operator, pending, received inside the 60-minute window, same payer
+number) links the request; zero or several candidates, an unknown format, or an out-of-window SMS land in the
+`REVIEW` queue. No wallet movement happens on ingest.
 
 ## Outside `/v1`
 
