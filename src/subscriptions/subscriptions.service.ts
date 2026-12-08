@@ -11,6 +11,10 @@ export interface AdminSubscriptionInput {
   status?: SubscriptionStatus;
   interval?: BillingInterval;
   currentPeriodEnd?: Date;
+  /** Manual payment reference (txid) recorded in the subscription event. */
+  paymentReference?: string;
+  /** Amount received for this activation, as given by the administrator. */
+  amount?: string;
 }
 
 @Injectable()
@@ -25,6 +29,7 @@ export class SubscriptionsService {
   async current(orgId: string) {
     const entitlements = await this.entitlements.get(orgId);
     return {
+      billingProvider: this.billing.billingMode(),
       status: entitlements.status,
       active: entitlements.active,
       writeAccess: entitlements.writeAccess,
@@ -194,7 +199,13 @@ export class SubscriptionsService {
         type: 'admin.plan_changed',
         fromStatus: subscription.status,
         toStatus: status,
-        payload: { planCode: plan.code, interval, currentPeriodEnd: currentPeriodEnd.toISOString() },
+        payload: {
+          planCode: plan.code,
+          interval,
+          currentPeriodEnd: currentPeriodEnd.toISOString(),
+          paymentReference: input.paymentReference ?? null,
+          amount: input.amount ?? null,
+        },
       },
     });
     await this.audit.record({

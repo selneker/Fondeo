@@ -13,6 +13,9 @@ export const adminSubscriptionSchema = z.object({
   status: z.nativeEnum(SubscriptionStatus).optional(),
   interval: z.nativeEnum(BillingInterval).optional(),
   currentPeriodEnd: z.coerce.date().optional(),
+  // Manual (offline) payment details: reference (txid) and amount received.
+  paymentReference: z.string().trim().min(1).max(120).optional(),
+  amount: z.string().trim().regex(/^\d+(\.\d{1,6})?$/, 'amount must be a positive decimal').max(40).optional(),
 });
 export class AdminSubscriptionDto extends createZodDto(adminSubscriptionSchema) {}
 

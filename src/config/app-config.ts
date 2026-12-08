@@ -57,7 +57,8 @@ const envSchema = z
     NEFERBYTE_API_KEY: optionalString,
     PLAYER_CHECK_CACHE_TTL_SECONDS: envInt(86_400),
 
-    BILLING_PROVIDER: z.enum(['polar', 'lemonsqueezy']).default('polar'),
+    // `manual` needs no provider credentials: an administrator activates subscriptions.
+    BILLING_PROVIDER: z.enum(['polar', 'lemonsqueezy', 'manual']).default('polar'),
     POLAR_ACCESS_TOKEN: optionalString,
     POLAR_WEBHOOK_SECRET: optionalString,
     POLAR_PRODUCT_STARTER_MONTHLY: optionalString,
@@ -201,7 +202,7 @@ export type AppConfig = Readonly<{
   shop2topup: { baseUrl: string | undefined; apiKey: string | undefined; webhookSecret: string | undefined };
   neferbyte: { baseUrl: string | undefined; apiKey: string | undefined };
   playerCheckCacheTtlSeconds: number;
-  billingProvider: 'polar' | 'lemonsqueezy';
+  billingProvider: 'polar' | 'lemonsqueezy' | 'manual';
   polar: {
     accessToken: string | undefined;
     webhookSecret: string | undefined;
