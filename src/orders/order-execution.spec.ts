@@ -100,7 +100,7 @@ function makeHarness(
     schedule: jest.fn(),
     drain: jest.fn().mockResolvedValue(undefined),
   } as unknown as QueuePort;
-const config = { orderMaxAttempts: 3, orderStuckMinutes: 10 } as AppConfig;
+  const config = { orderMaxAttempts: 3, orderStuckMinutes: 10, orderReconcileIntervalMinutes: 60 } as AppConfig;
 
   return {
     service: new OrderExecutionService(prisma, registry as unknown as ProviderRegistry, audit, queue, config),
@@ -253,7 +253,7 @@ describe('OrderExecutionService', () => {
     harness.service.onModuleInit();
 
     expect(harness.queue.process).toHaveBeenCalledWith('order.reconcile', expect.any(Function));
-    expect(harness.queue.schedule).toHaveBeenCalledWith('order.reconcile', 300000);
+    expect(harness.queue.schedule).toHaveBeenCalledWith('order.reconcile', 3_600_000);
   });
 
   it('re-polls an old PROCESSING order that still knows its upstream id', async () => {
@@ -275,7 +275,8 @@ describe('OrderExecutionService', () => {
   });
 
   it('never auto-resends an old PROCESSING order with no upstream id', async () => {
-    const harness = makeHarness(baseOrder, {
+    const processing = { ...baseOrder, status: 'PROCESSING' } as unknown as Order;
+    const harness = makeHarness(processing, {
       stuckOrders: [{ id: 'order_1', orgId: 'org_1', status: 'PROCESSING', upstreamOrderId: null, attempts: 1 }],
     });
 
@@ -286,7 +287,10 @@ describe('OrderExecutionService', () => {
       expect.objectContaining({ action: 'order.reconcile_required', targetId: 'order_1' }),
     );
     expect(harness.prisma.updateMany).toHaveBeenCalledWith(
-      expect.objectContaining({ data: expect.objectContaining({ failureCode: 'RECONCILE_REQUIRED' }) }),
+      expect.objectContaining({
+        where: expect.objectContaining({ id: 'order_1', status: 'PROCESSING' }),
+        data: expect.objectContaining({ status: 'PROCESSING', failureCode: 'RECONCILE_REQUIRED' }),
+      }),
     );
   });
 
@@ -316,5 +320,30 @@ describe('OrderExecutionService', () => {
     expect(harness.audit.record).toHaveBeenCalledWith(
       expect.objectContaining({ action: 'order.reconcile_required' }),
     );
+    expect(harness.prisma.updateMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({ status: 'PENDING' }),
+        data: expect.objectContaining({ status: 'PROCESSING', failureCode: 'RECONCILE_REQUIRED' }),
+      }),
+    );
+  });
+
+  it('keeps a reconcile-required order out of the refundable failed state', async () => {
+    // The wallet refunds on a definitive failure (FAILED/REFUNDED). A reconcile-required
+    // order must stay PROCESSING, whatever the reason it was flagged.
+    const processing = { ...baseOrder, status: 'PROCESSING' } as unknown as Order;
+    const harness = makeHarness(processing, {
+      stuckOrders: [
+        { id: 'order_1', orgId: 'org_1', status: 'PROCESSING', upstreamOrderId: null, attempts: 1 },
+        { id: 'order_2', orgId: 'org_1', status: 'PENDING', upstreamOrderId: null, attempts: 2 },
+      ],
+    });
+
+    await harness.service.reconcileStuckOrders();
+
+    const statuses = harness.prisma.updateMany.mock.calls.map((call) => call[0].data.status);
+    expect(statuses).toEqual(['PROCESSING', 'PROCESSING']);
+    expect(statuses).not.toContain('FAILED');
+    expect(statuses).not.toContain('REFUNDED');
   });
 });

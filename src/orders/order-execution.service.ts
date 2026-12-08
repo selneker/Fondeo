@@ -13,8 +13,6 @@ import { uuidFromSeed } from '../common/utils';
 
 const POLL_DELAY_MS = 30_000;
 const MAX_POLLS = 120;
-/** How often stranded orders are looked for. */
-const RECONCILE_INTERVAL_MS = 5 * 60_000;
 /** Marks an order that needs a human to reconcile it (never auto-retried). */
 const RECONCILE_FLAG = 'RECONCILE_REQUIRED';
 
@@ -58,7 +56,7 @@ export class OrderExecutionService implements OnModuleInit {
       await this.reconcileStuckOrders();
     });
     // Recovers orders stranded by a crash or a lost job.
-    this.queue.schedule('order.reconcile', RECONCILE_INTERVAL_MS);
+    this.queue.schedule('order.reconcile', this.reconcileIntervalMs());
   }
 
   /** Claims and executes a pending order. Safe to call concurrently. */
@@ -163,7 +161,7 @@ export class OrderExecutionService implements OnModuleInit {
    */
   async reconcileStuckOrders(): Promise<void> {
     const staleBefore = new Date(Date.now() - this.config.orderStuckMinutes * 60_000);
-    const bucket = Math.floor(Date.now() / RECONCILE_INTERVAL_MS);
+    const bucket = Math.floor(Date.now() / this.reconcileIntervalMs());
     const stuck = await this.prisma.order.findMany({
       where: {
         OR: [
@@ -187,7 +185,7 @@ export class OrderExecutionService implements OnModuleInit {
         } else {
           // The top-up may have been accepted before the crash: re-sending could
           // charge twice and we have no id to poll. Never automatic.
-          await this.flagForReconcile(order.id, order.orgId, 'processing_without_upstream_id');
+          await this.flagForReconcile(order.id, order.orgId, 'processing_without_upstream_id', 'PROCESSING');
         }
         continue;
       }
@@ -200,15 +198,23 @@ export class OrderExecutionService implements OnModuleInit {
         );
       } else {
         // A send was already attempted; re-sending could charge twice.
-        await this.flagForReconcile(order.id, order.orgId, 'pending_after_attempt');
+        await this.flagForReconcile(order.id, order.orgId, 'pending_after_attempt', 'PENDING');
       }
     }
   }
 
-  private async flagForReconcile(orderId: string, orgId: string, reason: string): Promise<void> {
+  private async flagForReconcile(
+    orderId: string,
+    orgId: string,
+    reason: string,
+    fromStatus: 'PENDING' | 'PROCESSING',
+  ): Promise<void> {
     const flagged = await this.prisma.order.updateMany({
-      where: { id: orderId, failureCode: { not: RECONCILE_FLAG } },
+      where: { id: orderId, status: fromStatus, failureCode: { not: RECONCILE_FLAG } },
       data: {
+        // Keep the order PROCESSING, never FAILED: the wallet refunds on a definitive
+        // failure (FAILED/REFUNDED), so a reconcile-required order must stay out of it.
+        status: 'PROCESSING',
         failureCode: RECONCILE_FLAG,
         failureMessage: 'Automatic recovery is unsafe; manual reconciliation required',
       },
@@ -222,6 +228,10 @@ export class OrderExecutionService implements OnModuleInit {
       metadata: { reason },
     });
     this.logger.error(`Order ${orderId} needs manual reconciliation (${reason})`);
+  }
+
+  private reconcileIntervalMs(): number {
+    return this.config.orderReconcileIntervalMinutes * 60_000;
   }
 
   /** Server/zone captured at order creation (required by some games). */

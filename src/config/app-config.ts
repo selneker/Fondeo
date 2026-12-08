@@ -75,6 +75,8 @@ const envSchema = z
     ORDER_MAX_ATTEMPTS: envInt(5),
     // Orders stuck longer than this in PENDING/PROCESSING are reconciled.
     ORDER_STUCK_MINUTES: envInt(10),
+    // How often the reconciliation sweep runs. >= autosuspend window, see .env.example.
+    ORDER_RECONCILE_INTERVAL_MINUTES: envInt(60, 5),
 
     MAIL_PROVIDER: z.enum(['console', 'resend']).default('console'),
     RESEND_API_KEY: optionalString,
@@ -226,6 +228,7 @@ export type AppConfig = Readonly<{
   quotaSoftLimitRatio: number;
   orderMaxAttempts: number;
   orderStuckMinutes: number;
+  orderReconcileIntervalMinutes: number;
   mailProvider: 'console' | 'resend';
   resendApiKey: string | undefined;
   mailFrom: string;
@@ -299,6 +302,7 @@ export function loadConfig(source: NodeJS.ProcessEnv = process.env): AppConfig {
     quotaSoftLimitRatio: env.QUOTA_SOFT_LIMIT_RATIO,
     orderMaxAttempts: env.ORDER_MAX_ATTEMPTS,
     orderStuckMinutes: env.ORDER_STUCK_MINUTES,
+    orderReconcileIntervalMinutes: env.ORDER_RECONCILE_INTERVAL_MINUTES,
     mailProvider: env.MAIL_PROVIDER,
     resendApiKey: env.RESEND_API_KEY,
     mailFrom: env.MAIL_FROM,
