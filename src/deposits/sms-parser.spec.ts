@@ -1,5 +1,10 @@
 import { normalizeMsisdn, normalizeSender, parseSms } from './sms-parser';
 
+// Fictional numbers, names and references: the layouts mirror the real operator SMS.
+const MVOLA = '65 900 Ar recu de Rina 0340000001 le 06/12/26 a 18:46. Raison: H. Solde: 68 299 Ar. Ref 1217721001';
+const ORANGE =
+  'Vous avez recu un transfert de 42000Ar venant du 0340000001 Nouveau Solde: 44402Ar. Trans Id: PP261207.0744.1234. Orange Money vous remercie.';
+
 describe('SMS parser', () => {
   it('whitelists only the two operators, normalized', () => {
     expect(normalizeSender('Mvola')).toBe('MVOLA');
@@ -16,31 +21,39 @@ describe('SMS parser', () => {
     expect(normalizeMsisdn('n/a')).toBeNull();
   });
 
-  it('parses a MVola receipt', () => {
-    const result = parseSms({ sender: 'Mvola', message: 'Vous avez recu 45 000 Ar de 034 00 000 01.' });
-    expect(result).toMatchObject({ status: 'PARSED', operator: 'MVOLA', payerNumber: '0340000001', amount: '45000' });
+  it('parses a MVola receipt with its reference', () => {
+    const result = parseSms({ sender: 'Mvola', message: MVOLA });
+    expect(result).toMatchObject({
+      status: 'PARSED',
+      operator: 'MVOLA',
+      payerNumber: '0340000001',
+      amount: '65900',
+      transactionRef: '1217721001',
+    });
   });
 
-  it('parses the MVola deposit wording', () => {
+  it('parses the MVola deposit wording without a reference', () => {
     const result = parseSms({ sender: 'Mvola', message: 'Depot de 10 000 Ar envoye par 034 00 000 01.' });
     expect(result).toMatchObject({ status: 'PARSED', operator: 'MVOLA', amount: '10000' });
+    expect(result.transactionRef).toBeUndefined();
   });
 
-  it('parses an Orange receipt with its Trans Id', () => {
-    const result = parseSms({
-      sender: 'OrangeMoney',
-      message: 'Reception de 20.000 Ar du 034 00 000 01. Trans Id: MP240108.1234',
-    });
+  it('parses an Orange receipt with its Trans Id and drops the sentence period', () => {
+    const result = parseSms({ sender: 'OrangeMoney', message: ORANGE });
     expect(result).toMatchObject({
       status: 'PARSED',
       operator: 'ORANGE_MONEY',
-      amount: '20000',
-      transactionRef: 'MP240108.1234',
+      payerNumber: '0340000001',
+      amount: '42000',
+      transactionRef: 'PP261207.0744.1234',
     });
   });
 
   it('refuses to guess an Orange receipt without a Trans Id', () => {
-    const result = parseSms({ sender: 'OrangeMoney', message: 'Reception de 20.000 Ar du 034 00 000 01.' });
+    const result = parseSms({
+      sender: 'OrangeMoney',
+      message: 'Vous avez recu un transfert de 42000Ar venant du 0340000001. Nouveau Solde: 44402Ar.',
+    });
     expect(result.status).toBe('UNKNOWN');
   });
 

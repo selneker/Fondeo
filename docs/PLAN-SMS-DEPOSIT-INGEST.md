@@ -24,6 +24,11 @@ parser, et les **rapprocher** d'une demande de dépôt mobile money. Phase 1 :
 
 - Une commande Shop2Topup non terminée expire après **20 min** (et non 15).
 - Le SMS de dépôt affiche **toujours le numéro de l'expéditeur**.
+- Formats réels confirmés par le fondateur (numéros/références masqués ici) :
+  - Orange : `Vous avez recu un transfert de 42000Ar venant du 034… Nouveau Solde: 44402Ar.
+    Trans Id: PP261207.0744.<chiffres>.` — montant collé à `Ar`, `Trans Id` = référence.
+  - MVola : `65 900 Ar recu de <nom> 034… le 06/12/26 a 18:46. Raison: H. Solde: 68 299 Ar.
+    Ref <chiffres>` — montant avec espaces, `Ref` = référence, `Solde` ignore.
 
 ## Prérequis
 
@@ -88,11 +93,10 @@ non implémentée faute d'échantillon ; un numéro illisible donne `UNKNOWN` �
 - **Effort : L** (parseurs, sécurité, file de revue, tests).
 - Risques : formats SMS réels non fournis (à collecter, anonymisés) ; téléphone
   dédié indisponible ; secret de passerelle ; faux positifs de rapprochement.
-- **Bloquant restant** : 2–3 SMS réels anonymisés (Orange + MVola) pour confirmer la
-  mise en page exacte. En attendant, les parseurs n'acceptent que ce que le cahier
-  documente — `Trans Id` côté Orange, mots « reçu »/« dépôt » côté MVola, premier montant
-  en Ar/MGA/Ariary et premier numéro — et classent tout le reste `UNKNOWN`. Aucune regex
-  n'est élargie sans échantillon.
+- **Formats confirmés** : les deux mises en page réelles sont connues (voir §
+  « Faits confirmés »). Les parseurs en extraient le premier montant en Ar/MGA/Ariary, le
+  premier numéro, et la référence (`Trans Id` Orange, `Ref` MVola ; un point de fin de
+  phrase est retiré). Tout message sans les marqueurs attendus reste `UNKNOWN`.
 
 ## Implémenté (phase 1)
 

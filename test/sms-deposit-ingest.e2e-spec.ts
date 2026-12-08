@@ -10,10 +10,11 @@ const session = (token: string, orgId?: string) => ({
   ...(orgId ? { 'x-organization-id': orgId } : {}),
 });
 
-// Fictional numbers and operator-free wording only: no real phone number is committed.
+// Fictional numbers and references; the layouts mirror the real operator SMS.
 const MOBILE = { method: 'MOBILE_MONEY', operator: 'MVOLA', payerNumber: '0340000001', payerName: 'Rina' };
-const MVOLA_SMS = 'Vous avez recu 45 000 Ar de 034 00 000 01.';
-const ORANGE_SMS = 'Reception de 20.000 Ar du 034 00 000 01. Trans Id: MP240108.1234';
+const MVOLA_SMS = '65 900 Ar recu de Rina 0340000001 le 06/12/26 a 18:46. Raison: H. Solde: 68 299 Ar. Ref 1217721001';
+const ORANGE_SMS =
+  'Vous avez recu un transfert de 42000Ar venant du 0340000001 Nouveau Solde: 44402Ar. Trans Id: PP261207.0744.1234. Orange Money vous remercie.';
 
 describe('SMS deposit ingest (e2e)', () => {
   let app: INestApplication;
@@ -78,8 +79,13 @@ describe('SMS deposit ingest (e2e)', () => {
     expect(res.body).toMatchObject({ status: 'MATCHED', duplicate: false });
     expect(res.body.requestId).toBe(created.body.id);
     const event = await prismaOf(app).smsDepositEvent.findUniqueOrThrow({ where: { id: res.body.eventId } });
-    expect(event).toMatchObject({ operator: 'MVOLA', payerNumber: '0340000001', status: 'MATCHED' });
-    expect(event.amount?.toFixed(6)).toBe('45000.000000');
+    expect(event).toMatchObject({
+      operator: 'MVOLA',
+      payerNumber: '0340000001',
+      transactionRef: '1217721001',
+      status: 'MATCHED',
+    });
+    expect(event.amount?.toFixed(6)).toBe('65900.000000');
     await expectNoCredit();
   });
 
@@ -89,7 +95,7 @@ describe('SMS deposit ingest (e2e)', () => {
 
     expect(res.body).toMatchObject({ status: 'MATCHED', requestId: created.body.id });
     const event = await prismaOf(app).smsDepositEvent.findUniqueOrThrow({ where: { id: res.body.eventId } });
-    expect(event).toMatchObject({ operator: 'ORANGE_MONEY', transactionRef: 'MP240108.1234' });
+    expect(event).toMatchObject({ operator: 'ORANGE_MONEY', transactionRef: 'PP261207.0744.1234' });
   });
 
   it('stores a replayed SMS once', async () => {
@@ -126,7 +132,10 @@ describe('SMS deposit ingest (e2e)', () => {
 
   it('sends a wrong payer number to review', async () => {
     await openRequest();
-    const res = await post({ sender: 'Mvola', message: 'Vous avez recu 45 000 Ar de 034 00 000 99.' }).expect(200);
+    const res = await post({
+      sender: 'Mvola',
+      message: '65 900 Ar recu de Rina 0340000099 le 06/12/26 a 18:46. Raison: H. Solde: 68 299 Ar. Ref 1217721002',
+    }).expect(200);
 
     expect(res.body).toMatchObject({ status: 'REVIEW', matchReason: 'NO_CANDIDATE' });
     expect(res.body.requestId).toBeNull();
@@ -179,7 +188,7 @@ describe('SMS deposit ingest (e2e)', () => {
       .set(session(fixture.tokens.super))
       .expect(200);
     expect(matched.body.data).toHaveLength(1);
-    expect(matched.body.data[0].amount).toBe('45000.000000');
+    expect(matched.body.data[0].amount).toBe('65900.000000');
 
     await request(app.getHttpServer()).get('/v1/admin/sms-events').expect(401);
     await request(app.getHttpServer())

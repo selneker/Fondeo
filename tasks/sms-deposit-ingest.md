@@ -44,20 +44,19 @@ automatically**: an admin approves via the existing deposit-request route.
 - [x] e2e tests (forged, replay, out-of-window, wrong number, strong/unknown, two candidates,
       isolation, no auto-credit)
 - [x] `npm test` + `npm run test:e2e` + typecheck + lint + drift
-- [ ] Docs + PR + report
+- [x] Docs + PR + report
 
 ## Decisions taken alone
 - Stores the "to validate" state as a linked `SmsDepositEvent(requestId)`, not a new
   `DepositRequestStatus` value: no enum migration to reverse, and the request stays
   approvable by the existing route.
-- Weak (masked payer number) matching is **not** implemented: no real masked SMS sample
-  is available, and the plan forbids guessing a format. A masked message parses as
-  `UNKNOWN` and lands in the review queue.
+- Weak (masked payer number) matching is **not** implemented: the founder confirmed the
+  payer number is always displayed, so the strong number match is the rule. A message
+  without a readable number parses as `UNKNOWN` and lands in the review queue.
 - The webhook body is our own contract `{ sender, message, receivedAt? }`; the SMS
   forwarder app is not chosen yet, so its payload shape is not a given.
 
-## Open question (default answer applied)
-- Real anonymised Orange + MVola samples are still missing (plan blocker). Default:
-  parse only what the cahier documents (markers `Trans Id`, `recu`/`depot`), extract the
-  first amount in Ar/MGA/Ariary and the first phone number, and classify everything else
-  `UNKNOWN`. Confirm the exact layouts before widening the regexes.
+## Open question — resolved
+- Real Orange + MVola layouts were provided on 2026-12-08 (numbers/references masked).
+  Parsers now match those layouts exactly: first amount in Ar/MGA/Ariary, first phone
+  number, `Trans Id` (Orange) / `Ref` (MVola) as reference. Anything else is `UNKNOWN`.
