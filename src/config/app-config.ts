@@ -52,6 +52,10 @@ const envSchema = z
     NEFERBYTE_BASE_URL: optionalString,
     NEFERBYTE_API_KEY: optionalString,
     PLAYER_CHECK_CACHE_TTL_SECONDS: envInt(86_400),
+    // Shared secret of the SMS forwarder app on the dedicated phone; empty disables the
+    // deposit webhook. Optional comma-separated source IP allowlist (empty = any IP).
+    SMS_GATEWAY_SECRET: optionalString,
+    SMS_GATEWAY_IP_ALLOWLIST: optionalString,
 
     // `manual` needs no provider credentials: an administrator activates subscriptions.
     BILLING_PROVIDER: z.enum(['polar', 'lemonsqueezy', 'manual']).default('polar'),
@@ -218,6 +222,8 @@ export type AppConfig = Readonly<{
   shop2topup: { baseUrl: string | undefined; apiKey: string | undefined; webhookSecret: string | undefined };
   neferbyte: { baseUrl: string | undefined; apiKey: string | undefined };
   playerCheckCacheTtlSeconds: number;
+  smsGatewaySecret: string | undefined;
+  smsGatewayIpAllowlist: string[];
   billingProvider: 'polar' | 'lemonsqueezy' | 'manual';
   polar: {
     accessToken: string | undefined;
@@ -285,6 +291,11 @@ export function loadConfig(source: NodeJS.ProcessEnv = process.env): AppConfig {
       apiKey: env.NEFERBYTE_API_KEY,
     },
     playerCheckCacheTtlSeconds: env.PLAYER_CHECK_CACHE_TTL_SECONDS,
+    smsGatewaySecret: env.SMS_GATEWAY_SECRET,
+    smsGatewayIpAllowlist: (env.SMS_GATEWAY_IP_ALLOWLIST ?? '')
+      .split(',')
+      .map((ip) => ip.trim())
+      .filter(Boolean),
     billingProvider: env.BILLING_PROVIDER,
     polar: {
       accessToken: env.POLAR_ACCESS_TOKEN,

@@ -4,18 +4,29 @@ import { Auth, SuperAdmin } from '../common/decorators';
 import type { AuthContext } from '../auth/auth-context';
 import { PaginationDto } from '../common/dto/pagination.dto';
 import { DepositRequestsService } from './deposit-requests.service';
+import { SmsDepositService } from './sms-deposit.service';
 import { AdminApproveDepositDto, AdminDepositListDto, AdminRejectDepositDto } from './deposits.dto';
+import { AdminSmsEventListDto } from './sms-deposit.dto';
 
 @ApiTags('Admin')
 @SuperAdmin()
 @Controller('admin')
 export class AdminDepositsController {
-  constructor(private readonly deposits: DepositRequestsService) {}
+  constructor(
+    private readonly deposits: DepositRequestsService,
+    private readonly sms: SmsDepositService,
+  ) {}
 
   @Get('deposit-requests')
   @ApiOperation({ summary: 'Deposit requests waiting for review or already decided' })
   list(@Query() query: AdminDepositListDto) {
     return this.deposits.listAll(query);
+  }
+
+  @Get('sms-events')
+  @ApiOperation({ summary: 'SMS received from the dedicated phone (matched / review queue)' })
+  smsEvents(@Query() query: AdminSmsEventListDto) {
+    return this.sms.list(query);
   }
 
   @Post('deposit-requests/:id/approve')

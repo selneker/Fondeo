@@ -1,11 +1,17 @@
 ---
 title: Plan — ingestion des SMS de dépôt (phase 1)
 created: 2026-12-08
-status: plan only (GO après `feat/deposit-requests`)
+status: implemented (phase 1) — PR `feat/sms-deposit-ingest`
 tags: [fondeo, plan, wallet, sms]
 ---
 
 # Ingestion des SMS de dépôt — phase 1
+
+> **Implémenté** dans `feat/sms-deposit-ingest` : `POST /v1/webhooks/sms/deposit`
+> (secret `X-SMS-Gateway-Secret` en comparaison constante + liste d'IP optionnelle),
+> table `sms_deposit_events`, parseurs MVola/Orange conservateurs, rapprochement,
+> file `GET /v1/admin/sms-events`. Aucun crédit automatique. Les formats SMS réels
+> restent à confirmer : voir « Bloquant » en bas.
 
 ## Objectif
 
@@ -18,6 +24,11 @@ parser, et les **rapprocher** d'une demande de dépôt mobile money. Phase 1 :
 
 - Une commande Shop2Topup non terminée expire après **20 min** (et non 15).
 - Le SMS de dépôt affiche **toujours le numéro de l'expéditeur**.
+- Formats réels confirmés par le fondateur (numéros/références masqués ici) :
+  - Orange : `Vous avez recu un transfert de 42000Ar venant du 034… Nouveau Solde: 44402Ar.
+    Trans Id: PP261207.0744.<chiffres>.` — montant collé à `Ar`, `Trans Id` = référence.
+  - MVola : `65 900 Ar recu de <nom> 034… le 06/12/26 a 18:46. Raison: H. Solde: 68 299 Ar.
+    Ref <chiffres>` — montant avec espaces, `Ref` = référence, `Solde` ignore.
 
 ## Prérequis
 
@@ -48,9 +59,13 @@ parser, et les **rapprocher** d'une demande de dépôt mobile money. Phase 1 :
    - Montant = **montant reçu** (frais à la charge de l'expéditeur).
 5. **Rapprochement** : demande `PENDING`, `MOBILE_MONEY`, même opérateur,
    `receivedAt` du SMS dans `[createdAt, expiresAt]` (60 min), numéro payeur = numéro
-   déclaré (fort, cas normal) ou nom (faible, filet défensif).
-   - Un seul candidat fort → demande passée « à valider » (statut intermédiaire ou
-     événement lié), **aucun mouvement wallet**.
+   déclaré.
+   - Montant : le montant reçu doit être **≥ au montant déclaré** (Ar). Un client peut
+     surpayer pour couvrir les frais de retrait (1000 Ar déclarés, 1200 Ar reçus →
+     accepté) ; un montant inférieur est refusé (→ revue `AMOUNT_BELOW_EXPECTED`, et
+     l'approbation admin le refuse aussi).
+   - Un seul candidat → demande passée « à valider » (événement lié), **aucun mouvement
+     wallet**.
    - Zéro ou plusieurs candidats → file de revue manuelle.
    - Un SMS ne peut correspondre qu'à une organisation (le numéro est claimé par une
      seule org).
@@ -74,12 +89,28 @@ parser, et les **rapprocher** d'une demande de dépôt mobile money. Phase 1 :
 ## Hors périmètre
 
 Application de transfert SMS, API MVola/Orange, crédit automatique (phase 2),
-Binance, notifications.
+Binance, notifications. **Correspondance faible par nom de payeur** (numéro masqué) :
+non implémentée faute d'échantillon ; un numéro illisible donne `UNKNOWN` → revue.
 
 ## Effort / risques
 
 - **Effort : L** (parseurs, sécurité, file de revue, tests).
 - Risques : formats SMS réels non fournis (à collecter, anonymisés) ; téléphone
   dédié indisponible ; secret de passerelle ; faux positifs de rapprochement.
-- **Bloquant** : obtenir 2–3 SMS réels anonymisés (Orange + MVola) avant d'écrire les
-  parseurs. Sans cela, tout format non fourni reste `UNKNOWN`.
+- **Formats confirmés** : les deux mises en page réelles sont connues (voir §
+  « Faits confirmés »). Les parseurs en extraient le premier montant en Ar/MGA/Ariary, le
+  premier numéro, et la référence (`Trans Id` Orange, `Ref` MVola ; un point de fin de
+  phrase est retiré). Tout message sans les marqueurs attendus reste `UNKNOWN`.
+
+## Implémenté (phase 1)
+
+- `POST /v1/webhooks/sms/deposit` : `@Public` + `SmsGatewayGuard` (secret comparé en
+  temps constant, liste d'IP optionnelle), rate-limit 600/min par IP.
+- `prisma/migrations/9_sms_deposit_events` : enum `SmsDepositEventStatus`
+  (`MATCHED` / `REVIEW` / `UNKNOWN` / `IGNORED`), table `sms_deposit_events`.
+- `src/deposits/sms-parser.ts` : `normalizeSender`, `normalizeMsisdn`, `parseSms`.
+- `src/deposits/sms-deposit.service.ts` : idempotence (`(provider, externalId)`,
+  `externalId` = `tx:<operator>:<ref>` sinon `hash:<sha256>`), rapprochement sur
+  demande `PENDING`, même opérateur, `receivedAt` dans `[createdAt, expiresAt]`, numéro
+  normalisé. Un seul candidat → `MATCHED` + `requestId`, sans mouvement de wallet.
+- `GET /v1/admin/sms-events` : file de revue super-admin filtrable par statut.

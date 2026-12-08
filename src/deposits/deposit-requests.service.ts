@@ -9,6 +9,8 @@ import type { PaginationQuery } from '../common/pagination';
 
 const MOBILE_WINDOW_MS = 60 * 60_000;
 const USDT_WINDOW_MS = 24 * 60 * 60_000;
+/** Mobile money is declared and credited in Ariary; the SMS amount is compared to it. */
+const MOBILE_CURRENCY = 'MGA';
 /** A USDT request uses the base amount plus a unique 1..999 micro-USD suffix. */
 const USDT_SUFFIX_RANGE = 999;
 
@@ -67,6 +69,7 @@ export class DepositRequestsService {
   ): Promise<DepositRequest> {
     const operator = input.operator!;
     const number = input.payerNumber!.trim();
+    const expectedAmount = new Prisma.Decimal(input.amount!);
     const expiresAt = new Date(Date.now() + MOBILE_WINDOW_MS);
 
     try {
@@ -83,6 +86,8 @@ export class DepositRequestsService {
               operator,
               payerNumber: number,
               payerName: input.payerName,
+              expectedAmount,
+              currency: MOBILE_CURRENCY,
               reviewReason: 'PAYER_NUMBER_CONFLICT',
               expiresAt,
               note: input.note,
@@ -101,6 +106,8 @@ export class DepositRequestsService {
             operator,
             payerNumber: number,
             payerName: input.payerName,
+            expectedAmount,
+            currency: MOBILE_CURRENCY,
             expiresAt,
             note: input.note,
           },
@@ -120,6 +127,8 @@ export class DepositRequestsService {
               operator,
               payerNumber: number,
               payerName: input.payerName,
+              expectedAmount,
+              currency: MOBILE_CURRENCY,
               reviewReason: 'PAYER_NUMBER_CONFLICT',
               expiresAt,
               note: input.note,
@@ -233,6 +242,24 @@ export class DepositRequestsService {
         throw new AppError(ERROR_CODES.CONFLICT, 'The payer number is not claimed by this organization', {
           details: { operator: request.operator, payerNumber: request.payerNumber },
         });
+      }
+    }
+
+    // A payer may overpay to cover withdrawal fees, never underpay the declared amount.
+    if (request.method === 'MOBILE_MONEY' && request.expectedAmount) {
+      if (input.currency !== request.currency) {
+        throw new AppError(
+          ERROR_CODES.VALIDATION_ERROR,
+          `This mobile-money deposit must be recorded in ${request.currency}`,
+        );
+      }
+      const received = new Prisma.Decimal(input.amount);
+      if (received.lt(request.expectedAmount)) {
+        throw new AppError(
+          ERROR_CODES.VALIDATION_ERROR,
+          `Received ${received.toFixed(0)} ${request.currency} is below the declared ${request.expectedAmount.toFixed(0)} ${request.currency}`,
+          { details: { declared: request.expectedAmount.toFixed(0), received: received.toFixed(0) } },
+        );
       }
     }
 
