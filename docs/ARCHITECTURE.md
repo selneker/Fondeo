@@ -88,7 +88,7 @@ Source of truth: `prisma/schema.prisma`.
 | Plans | `Plan`, `Subscription`, `SubscriptionEvent` | one subscription per organization; full transition history |
 | API access | `ApiKey` | unique prefix and hash, scopes array, revocation and rotation lineage |
 | Catalog | `Game`, `Product`, `OrganizationGame` | products cached from upstream; org selects games |
-| Orders | `Order`, `PlayerCheck` | order keeps price snapshot and idempotency key |
+| Orders | `Order`, `PlayerCheck` | order keeps the `costPrice`/`salePrice` snapshot, the idempotency key, the consumed `quotaDay` and the debit it caused |
 | Wallet | `Wallet`, `WalletEntry`, `WalletDeposit` | prepaid USD balance, one per organization; append-only ledger, unique `(refType, refId, type)`; offline deposits keep the original amount, currency and rate under a unique reference |
 | Quotas | `QuotaUsage`, `QuotaOverride` | daily counters per metric; admin override |
 | Webhooks | `WebhookEvent` | unique `(provider, externalId)` for replay protection |
@@ -173,11 +173,14 @@ RETURNING "used";
 Creation (`OrdersService.create`):
 
 1. fast-path idempotency lookup on `(orgId, idempotencyKey)`;
-2. entitlements check (writes), game availability, product and quantity validation;
-3. player verification (cache-first, no quota);
-4. consume one `TOPUP` unit;
-5. insert the order with a price snapshot and unique idempotency key;
-6. enqueue `order.execute`, write an audit entry.
+2. entitlements check (writes), game availability, product and quantity validation (beta caps quantity at
+   `ORDER_MAX_QUANTITY=1`, so a `partial` upstream outcome cannot occur);
+3. currency guard: the product must be priced in the wallet currency, otherwise `422` before anything is written;
+4. player verification (cache-first, no quota);
+5. **one transaction**: consume one `TOPUP` unit, insert the order with the `costPrice`/`salePrice` snapshot, the
+   unique idempotency key and `quotaDay`, then debit the wallet with a conditional CAS (`balance >= amount`), so an
+   insufficient balance leaves no order and no quota unit;
+6. enqueue `order.execute` after commit, write an audit entry.
 
 A concurrent duplicate insert surfaces as Prisma `P2002`, and the existing order is returned with
 `replayed: true`.
@@ -185,11 +188,15 @@ A concurrent duplicate insert surfaces as Prisma `P2002`, and the existing order
 Execution (`OrderExecutionService`):
 
 - claims `PENDING → PROCESSING` with a conditional `updateMany`, so duplicate jobs cannot double-charge;
-- calls the provider outside any DB transaction;
-- success/failure finalizes the order and audits it;
-- retryable errors go back to `PENDING` with exponential-ish delay up to `ORDER_MAX_ATTEMPTS`;
-- non-retryable errors go to `FAILED`, which is the dead-letter state exposed for manual retry;
-- pending upstream orders are polled every 30 s (max 120 polls); a webhook can settle them earlier.
+- calls the provider outside any DB transaction, `expected_unit_price` = the order's `costPrice`;
+- success finalizes `SUCCESS`; a definitive failure or a terminal upstream `refunded` fails the order and credits the
+  wallet once (one `REFUND_CREDIT` per order, guarded by the status CAS and the ledger unique key) and releases the
+  `TOPUP` unit once;
+- `SUCCESS → REFUNDED` when the upstream refunds an order already delivered;
+- `partial` and a provider timeout with no terminal state set `failureCode=RECONCILE_REQUIRED` and never refund
+  automatically; a super admin resolves them (`POST /admin/orders/:id/resolve`, mandatory reason, audited);
+- retryable errors go back to `PENDING` up to `ORDER_MAX_ATTEMPTS`; pending upstream orders are polled every 30 s
+  until the provider window (configured expiry + margin), and a webhook can settle them earlier.
 
 The provider is called with the order's idempotency key, so an upstream retry is safe.
 
