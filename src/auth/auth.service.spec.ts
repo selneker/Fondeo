@@ -3,6 +3,7 @@ import type { CachePort } from '../cache/cache.port';
 import type { AuditService } from '../audit/audit.module';
 import type { MailPort } from '../mail/mail.port';
 import type { AppConfig } from '../config/app-config';
+import type { InvitationsService } from '../invitations/invitations.service';
 import { AuthService } from './auth.service';
 
 function setup(tokenType: 'EMAIL_VERIFY' | 'PASSWORD_RESET') {
@@ -64,8 +65,9 @@ function setup(tokenType: 'EMAIL_VERIFY' | 'PASSWORD_RESET') {
   const cache = {} as CachePort;
   const audit = { record: jest.fn().mockResolvedValue(undefined) } as unknown as AuditService;
   const mail = { send: jest.fn() } as unknown as MailPort;
+  const invitations = {} as unknown as InvitationsService;
 
-  return { service: new AuthService(prisma, config, cache, audit, mail), calls };
+  return { service: new AuthService(prisma, config, cache, audit, mail, invitations), calls };
 }
 
 describe('AuthService token consumption', () => {
