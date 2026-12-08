@@ -69,6 +69,32 @@ export class AdminWaitlistDecisionDto extends createZodDto(adminWaitlistDecision
 
 export const adminCohortSchema = z.object({ cohort: z.nativeEnum(Cohort) });
 export class AdminCohortDto extends createZodDto(adminCohortSchema) {}
+
+const positiveDecimal = z
+  .string()
+  .trim()
+  .max(40)
+  .regex(/^\d+(\.\d{1,6})?$/, 'must be a positive decimal')
+  .refine((value) => Number(value) > 0, 'must be greater than zero');
+
+export const adminWalletDepositSchema = z.object({
+  /** Operator transaction id (txid, MVola/Orange reference): unique. */
+  reference: z.string().trim().min(1).max(120),
+  amount: positiveDecimal,
+  currency: z.string().trim().min(3).max(8).transform((value) => value.toUpperCase()),
+  /** Units of `currency` per 1 USD (e.g. Ar/USD); use 1 when the money is already USD. */
+  rate: positiveDecimal,
+  note: z.string().trim().max(500).optional(),
+});
+export class AdminWalletDepositDto extends createZodDto(adminWalletDepositSchema) {}
+
+export const adminWalletAdjustmentSchema = z.object({
+  /** Signed: a positive value credits, a negative value debits. */
+  amount: z.string().trim().max(40).regex(/^-?\d+(\.\d{1,6})?$/, 'amount must be a signed decimal'),
+  note: z.string().trim().min(3).max(500),
+});
+export class AdminWalletAdjustmentDto extends createZodDto(adminWalletAdjustmentSchema) {}
+
 export const updateProviderSchema = z
   .object({
     enabled: z.boolean().optional(),

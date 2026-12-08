@@ -9,6 +9,7 @@ import { EntitlementsCache } from '../subscriptions/entitlements-cache';
 import { ProviderRegistry } from '../integrations/provider-registry';
 import { CatalogService } from '../catalog/catalog.service';
 import { CreateInvitationInput, InvitationsService } from '../invitations/invitations.service';
+import { WalletAdjustmentInput, WalletDepositInput, WalletService } from '../wallet/wallet.service';
 
 @Injectable()
 export class AdminService {
@@ -20,6 +21,7 @@ export class AdminService {
     private readonly catalog: CatalogService,
     private readonly entitlementsCache: EntitlementsCache,
     private readonly invitations: InvitationsService,
+    private readonly wallet: WalletService,
   ) {}
 
   async listOrganizations(query: { search?: string; page?: number; pageSize?: number }) {
@@ -134,6 +136,64 @@ export class AdminService {
       metadata: { cohort },
     });
     return { id: organization.id, cohort: organization.cohort };
+  }
+
+  async organizationWallet(orgId: string) {
+    await this.requireOrg(orgId);
+    return this.wallet.summary(orgId);
+  }
+
+  async organizationWalletEntries(orgId: string, query: { page?: number; pageSize?: number }) {
+    await this.requireOrg(orgId);
+    return this.wallet.entries(orgId, query);
+  }
+
+  async organizationWalletDeposits(orgId: string, query: { page?: number; pageSize?: number }) {
+    await this.requireOrg(orgId);
+    return this.wallet.deposits(orgId, query);
+  }
+
+  async depositWallet(orgId: string, actorUserId: string, input: WalletDepositInput) {
+    await this.requireOrg(orgId);
+    const result = await this.wallet.deposit(orgId, input, actorUserId);
+    await this.audit.record({
+      orgId,
+      actorUserId,
+      action: 'wallet.deposit',
+      targetType: 'organization',
+      targetId: orgId,
+      metadata: {
+        reference: input.reference,
+        originalAmount: input.amount,
+        originalCurrency: input.currency.toUpperCase(),
+        rate: input.rate,
+        amountUsd: result.deposit.amountUsd,
+      },
+    });
+    return result;
+  }
+
+  async adjustWallet(orgId: string, actorUserId: string, input: WalletAdjustmentInput) {
+    await this.requireOrg(orgId);
+    const result = await this.wallet.adjust(orgId, input, actorUserId);
+    await this.audit.record({
+      orgId,
+      actorUserId,
+      action: 'wallet.adjustment',
+      targetType: 'organization',
+      targetId: orgId,
+      metadata: { amount: result.entry.amount, note: input.note },
+    });
+    return result;
+  }
+
+  /** Internal liability (sum of every wallet) plus the up-to-date upstream reseller balance. */
+  async walletTotals() {
+    const [internal, upstream] = await Promise.all([
+      this.wallet.totals(),
+      this.registry.account().catch(() => null),
+    ]);
+    return { internal, upstream };
   }
 
   async setQuotaOverride(

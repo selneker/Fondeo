@@ -155,6 +155,7 @@ model User {
   createdInvitations Invitation[]       @relation("InvitationCreatedBy")
   usedInvitations    Invitation[]       @relation("InvitationUsedBy")
   waitlistDecisions  WaitlistEntry[]    @relation("WaitlistDecidedBy")
+  walletDeposits     WalletDeposit[]
 
   @@map("users")
 }
@@ -183,6 +184,7 @@ model Organization {
   auditLogs    AuditLog[]
   wallet       Wallet?
   walletEntries WalletEntry[]
+  walletDeposits WalletDeposit[]
 
   @@index([status])
   @@map("organizations")
@@ -594,6 +596,28 @@ model WalletEntry {
   @@index([walletId, createdAt])
   @@index([orgId, createdAt])
   @@map("wallet_entries")
+}
+
+// Offline top-up recorded by an administrator (USDT BEP20, MVola, Orange Money…):
+// keeps the original amount, its currency and the rate used, so the USD credit can
+// always be re-derived. `reference` is the operator transaction id and is unique.
+model WalletDeposit {
+  id               String   @id @default(cuid())
+  orgId            String
+  reference        String   @unique
+  originalAmount   Decimal  @db.Decimal(18, 6)
+  originalCurrency String
+  rate             Decimal  @db.Decimal(18, 6)
+  amountUsd        Decimal  @db.Decimal(18, 6)
+  actorUserId      String?
+  note             String?
+  createdAt        DateTime @default(now())
+
+  organization Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  actorUser    User?        @relation(fields: [actorUserId], references: [id])
+
+  @@index([orgId, createdAt])
+  @@map("wallet_deposits")
 }
 
 // ---------------------------------------------------------------------------

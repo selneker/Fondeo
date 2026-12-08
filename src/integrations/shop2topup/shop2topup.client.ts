@@ -15,6 +15,7 @@ import {
   TopupProvider,
   TopupStatus,
   TopupStatusResult,
+  UpstreamAccount,
   UpstreamError,
 } from '../types';
 
@@ -123,6 +124,21 @@ export class Shop2TopupClient implements TopupProvider {
       throw new UpstreamError(PROVIDER, 'INVALID_RESPONSE', 'Shop2Topup did not return the order', true);
     }
     return { upstreamOrderId, ...mapShop2TopupStatus(stringOf(order, 'status')) };
+  }
+
+  /**
+   * Read-only reseller account snapshot (`GET /account`), used by the admin screen to
+   * show the upstream balance. The response field names are not documented; common
+   * spellings are tried and a field is left undefined rather than guessed.
+   */
+  async getAccount(): Promise<UpstreamAccount> {
+    const body = await this.request('/account');
+    const account = recordOf(body.account) ?? body;
+    return {
+      provider: PROVIDER,
+      balance: stringOf(account, 'balance', 'wallet_balance', 'credit', 'amount'),
+      currency: stringOf(account, 'currency', 'currency_code'),
+    };
   }
 
   private async request(path: string, method: 'GET' | 'POST' = 'GET', payload?: unknown): Promise<Record<string, unknown>> {

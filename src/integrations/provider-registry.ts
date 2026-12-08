@@ -1,6 +1,6 @@
 import { Inject, Injectable, Logger, OnModuleInit } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.module';
-import { PlayerLookupProvider, TopupProvider, UpstreamError } from './types';
+import { PlayerLookupProvider, TopupProvider, UpstreamAccount, UpstreamError } from './types';
 
 export interface ProviderSettings {
   code: string;
@@ -104,5 +104,11 @@ export class ProviderRegistry implements OnModuleInit {
       throw new UpstreamError('NONE', 'NO_PROVIDER', 'No top-up provider enabled', false);
     }
     return candidates[0].listProducts();
+  }
+
+  /** Read-only account snapshot from the first enabled top-up provider that exposes one. */
+  async account(): Promise<UpstreamAccount | null> {
+    const provider = this.topupCandidates().find((candidate) => typeof candidate.getAccount === 'function');
+    return provider?.getAccount ? provider.getAccount() : null;
   }
 }
