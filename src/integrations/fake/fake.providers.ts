@@ -9,6 +9,7 @@ import {
   TopupProvider,
   TopupStatusResult,
   UpstreamAccount,
+  UpstreamError,
 } from '../types';
 
 const GAMES = [
@@ -54,7 +55,7 @@ export class FakeShop2Topup implements TopupProvider {
         externalId: denomination.id,
         gameCode: game.code,
         name: `${game.name} - ${denomination.name}`,
-        currency: 'EUR',
+        currency: 'USD',
         price: denomination.price,
         minQuantity: 1,
         maxQuantity: 1,
@@ -65,7 +66,11 @@ export class FakeShop2Topup implements TopupProvider {
 
   async createTopup(input: CreateTopupInput): Promise<TopupCreationResult> {
     const upstreamOrderId = `fake_${input.orderId}`;
-    if (input.playerId.toLowerCase().includes('fail')) {
+    const player = input.playerId.toLowerCase();
+    if (player.includes('price')) {
+      throw new UpstreamError(this.code, 'PRICE_INCREASED', 'Price has increased beyond expected', false);
+    }
+    if (player.includes('fail')) {
       return {
         upstreamOrderId,
         status: 'failed',
@@ -73,18 +78,32 @@ export class FakeShop2Topup implements TopupProvider {
         failureMessage: 'Fake provider rejected the player id',
       };
     }
-    if (input.playerId.toLowerCase().includes('pending')) {
+    if (player.includes('partial')) {
+      return {
+        upstreamOrderId,
+        status: 'partial',
+        failureCode: 'PARTIALLY_REFUNDED',
+        failureMessage: 'Fake provider delivered part of the order',
+      };
+    }
+    if (player.includes('refund')) {
+      return { upstreamOrderId, status: 'refunded', failureCode: 'REFUNDED', failureMessage: 'Fake provider refunded' };
+    }
+    if (player.includes('pending')) {
       return { upstreamOrderId, status: 'pending' };
     }
     return { upstreamOrderId, status: 'success' };
   }
 
   async getTopupStatus(upstreamOrderId: string): Promise<TopupStatusResult> {
+    // Tests encode the desired terminal outcome in the order id.
+    if (upstreamOrderId.includes('partial')) return { upstreamOrderId, status: 'partial' };
+    if (upstreamOrderId.includes('refund')) return { upstreamOrderId, status: 'refunded' };
     return { upstreamOrderId, status: 'success' };
   }
 
   async getAccount(): Promise<UpstreamAccount> {
-    return { provider: this.code, balance: '1000.000000', currency: 'EUR' };
+    return { provider: this.code, balance: '1000.000000', currency: 'USD' };
   }
 
   async validatePlayer(input: PlayerLookupInput): Promise<{ found: boolean; nickname?: string }> {

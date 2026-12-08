@@ -226,10 +226,10 @@ export function mapShop2TopupStatus(raw: string | undefined): {
     case 'completed':
       return { status: 'success' };
     case 'refunded':
-      return { status: 'failed', failureCode: 'REFUNDED', failureMessage: 'Order refunded by the upstream' };
+      return { status: 'refunded', failureCode: 'REFUNDED', failureMessage: 'Order refunded by the upstream' };
     case 'partial':
       return {
-        status: 'failed',
+        status: 'partial',
         failureCode: 'PARTIALLY_REFUNDED',
         failureMessage: 'Order partially delivered, the remainder was refunded',
       };

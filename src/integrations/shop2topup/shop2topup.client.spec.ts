@@ -135,7 +135,7 @@ describe('Shop2TopupClient', () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
-  it('maps refunded and partial statuses to a failed order', async () => {
+  it('maps refunded and partial statuses to their terminal outcomes', async () => {
     const fetchMock = mockFetch()
       .mockResolvedValueOnce(jsonResponse({ success: true, order: { order_id: 'o1', status: 'completed' } }))
       .mockResolvedValueOnce(jsonResponse({ success: true, order: { order_id: 'o1', status: 'partial' } }))
@@ -143,10 +143,10 @@ describe('Shop2TopupClient', () => {
 
     await expect(client.getTopupStatus('o1')).resolves.toMatchObject({ status: 'success' });
     await expect(client.getTopupStatus('o1')).resolves.toMatchObject({
-      status: 'failed',
+      status: 'partial',
       failureCode: 'PARTIALLY_REFUNDED',
     });
-    await expect(client.getTopupStatus('o1')).resolves.toMatchObject({ status: 'failed', failureCode: 'REFUNDED' });
+    await expect(client.getTopupStatus('o1')).resolves.toMatchObject({ status: 'refunded', failureCode: 'REFUNDED' });
     expect(fetchMock).toHaveBeenCalledTimes(3);
   });
 

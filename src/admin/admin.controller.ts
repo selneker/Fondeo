@@ -9,6 +9,7 @@ import {
   AdminCohortDto,
   AdminInvitationDto,
   AdminOrganizationListDto,
+  AdminResolveOrderDto,
   AdminSubscriptionDto,
   AdminWaitlistDecisionDto,
   AdminWaitlistListDto,
@@ -104,6 +105,19 @@ export class AdminController {
   @ApiOperation({ summary: 'Delete a waitlist entry (right to erasure)' })
   deleteWaitlist(@Auth() auth: AuthContext, @Param('id') id: string) {
     return this.admin.deleteWaitlist(id, auth.userId!);
+  }
+
+  @Get('orders/reconcile')
+  @ApiOperation({ summary: 'Orders waiting for manual reconciliation' })
+  reconcileOrders(@Query() query: PaginationDto) {
+    return this.admin.listReconcileOrders(query);
+  }
+
+  @Post('orders/:id/resolve')
+  @HttpCode(200)
+  @ApiOperation({ summary: 'Resolve a flagged order: mark it succeeded, or fail it with a refund' })
+  resolveOrder(@Auth() auth: AuthContext, @Param('id') id: string, @Body() body: AdminResolveOrderDto) {
+    return this.admin.resolveOrder(id, auth.userId!, body);
   }
 
   @Get('wallet/totals')

@@ -2,7 +2,7 @@ import type { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import { createTestApp, clearEntitlements, drainQueue, prismaOf } from './helpers/app';
 import { resetDatabase } from './helpers/db';
-import { seedTenants, TenantFixture } from './helpers/fixtures';
+import { fundWallet, seedTenants, TenantFixture } from './helpers/fixtures';
 
 const session = (token: string, orgId?: string) => ({
   Authorization: `Bearer ${token}`,
@@ -20,6 +20,8 @@ describe('Quota and catalog isolation (e2e)', () => {
   beforeEach(async () => {
     await resetDatabase(prismaOf(app));
     fixture = await seedTenants(prismaOf(app));
+    await fundWallet(prismaOf(app), fixture.orgA);
+    await fundWallet(prismaOf(app), fixture.orgB);
     clearEntitlements(app, [fixture.orgA, fixture.orgB]);
   });
 

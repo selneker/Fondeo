@@ -70,6 +70,14 @@ export class AdminWaitlistDecisionDto extends createZodDto(adminWaitlistDecision
 export const adminCohortSchema = z.object({ cohort: z.nativeEnum(Cohort) });
 export class AdminCohortDto extends createZodDto(adminCohortSchema) {}
 
+export const adminResolveOrderSchema = z.object({
+  /** SUCCESS marks the order delivered; FAILED marks it failed and refunds the reseller. */
+  resolution: z.enum(['SUCCESS', 'FAILED']),
+  /** Mandatory reason, kept in the audit log. */
+  reason: z.string().trim().min(5).max(500),
+});
+export class AdminResolveOrderDto extends createZodDto(adminResolveOrderSchema) {}
+
 const positiveDecimal = z
   .string()
   .trim()

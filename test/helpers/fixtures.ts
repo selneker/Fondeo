@@ -49,7 +49,7 @@ export async function seedTenants(prisma: PrismaClient): Promise<TenantFixture> 
         id: 'plan_starter',
         code: 'STARTER',
         name: 'Starter',
-        currency: 'EUR',
+        currency: 'USD',
         priceMonthly: 4.99,
         dailyPlayerChecks: 100,
         dailyTopups: 50,
@@ -62,7 +62,7 @@ export async function seedTenants(prisma: PrismaClient): Promise<TenantFixture> 
         id: 'plan_pro',
         code: 'PRO',
         name: 'Pro',
-        currency: 'EUR',
+        currency: 'USD',
         priceMonthly: 9.99,
         dailyPlayerChecks: 1000,
         dailyTopups: 500,
@@ -87,7 +87,7 @@ export async function seedTenants(prisma: PrismaClient): Promise<TenantFixture> 
         externalId: 'mlbb-100',
         gameCode: 'MLBB',
         name: 'MLBB 100 diamonds',
-        currency: 'EUR',
+        currency: 'USD',
         price: 10,
         minQuantity: 1,
         maxQuantity: 10,
@@ -97,7 +97,7 @@ export async function seedTenants(prisma: PrismaClient): Promise<TenantFixture> 
         externalId: 'ff-100',
         gameCode: 'FREE_FIRE',
         name: 'Free Fire 100 diamonds',
-        currency: 'EUR',
+        currency: 'USD',
         price: 5,
         minQuantity: 1,
         maxQuantity: 10,
@@ -222,9 +222,11 @@ export async function seedTenants(prisma: PrismaClient): Promise<TenantFixture> 
         productExternalId: 'mlbb-100',
         playerId: 'playerA1',
         quantity: 1,
+        costPrice: 10,
+        salePrice: 10,
         unitPrice: 10,
         totalPrice: 10,
-        currency: 'EUR',
+        currency: 'USD',
       },
       {
         id: 'order_a_2',
@@ -235,9 +237,11 @@ export async function seedTenants(prisma: PrismaClient): Promise<TenantFixture> 
         productExternalId: 'mlbb-100',
         playerId: 'playerA2',
         quantity: 1,
+        costPrice: 10,
+        salePrice: 10,
         unitPrice: 10,
         totalPrice: 10,
-        currency: 'EUR',
+        currency: 'USD',
       },
       {
         id: 'order_b_1',
@@ -248,9 +252,11 @@ export async function seedTenants(prisma: PrismaClient): Promise<TenantFixture> 
         productExternalId: 'mlbb-100',
         playerId: 'playerB1',
         quantity: 1,
+        costPrice: 10,
+        salePrice: 10,
         unitPrice: 10,
         totalPrice: 10,
-        currency: 'EUR',
+        currency: 'USD',
       },
     ],
   });
@@ -287,4 +293,28 @@ export async function seedTenants(prisma: PrismaClient): Promise<TenantFixture> 
     checkA: 'check_a_1',
     checkB: 'check_b_1',
   };
+}
+
+/**
+ * Funds an organization's wallet with a matching DEPOSIT entry, so order creation
+ * (which debits at creation) has a balance to draw from. Ledger and balance stay consistent.
+ */
+export async function fundWallet(
+  prisma: PrismaClient,
+  orgId: string,
+  amount: string | number = '1000',
+): Promise<void> {
+  const wallet = await prisma.wallet.create({ data: { orgId, currency: 'USD', balance: amount } });
+  await prisma.walletEntry.create({
+    data: {
+      orgId,
+      walletId: wallet.id,
+      type: 'DEPOSIT',
+      amount,
+      balanceAfter: amount,
+      currency: 'USD',
+      refType: 'seed',
+      refId: `seed-${orgId}`,
+    },
+  });
 }

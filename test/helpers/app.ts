@@ -13,7 +13,11 @@ export const TEST_PEPPER = 'test-pepper-0123456789abcdef0123456789abcdef';
 /** Boots the real application (real Prisma, global guards) the way src/main.ts does. */
 export async function createTestApp(): Promise<INestApplication> {
   process.env.NODE_ENV = 'test';
-  process.env.DATABASE_URL = testDatabaseUrl();
+  // A concurrency test opens several interactive transactions at once; the default
+  // Prisma pool on a 2-core machine is ~5, so raise it for the disposable test DB.
+  const url = new URL(testDatabaseUrl());
+  if (!url.searchParams.has('connection_limit')) url.searchParams.set('connection_limit', '20');
+  process.env.DATABASE_URL = url.toString();
   process.env.INTEGRATIONS_MODE = 'fake';
   process.env.CACHE_DRIVER = 'memory';
   process.env.QUEUE_DRIVER = 'memory';

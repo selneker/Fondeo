@@ -9,8 +9,9 @@ function setup(existing: unknown) {
     order: { findUnique: jest.fn().mockResolvedValue(existing) },
   } as unknown as PrismaService;
   const stub = {} as never;
-  // prisma, entitlements, games, catalog, playerVerification, quotas, registry, audit, queue
-  return new OrdersService(prisma, stub, stub, stub, stub, stub, stub, stub, stub);
+  // prisma, entitlements, games, catalog, playerVerification, quotas, wallet,
+  // registry, audit, queue, config
+  return new OrdersService(prisma, stub, stub, stub, stub, stub, stub, stub, stub, stub, stub);
 }
 
 const existingOrder = {

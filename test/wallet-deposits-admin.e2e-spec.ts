@@ -122,7 +122,7 @@ describe('Admin wallet deposits and adjustments (e2e)', () => {
     const totals = await request(app.getHttpServer()).get('/v1/admin/wallet/totals').set(superSession()).expect(200);
     expect(totals.body.internal).toEqual([{ currency: 'USD', total: '3.000000' }]);
     // FakeShop2Topup exposes a deterministic account balance.
-    expect(totals.body.upstream).toEqual({ provider: 'SHOP2TOPUP', balance: '1000.000000', currency: 'EUR' });
+    expect(totals.body.upstream).toEqual({ provider: 'SHOP2TOPUP', balance: '1000.000000', currency: 'USD' });
   });
 
   it('is closed to everyone except a super admin and refuses an unknown organization', async () => {

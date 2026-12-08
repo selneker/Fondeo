@@ -78,6 +78,21 @@ export class WalletService {
     };
   }
 
+  /**
+   * Advisory balance pre-check so an obviously unfunded order is refused before any
+   * upstream call. The authoritative guard stays the conditional debit in `move`.
+   */
+  async assertCanDebit(orgId: string, amount: Money): Promise<void> {
+    const required = new Prisma.Decimal(amount);
+    const wallet = await this.prisma.wallet.findUnique({ where: { orgId }, select: { balance: true } });
+    const available = wallet?.balance ?? new Prisma.Decimal(0);
+    if (available.lt(required)) {
+      throw new AppError(ERROR_CODES.INSUFFICIENT_FUNDS, 'Insufficient wallet balance', {
+        details: { available: available.toFixed(6), required: required.toFixed(6) },
+      });
+    }
+  }
+
   async entries(orgId: string, query: PaginationQuery = {}) {
     const { skip, take, page, pageSize } = paginationArgs(query);
     const [rows, total] = await Promise.all([

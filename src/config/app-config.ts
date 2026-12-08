@@ -73,6 +73,13 @@ const envSchema = z
     SENTRY_ENVIRONMENT: z.string().default('development'),
     QUOTA_SOFT_LIMIT_RATIO: z.coerce.number().min(0.1).max(1).default(0.8),
     ORDER_MAX_ATTEMPTS: envInt(5),
+    // Beta cap: one unit per order (partial delivery needs at least two units).
+    ORDER_MAX_QUANTITY: z.coerce.number().int().min(1).max(100).default(1),
+    // The upstream is said to cancel an unfinished order after ~15 min, but this is
+    // not in its public docs: keep it configurable and never refund without a
+    // terminal `refunded`. Local wait = provider expiry + margin.
+    ORDER_PROVIDER_EXPIRY_MINUTES: envInt(15),
+    ORDER_EXPIRY_MARGIN_MINUTES: z.coerce.number().int().min(0).default(5),
     // Orders stuck longer than this in PENDING/PROCESSING are reconciled.
     ORDER_STUCK_MINUTES: envInt(10),
     // How often the reconciliation sweep runs. >= autosuspend window, see .env.example.
@@ -227,6 +234,9 @@ export type AppConfig = Readonly<{
   sentryEnvironment: string;
   quotaSoftLimitRatio: number;
   orderMaxAttempts: number;
+  orderMaxQuantity: number;
+  orderProviderExpiryMinutes: number;
+  orderExpiryMarginMinutes: number;
   orderStuckMinutes: number;
   orderReconcileIntervalMinutes: number;
   mailProvider: 'console' | 'resend';
@@ -301,6 +311,9 @@ export function loadConfig(source: NodeJS.ProcessEnv = process.env): AppConfig {
     sentryEnvironment: env.SENTRY_ENVIRONMENT,
     quotaSoftLimitRatio: env.QUOTA_SOFT_LIMIT_RATIO,
     orderMaxAttempts: env.ORDER_MAX_ATTEMPTS,
+    orderMaxQuantity: env.ORDER_MAX_QUANTITY,
+    orderProviderExpiryMinutes: env.ORDER_PROVIDER_EXPIRY_MINUTES,
+    orderExpiryMarginMinutes: env.ORDER_EXPIRY_MARGIN_MINUTES,
     orderStuckMinutes: env.ORDER_STUCK_MINUTES,
     orderReconcileIntervalMinutes: env.ORDER_RECONCILE_INTERVAL_MINUTES,
     mailProvider: env.MAIL_PROVIDER,

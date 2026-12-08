@@ -12,6 +12,8 @@ export interface QuotaState {
   limit: number | null;
   remaining: number | null;
   softLimitReached: boolean;
+  /** Local calendar day the counter belongs to (YYYY-MM-DD), stored on the order. */
+  day: string;
 }
 
 const UNLIMITED = 2_147_483_647;
@@ -71,16 +73,31 @@ export class QuotasService {
     }
 
     const used = Number(rows[0].used);
-    return this.state(metric, used, limit, softRatio);
+    return this.state(metric, used, limit, softRatio, day);
   }
 
   async peek(orgId: string, metric: QuotaMetric, limit: number | null, timezone?: string): Promise<QuotaState> {
     const tz = timezone ?? (await this.orgTimezone(orgId));
-    const used = await this.currentUsed(orgId, metric, this.dayKey(tz));
-    return this.state(metric, used, limit, this.config.quotaSoftLimitRatio);
+    const day = this.dayKey(tz);
+    const used = await this.currentUsed(orgId, metric, day);
+    return this.state(metric, used, limit, this.config.quotaSoftLimitRatio, day);
   }
 
-  private state(metric: QuotaMetric, used: number, limit: number | null, softRatio: number): QuotaState {
+  /** Gives back one consumed unit (order refunded); never drives the counter below zero. */
+  async release(
+    orgId: string,
+    metric: QuotaMetric,
+    day: string,
+    client?: Prisma.TransactionClient,
+  ): Promise<void> {
+    const db = client ?? this.prisma;
+    await db.$executeRaw`
+      UPDATE "quota_usages" SET "used" = GREATEST("used" - 1, 0), "updatedAt" = NOW()
+      WHERE "orgId" = ${orgId} AND "metric" = ${metric}::"QuotaMetric" AND "day" = ${day}::date
+    `;
+  }
+
+  private state(metric: QuotaMetric, used: number, limit: number | null, softRatio: number, day: string): QuotaState {
     const softLimit = limit === null ? null : Math.max(1, Math.ceil(limit * softRatio));
     return {
       metric,
@@ -88,6 +105,7 @@ export class QuotasService {
       limit,
       remaining: limit === null ? null : Math.max(0, limit - used),
       softLimitReached: softLimit !== null && used >= softLimit,
+      day,
     };
   }
 

@@ -10,6 +10,7 @@ import { ProviderRegistry } from '../integrations/provider-registry';
 import { CatalogService } from '../catalog/catalog.service';
 import { CreateInvitationInput, InvitationsService } from '../invitations/invitations.service';
 import { WalletAdjustmentInput, WalletDepositInput, WalletService } from '../wallet/wallet.service';
+import { OrderExecutionService } from '../orders/order-execution.service';
 
 @Injectable()
 export class AdminService {
@@ -22,6 +23,7 @@ export class AdminService {
     private readonly entitlementsCache: EntitlementsCache,
     private readonly invitations: InvitationsService,
     private readonly wallet: WalletService,
+    private readonly execution: OrderExecutionService,
   ) {}
 
   async listOrganizations(query: { search?: string; page?: number; pageSize?: number }) {
@@ -194,6 +196,45 @@ export class AdminService {
       this.registry.account().catch(() => null),
     ]);
     return { internal, upstream };
+  }
+
+  /** Orders flagged RECONCILE_REQUIRED across every organization, newest first. */
+  async listReconcileOrders(query: { page?: number; pageSize?: number } = {}) {
+    const { skip, take, page, pageSize } = paginationArgs(query);
+    const where: Prisma.OrderWhereInput = { failureCode: 'RECONCILE_REQUIRED' };
+    const [rows, total] = await Promise.all([
+      this.prisma.order.findMany({
+        where,
+        skip,
+        take,
+        orderBy: { updatedAt: 'desc' },
+        include: { organization: { select: { id: true, name: true, slug: true } } },
+      }),
+      this.prisma.order.count({ where }),
+    ]);
+    return paginated(rows.map((order) => this.serializeOrder(order)), total, page, pageSize);
+  }
+
+  async resolveOrder(orderId: string, actorUserId: string, input: { resolution: 'SUCCESS' | 'FAILED'; reason: string }) {
+    const order = await this.execution.resolve(orderId, input.resolution, input.reason, actorUserId);
+    return this.serializeOrder(order);
+  }
+
+  private serializeOrder<
+    T extends {
+      costPrice: Prisma.Decimal;
+      salePrice: Prisma.Decimal;
+      unitPrice: Prisma.Decimal;
+      totalPrice: Prisma.Decimal;
+    },
+  >(order: T) {
+    return {
+      ...order,
+      costPrice: order.costPrice.toString(),
+      salePrice: order.salePrice.toString(),
+      unitPrice: order.unitPrice.toString(),
+      totalPrice: order.totalPrice.toString(),
+    };
   }
 
   async setQuotaOverride(

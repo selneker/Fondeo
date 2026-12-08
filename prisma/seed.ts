@@ -115,7 +115,7 @@ async function main(): Promise<void> {
         externalId: product.externalId,
         gameCode: product.gameCode,
         name: product.name,
-        currency: 'EUR',
+        currency: 'USD',
         price: new Prisma.Decimal(product.price),
         minQuantity: 1,
         maxQuantity: 1,
