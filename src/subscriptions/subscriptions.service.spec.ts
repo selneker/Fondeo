@@ -23,6 +23,7 @@ function setup(overrides: Record<string, unknown> = {}) {
   };
 
   const prisma = {
+    plan: { findUnique: jest.fn().mockResolvedValue({ id: 'plan_pro', code: 'PRO' }) },
     subscription: {
       findUnique: jest.fn().mockResolvedValue(subscription),
       update: jest.fn().mockImplementation(({ data }: { data: Record<string, unknown> }) => ({
@@ -37,6 +38,7 @@ function setup(overrides: Record<string, unknown> = {}) {
   const billing = {
     cancelProviderSubscription: cancelProvider,
     resumeProviderSubscription: resumeProvider,
+    billingMode: jest.fn().mockReturnValue('polar'),
   } as unknown as BillingService;
   const entitlements = {
     get: jest.fn().mockResolvedValue({ status: 'ACTIVE', plan: null, subscription: null }),
@@ -90,5 +92,22 @@ describe('SubscriptionsService', () => {
 
     await expect(service.resume('org_1', 'user_1')).rejects.toThrow('provider down');
     expect(prisma.subscription.update).not.toHaveBeenCalled();
+  });
+
+  it('records the manual payment reference and amount on an admin activation', async () => {
+    const { service, prisma } = setup({ provider: 'MANUAL', providerSubscriptionId: null });
+
+    await service.adminChange('org_1', 'user_admin', {
+      planCode: 'PRO',
+      paymentReference: 'TXID-abc123',
+      amount: '9.99',
+    });
+
+    expect(prisma.subscriptionEvent.create).toHaveBeenCalledWith({
+      data: expect.objectContaining({
+        type: 'admin.plan_changed',
+        payload: expect.objectContaining({ paymentReference: 'TXID-abc123', amount: '9.99' }),
+      }),
+    });
   });
 });

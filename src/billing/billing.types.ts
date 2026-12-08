@@ -30,7 +30,7 @@ export interface NormalizedBillingEvent {
 }
 
 export interface BillingProviderPort {
-  readonly code: 'POLAR' | 'LEMON_SQUEEZY';
+  readonly code: 'POLAR' | 'LEMON_SQUEEZY' | 'MANUAL';
   createCheckout(input: CheckoutInput): Promise<CheckoutResult>;
   /** Schedule cancellation at the end of the paid period. */
   cancelSubscription(providerSubscriptionId: string): Promise<void>;

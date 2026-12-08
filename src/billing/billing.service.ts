@@ -26,6 +26,11 @@ export class BillingService {
     private readonly entitlementsCache: EntitlementsCache,
   ) {}
 
+  /** The billing mode the panel must advertise: polar, lemonsqueezy or manual. */
+  billingMode(): 'polar' | 'lemonsqueezy' | 'manual' {
+    return this.config.billingProvider;
+  }
+
   async listPlans() {
     const plans = await this.prisma.plan.findMany({
       where: { isActive: true },

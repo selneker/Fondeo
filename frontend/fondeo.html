@@ -3444,7 +3444,7 @@ table.tbl { width: 100%; border-collapse: collapse; font-size: 0.92rem; }
       phead('Plans', 'Abonnement fixe, zéro commission. Paiement chez le fournisseur (Polar / Lemon Squeezy).') +
       '<div id="pl-gate"></div>' +
       '<div id="pl-table"><div class="skl"><i></i><i></i><i></i></div></div>' +
-      '<p class="muted" style="margin-top:1rem">Après le paiement, le webhook du fournisseur active le plan. La page « Abonnement » suit l’état en direct.</p>';
+      '<p class="muted" id="pl-help" style="margin-top:1rem">Après le paiement, le webhook du fournisseur active le plan. La page « Abonnement » suit l’état en direct.</p>';
     function checkout(planCode, interval) {
       api('POST', '/subscriptions/checkout', { body: { planCode: planCode, interval: interval } })
         .then(function (res) {
@@ -3468,6 +3468,8 @@ table.tbl { width: 100%; border-collapse: collapse; font-size: 0.92rem; }
       var sub = r[1];
       state._subCache = sub;
       var c = caps(sub);
+      var manual = !!(sub && sub.billingProvider === 'manual');
+      if (manual) $('#pl-help').textContent = 'Facturation manuelle : un administrateur active votre plan après réception du paiement (USDT BEP20, MVola ou Orange Money). Aucun paiement en ligne.';
       if (!c.emailVerified) showBanner($('#pl-gate'), 'warning', 'Vérifiez votre e-mail avant de démarrer un paiement.', '#/settings/profile', 'Profil');
       if (!c.canManageBilling) showBanner($('#pl-gate'), 'warning', 'Seuls les propriétaires et admins peuvent lancer un paiement.');
       $('#pl-table').innerHTML = tableHTML([
@@ -3479,7 +3481,7 @@ table.tbl { width: 100%; border-collapse: collapse; font-size: 0.92rem; }
           '<td class="num">' + fmtMoney(p.priceMonthly, p.currency) + '</td>' +
           '<td>' + esc(p.currency || '—') + '</td><td>' + esc(p.limits && p.limits.dailyTopups != null ? p.limits.dailyTopups : 'Illimité') + '</td>' +
           '<td>' + cell(p.apiAccess, 'boolean') + '</td>' +
-          '<td class="wrap">' + (p.code === 'TRIAL' ? '' :
+          '<td class="wrap">' + (p.code === 'TRIAL' || manual ? '' :
             '<button type="button" class="rowact" data-checkout="' + esc(p.code) + '|MONTH">Mensuel</button>') + '</td></tr>';
       });
     }).catch(function (err) { if (seq === state.renderSeq) handleErr(err, { view: view }); });
@@ -3644,6 +3646,8 @@ table.tbl { width: 100%; border-collapse: collapse; font-size: 0.92rem; }
           fieldHTML({ name: 'status', label: 'Statut', type: 'select', options: ['TRIALING', 'ACTIVE', 'PAST_DUE', 'CANCELED', 'EXPIRED'] }) +
           fieldHTML({ name: 'interval', label: 'Intervalle', type: 'select', options: ['MONTH', 'YEAR'] }) +
           fieldHTML({ name: 'currentPeriodEnd', label: 'Fin de période', type: 'date' }) +
+          fieldHTML({ name: 'paymentReference', label: 'Référence de paiement (txid)', type: 'text', max: 120 }) +
+          fieldHTML({ name: 'amount', label: 'Montant reçu', type: 'text', max: 40, placeholder: 'ex. 9.99' }) +
           '</div><div class="form-foot"><button class="btn btn--dark" type="submit">Appliquer</button></div></form></div>' +
           '<div class="card"><h3 class="card__title">Quotas spécifiques</h3>' +
           '<form id="aorg-quota" novalidate><div class="fgrid">' +
@@ -3660,6 +3664,10 @@ table.tbl { width: 100%; border-collapse: collapse; font-size: 0.92rem; }
           if ($('#f-status').value) body.status = $('#f-status').value;
           if ($('#f-interval').value) body.interval = $('#f-interval').value;
           if ($('#f-currentPeriodEnd').value) body.currentPeriodEnd = $('#f-currentPeriodEnd').value;
+          var ref = $('#f-paymentReference').value.trim();
+          var amt = $('#f-amount').value.trim();
+          if (ref) body.paymentReference = ref;
+          if (amt) body.amount = amt;
           confirmAction('Appliquer ce changement manuel d’abonnement ?').then(function (ok) {
             if (!ok) return;
             api('PATCH', '/admin/organizations/' + encodeURIComponent(id) + '/subscription', { body: body })

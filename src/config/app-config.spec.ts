@@ -53,6 +53,16 @@ describe('loadConfig', () => {
     expect(() => loadConfig({ ...productionEnv, POLAR_WEBHOOK_SECRET: undefined })).toThrow(/POLAR_ACCESS_TOKEN/);
   });
 
+  it('boots in production with manual billing and no provider credentials', () => {
+    const config = loadConfig({
+      ...productionEnv,
+      BILLING_PROVIDER: 'manual',
+      POLAR_ACCESS_TOKEN: undefined,
+      POLAR_WEBHOOK_SECRET: undefined,
+    });
+    expect(config.billingProvider).toBe('manual');
+  });
+
   it('enables docs by default outside production', () => {
     const config = loadConfig({
       NODE_ENV: 'test',
