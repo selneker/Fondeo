@@ -106,6 +106,8 @@ require `isSuperAdmin`.
 | 51 | GET | `/admin/audit-logs` | super admin | Search audit trail |
 | 52 | GET | `/admin/stats` | super admin | Platform KPIs (30 days) |
 | 53 | POST | `/admin/catalog/sync` | super admin | Refresh games/products from upstream |
+| 54 | GET | `/admin/orders/reconcile` | super admin | Orders flagged `RECONCILE_REQUIRED` (manual review queue) |
+| 55 | POST | `/admin/orders/:id/resolve` | super admin | Resolve a flagged order: `SUCCESS`, or `FAILED` with a refund (mandatory reason) |
 
 ## Outside `/v1`
 
@@ -218,9 +220,11 @@ Idempotency-Key: 7f8c2f0e-...
     "gameCode": "FREE_FIRE",
     "playerId": "12345678",
     "playerNickname": "Player 5678",
+    "costPrice": "0.85",
+    "salePrice": "0.85",
     "unitPrice": "0.85",
     "totalPrice": "0.85",
-    "currency": "EUR",
+    "currency": "USD",
     "source": "PANEL",
     "idempotencyKey": "7f8c2f0e-..."
   },
@@ -230,12 +234,18 @@ Idempotency-Key: 7f8c2f0e-...
 ```
 
 Repeating the same idempotency key returns the same order with `replayed: true` and no second quota unit.
+Creation debits the prepaid wallet in the same transaction as the order and the `TOPUP` quota: no balance → `409
+INSUFFICIENT_FUNDS` with no order and no quota consumed; a product priced in another currency than the wallet → `422
+VALIDATION_ERROR`. `costPrice` is the upstream price and `salePrice` the reseller price (equal in beta, no margin).
 
 ### Order lifecycle
 
-`PENDING → PROCESSING → SUCCESS | FAILED`. A retryable upstream error returns the order to `PENDING` until
-`ORDER_MAX_ATTEMPTS`. `FAILED` is terminal and can be re-queued by an admin (`POST /orders/:id/retry`). The upstream
-can settle an order early through the signed top-up webhook.
+`PENDING → PROCESSING → SUCCESS | FAILED`, and `SUCCESS → REFUNDED` when the upstream refunds a delivered order.
+A retryable upstream error returns the order to `PENDING` until `ORDER_MAX_ATTEMPTS`. A definitive failure (or a
+terminal `refunded` from the upstream) fails the order and credits the wallet once (`REFUND_CREDIT`); the `TOPUP`
+quota unit is released once. `partial` and a provider timeout without a terminal state set
+`failureCode=RECONCILE_REQUIRED` and never refund automatically: a super admin resolves them with
+`POST /admin/orders/:id/resolve`.
 
 ### List orders
 
@@ -265,4 +275,6 @@ Authorization: Bearer <sessionToken>
 ```
 
 `202` resets a `FAILED` order to `PENDING`, resets its attempt counter and enqueues execution. Non-failed orders
-return `409 ORDER_NOT_RETRYABLE`.
+return `409 ORDER_NOT_RETRYABLE`. The same applies to an order that was refunded (the upstream idempotency key is
+derived from the order id, so re-sending it cannot create a new charge) and to a `RECONCILE_REQUIRED` order: create a
+new order instead.

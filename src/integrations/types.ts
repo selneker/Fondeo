@@ -1,4 +1,6 @@
-export type TopupStatus = 'success' | 'pending' | 'failed';
+// `refunded` and `partial` are the upstream's terminal outcomes (official docs);
+// `failed` stays for defensive provider mappings, its documented counter is always 0.
+export type TopupStatus = 'success' | 'pending' | 'failed' | 'refunded' | 'partial';
 
 export interface NormalizedProduct {
   upstream: string;

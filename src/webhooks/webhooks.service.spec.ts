@@ -63,14 +63,14 @@ describe('WebhooksService.handleTopup', () => {
     expect(execution.settleFromWebhook).not.toHaveBeenCalled();
   });
 
-  it('maps refunded/partial statuses to a failed settlement', async () => {
+  it('passes the terminal refunded status to the settlement', async () => {
     const { service, execution } = setup();
     const body = JSON.stringify({ event: 'order.refunded', data: { order_id: 'o_2', status: 'refunded' } });
 
     await service.handleTopup('shop2topup', Buffer.from(body), { 'x-shop2topup-signature': sign(body) });
 
     expect(execution.settleFromWebhook).toHaveBeenCalledWith(
-      expect.objectContaining({ upstreamOrderId: 'o_2', status: 'failed', failureCode: 'REFUNDED' }),
+      expect.objectContaining({ upstreamOrderId: 'o_2', status: 'refunded', failureCode: 'REFUNDED' }),
     );
   });
 

@@ -4,6 +4,8 @@ import type { ProviderRegistry } from '../integrations/provider-registry';
 import type { AuditService } from '../audit/audit.module';
 import type { QueuePort } from '../queue/queue.port';
 import type { AppConfig } from '../config/app-config';
+import type { WalletService } from '../wallet/wallet.service';
+import type { QuotasService } from '../quotas/quotas.service';
 import { UpstreamError } from '../integrations/types';
 import { OrderExecutionService } from './order-execution.service';
 
@@ -21,9 +23,13 @@ const baseOrder = {
   playerId: '12345678',
   playerNickname: null,
   quantity: 1,
+  costPrice: 1,
+  salePrice: 1,
   unitPrice: 1,
   totalPrice: 1,
-  currency: 'EUR',
+  currency: 'USD',
+  quotaDay: null,
+  quotaReleasedAt: null,
   failureCode: null,
   failureMessage: null,
   metadata: null,
@@ -49,6 +55,9 @@ function makeHarness(
 
   const matchesWhere = (where: any): boolean => {
     return Object.entries(where).every(([key, value]) => {
+      if (key === 'OR' && Array.isArray(value)) {
+        return (value as any[]).some((sub) => matchesWhere(sub));
+      }
       const row = store.row[key];
       if (value && typeof value === 'object') {
         if ('in' in (value as any)) return (value as { in: unknown[] }).in.includes(row);
@@ -69,8 +78,10 @@ function makeHarness(
   };
 
   const prisma = {
+    $transaction: jest.fn(async (fn: (tx: unknown) => Promise<unknown>) => fn(prisma)),
     order: {
       findUnique: jest.fn(async () => ({ ...store.row })),
+      findUniqueOrThrow: jest.fn(async () => ({ ...store.row })),
       findFirst: jest.fn(async ({ where }: any) =>
         where.upstream === store.row.upstream && where.upstreamOrderId === store.row.upstreamOrderId
           ? { ...store.row }
@@ -100,14 +111,35 @@ function makeHarness(
     schedule: jest.fn(),
     drain: jest.fn().mockResolvedValue(undefined),
   } as unknown as QueuePort;
-  const config = { orderMaxAttempts: 3, orderStuckMinutes: 10, orderReconcileIntervalMinutes: 60 } as AppConfig;
+  const wallet = {
+    credit: jest.fn().mockResolvedValue({ entry: {}, replayed: false }),
+    debit: jest.fn(),
+  } as unknown as WalletService;
+  const quotas = { release: jest.fn().mockResolvedValue(undefined) } as unknown as QuotasService;
+  const config = {
+    orderMaxAttempts: 3,
+    orderStuckMinutes: 10,
+    orderReconcileIntervalMinutes: 60,
+    orderProviderExpiryMinutes: 20,
+    orderExpiryMarginMinutes: 5,
+  } as AppConfig;
 
   return {
-    service: new OrderExecutionService(prisma, registry as unknown as ProviderRegistry, audit, queue, config),
+    service: new OrderExecutionService(
+      prisma,
+      registry as unknown as ProviderRegistry,
+      audit,
+      wallet,
+      quotas,
+      queue,
+      config,
+    ),
     prisma: prisma.order as unknown as { updateMany: jest.Mock; findMany: jest.Mock },
     registry,
     audit,
     queue,
+    wallet,
+    quotas,
     store,
   };
 }
@@ -345,5 +377,75 @@ describe('OrderExecutionService', () => {
     expect(statuses).toEqual(['PROCESSING', 'PROCESSING']);
     expect(statuses).not.toContain('FAILED');
     expect(statuses).not.toContain('REFUNDED');
+  });
+
+  it('refunds exactly once and releases the quota on a definitive failure', async () => {
+    const order = { ...baseOrder, quotaDay: new Date('2026-12-08T00:00:00.000Z') } as unknown as Order;
+    const harness = makeHarness(order, {
+      createTopup: jest.fn().mockRejectedValue(
+        new UpstreamError('SHOP2TOPUP', 'INVALID_PLAYER', 'player rejected', false),
+      ),
+    });
+
+    await harness.service.execute(baseOrder.id);
+
+    expect(harness.store.row.status).toBe('FAILED');
+    expect(harness.wallet.credit).toHaveBeenCalledTimes(1);
+    expect(harness.wallet.credit).toHaveBeenCalledWith(
+      'org_1',
+      expect.objectContaining({ type: 'REFUND_CREDIT', refType: 'order', refId: 'order_1' }),
+    );
+    expect(harness.quotas.release).toHaveBeenCalledWith('org_1', 'TOPUP', '2026-12-08', expect.anything());
+  });
+
+  it('never refunds twice when the same failure is settled again', async () => {
+    const inFlight = { ...baseOrder, status: 'PROCESSING', upstreamOrderId: 'up_1' } as unknown as Order;
+    const harness = makeHarness(inFlight);
+
+    await harness.service.settleFromWebhook({ upstreamOrderId: 'up_1', provider: 'SHOP2TOPUP', status: 'failed' });
+    await harness.service.settleFromWebhook({ upstreamOrderId: 'up_1', provider: 'SHOP2TOPUP', status: 'failed' });
+
+    expect(harness.wallet.credit).toHaveBeenCalledTimes(1);
+  });
+
+  it('moves SUCCESS to REFUNDED and credits once when the upstream refunds later', async () => {
+    const inFlight = { ...baseOrder, status: 'PROCESSING', upstreamOrderId: 'up_1' } as unknown as Order;
+    const harness = makeHarness(inFlight);
+
+    await harness.service.settleFromWebhook({ upstreamOrderId: 'up_1', provider: 'SHOP2TOPUP', status: 'success' });
+    await harness.service.settleFromWebhook({ upstreamOrderId: 'up_1', provider: 'SHOP2TOPUP', status: 'refunded' });
+
+    expect(harness.store.row.status).toBe('REFUNDED');
+    expect(harness.wallet.credit).toHaveBeenCalledTimes(1);
+    expect(harness.wallet.credit).toHaveBeenCalledWith(
+      'org_1',
+      expect.objectContaining({ type: 'REFUND_CREDIT', refId: 'order_1' }),
+    );
+  });
+
+  it('flags a partial delivery for manual review without crediting the wallet', async () => {
+    const inFlight = { ...baseOrder, status: 'PROCESSING', upstreamOrderId: 'up_1' } as unknown as Order;
+    const harness = makeHarness(inFlight);
+
+    await harness.service.settleFromWebhook({ upstreamOrderId: 'up_1', provider: 'SHOP2TOPUP', status: 'partial' });
+
+    expect(harness.store.row).toMatchObject({ status: 'PROCESSING', failureCode: 'RECONCILE_REQUIRED' });
+    expect(harness.wallet.credit).not.toHaveBeenCalled();
+  });
+
+  it('flags a provider timeout without refunding or polling', async () => {
+    const old = {
+      ...baseOrder,
+      status: 'PROCESSING',
+      upstreamOrderId: 'up_1',
+      createdAt: new Date(Date.now() - 30 * 60_000),
+    } as unknown as Order;
+    const harness = makeHarness(old, { getStatus: jest.fn() });
+
+    await harness.service.poll(baseOrder.id);
+
+    expect(harness.store.row).toMatchObject({ status: 'PROCESSING', failureCode: 'RECONCILE_REQUIRED' });
+    expect(harness.registry.getStatus).not.toHaveBeenCalled();
+    expect(harness.wallet.credit).not.toHaveBeenCalled();
   });
 });

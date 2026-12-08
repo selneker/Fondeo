@@ -125,22 +125,26 @@ is consumed.
 3. The user enters a player ID and presses "check": flow 4 resolves the nickname.
 4. `POST /v1/orders` (session, ADMIN/MEMBER allowed):
    1. idempotency fast path on `(orgId, idempotencyKey)`; a replay returns the existing order;
-   2. entitlements must allow writes; game/product/quantity must be valid;
-   3. player verification (cache-first, no extra quota, must exist);
-   4. consume one `TOPUP` unit (atomic; limit 0 or exhausted → `429`);
-   5. insert `Order` with a price snapshot, `source=PANEL`, `status=PENDING`;
-   6. enqueue `order.execute`; audit `order.created`.
+   2. entitlements must allow writes; game/product/quantity must be valid (beta: quantity 1);
+   3. the product currency must equal the wallet currency, otherwise `422 VALIDATION_ERROR`;
+   4. player verification (cache-first, no extra quota, must exist);
+   5. in **one transaction**: consume one `TOPUP` unit (atomic; limit 0 or exhausted → `429`), insert `Order` with
+      the `costPrice`/`salePrice` snapshot and `quotaDay`, then debit the wallet with the conditional CAS. An
+      insufficient balance rolls the order and the quota unit back (`409 INSUFFICIENT_FUNDS`, nothing written);
+   6. enqueue `order.execute` **after commit**; audit `order.created`.
 5. Worker: `PENDING → PROCESSING` with a conditional claim, call Shop2Topup outside the transaction, then:
    - `POST /orders/create` with `order_id` = a UUID derived from the order id (stable across retries, so a timeout
    never charges twice), `sub_category_id` = the product `item_id`, `requirements {player_id, server?}` and
-   `expected_unit_price` as the price guard;
+   `expected_unit_price` = `costPrice` as the price guard;
    - `success` → `SUCCESS`, store `upstreamOrderId`, audit;
-   - `failed` → `FAILED` with `failureCode`/`failureMessage`;
-   - `pending` → stay `PROCESSING`, poll every 30 s (max 120), or settle via webhook.
-6. Retryable transport/5xx errors return to `PENDING` and retry up to `ORDER_MAX_ATTEMPTS`; non-retryable errors are
-   terminal `FAILED`.
-7. The panel polls `GET /v1/orders/:id` or lists history. An admin can `POST /v1/orders/:id/retry` to reset attempts
-   and re-enqueue a FAILED order.
+   - `failed` → definitive `FAILED` + one `REFUND_CREDIT` + quota release;
+   - `refunded` → same as failed (the upstream already refunded our wallet);
+   - `partial` → `RECONCILE_REQUIRED`, no automatic credit;
+   - `pending` → stay `PROCESSING`, poll every 30 s until the provider window (expiry + margin), or settle via webhook.
+6. Retryable transport/5xx errors return to `PENDING` and retry up to `ORDER_MAX_ATTEMPTS`; non-retryable errors
+   (including `PRICE_INCREASED`, where nothing was spent upstream) are terminal `FAILED` and refund the reseller.
+7. The panel polls `GET /v1/orders/:id` or lists history. An admin can `POST /v1/orders/:id/retry` only for a
+   `FAILED` order that was not refunded; a refunded or `RECONCILE_REQUIRED` order is closed.
 8. `GET /v1/dashboard/stats?range=today|7d|30d` returns totals, status breakdown, success rate, volume by currency,
    average order value and a daily series.
 
@@ -177,6 +181,8 @@ Same business core as flow 5, with these differences:
   a bare hex signature is still accepted) and `X-Shop2Topup-Event`.
 - Payload is `{ event, timestamp, data }`, where `data` is the order object (`order_id`, `status: pending |
   completed | refunded | partial`). `webhook.test` deliveries are acknowledged and ignored.
-- Events are de-duplicated on `order_id:status` in `WebhookEvent` and applied with `settleFromWebhook`; `refunded`
-  and `partial` settle as `FAILED` with `REFUNDED` / `PARTIALLY_REFUNDED`.
-- A settled (`SUCCESS`/`FAILED`) order is never regressed by a late `pending` event.
+- Events are de-duplicated on `order_id:status` in `WebhookEvent` and applied with `settleFromWebhook`. `refunded`
+  refunds the reseller once (`PROCESSING → FAILED` or `SUCCESS → REFUNDED`), `partial` flags the order
+  `RECONCILE_REQUIRED` without any credit, and `completed` settles `SUCCESS`.
+- A settled order is never regressed by a late `pending` event, and an order already flagged `RECONCILE_REQUIRED` is
+  only moved by an administrator (`POST /admin/orders/:id/resolve`) — never automatically refunded.

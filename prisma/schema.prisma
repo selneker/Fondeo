@@ -469,6 +469,10 @@ model Order {
   playerId          String
   playerNickname    String?
   quantity          Int         @default(1)
+  // costPrice (what the upstream charges us) and salePrice (what the reseller pays)
+  // are kept apart; unitPrice/totalPrice remain as deprecated aliases of the sale side.
+  costPrice         Decimal     @db.Decimal(12, 2)
+  salePrice         Decimal     @db.Decimal(12, 2)
   unitPrice         Decimal     @db.Decimal(12, 2)
   totalPrice        Decimal     @db.Decimal(12, 2)
   currency          String
@@ -477,6 +481,9 @@ model Order {
   failureMessage    String?
   attempts          Int         @default(0)
   pollAttempts      Int         @default(0)
+  // Day the TOPUP quota was consumed on, released once if the order is refunded.
+  quotaDay          DateTime?   @db.Date
+  quotaReleasedAt   DateTime?
   metadata          Json?
   completedAt       DateTime?
   createdAt         DateTime    @default(now())

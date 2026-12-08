@@ -1,7 +1,10 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Inject, Injectable, Logger } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 import { Order, OrderStatus, Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.module';
+import { APP_CONFIG } from '../config/app-config.module';
+import type { AppConfig } from '../config/app-config';
+import { WalletService } from '../wallet/wallet.service';
 import { EntitlementsService } from '../subscriptions/entitlements.service';
 import { GamesService } from '../catalog/games.service';
 import { CatalogService } from '../catalog/catalog.service';
@@ -14,6 +17,7 @@ import { InjectQueue } from '../queue/queue.module';
 import { AppError, ERROR_CODES } from '../common/errors';
 import { paginated, paginationArgs } from '../common/pagination';
 import { AuthContext } from '../auth/auth-context';
+import { RECONCILE_FLAG } from './order-execution.service';
 
 export interface CreateOrderInput {
   gameCode: string;
@@ -54,9 +58,11 @@ export class OrdersService {
     private readonly catalog: CatalogService,
     private readonly playerVerification: PlayerVerificationService,
     private readonly quotas: QuotasService,
+    private readonly wallet: WalletService,
     private readonly registry: ProviderRegistry,
     private readonly audit: AuditService,
     @InjectQueue() private readonly queue: QueuePort,
+    @Inject(APP_CONFIG) private readonly config: AppConfig,
   ) {}
 
   async create(orgId: string, auth: AuthContext, input: CreateOrderInput): Promise<CreateOrderResult> {
@@ -83,11 +89,29 @@ export class OrdersService {
 
     await this.games.assertGameAllowed(orgId, gameCode, entitlements);
     const product = await this.catalog.findProduct(gameCode, input.productExternalId);
-    if (quantity < product.minQuantity || quantity > product.maxQuantity) {
+    // Beta cap: one unit per order (a partial delivery needs at least two units).
+    const maxQuantity = Math.min(product.maxQuantity, this.config.orderMaxQuantity);
+    if (quantity < product.minQuantity || quantity > maxQuantity) {
       throw new AppError(ERROR_CODES.VALIDATION_ERROR, 'Quantity is out of range for this product', {
-        details: { min: product.minQuantity, max: product.maxQuantity, requested: quantity },
+        details: { min: product.minQuantity, max: maxQuantity, requested: quantity },
       });
     }
+
+    // The wallet and the catalog share one currency; a product priced in another one
+    // is refused before anything is written or sent upstream.
+    const wallet = await this.wallet.summary(orgId);
+    if (product.currency.trim().toUpperCase() !== wallet.currency.trim().toUpperCase()) {
+      throw new AppError(ERROR_CODES.VALIDATION_ERROR, 'Product currency does not match the wallet currency', {
+        details: { productCurrency: product.currency, walletCurrency: wallet.currency },
+      });
+    }
+
+    // No margin in beta: the reseller pays the upstream price on both sides.
+    const costPrice = product.price;
+    const salePrice = product.price;
+    const totalPrice = salePrice.mul(quantity);
+    // Fail fast before the player lookup; the debit CAS in the transaction is the guard.
+    await this.wallet.assertCanDebit(orgId, totalPrice);
 
     // Player validation before spending anything.
     let nickname: string | undefined;
@@ -110,13 +134,11 @@ export class OrdersService {
     };
 
     const upstream = this.registry.topupCandidates()[0]?.code ?? 'SHOP2TOPUP';
-    const unitPrice = product.price;
-    const totalPrice = unitPrice.mul(quantity);
 
     let created: { order: Order; quota: QuotaState };
     try {
-      // Quota and order are written in one transaction: a duplicate key or any failure
-      // rolls the quota unit back, so a retry never burns a second unit.
+      // Order, TOPUP quota and wallet debit are one transaction. Any failure (insufficient
+      // funds, duplicate key) rolls all three back: no order, no quota unit, no debit.
       created = await this.prisma.$transaction(async (tx) => {
         const quota = await this.quotas.consume(orgId, 'TOPUP', entitlements.limits.dailyTopups, {
           client: tx,
@@ -134,11 +156,23 @@ export class OrdersService {
             playerId: input.playerId,
             playerNickname: nickname,
             quantity,
-            unitPrice,
+            costPrice,
+            salePrice,
+            // Deprecated aliases of the sale side, kept for the existing API/UI.
+            unitPrice: salePrice,
             totalPrice,
-            currency: product.currency,
+            currency: wallet.currency,
+            quotaDay: new Date(`${quota.day}T00:00:00.000Z`),
             metadata: Object.keys(metadata).length > 0 ? (metadata as Prisma.InputJsonValue) : undefined,
           },
+        });
+        await this.wallet.debit(orgId, {
+          type: 'ORDER_DEBIT',
+          amount: totalPrice,
+          refType: 'order',
+          refId: order.id,
+          currency: wallet.currency,
+          client: tx,
         });
         return { order, quota };
       });
@@ -242,6 +276,22 @@ export class OrdersService {
         details: { status: order.status },
       });
     }
+    if (order.failureCode === RECONCILE_FLAG) {
+      throw new AppError(ERROR_CODES.ORDER_NOT_RETRYABLE, 'This order is waiting for manual reconciliation', {
+        details: { status: order.status, failureCode: order.failureCode },
+      });
+    }
+    // A refunded order is closed: the upstream idempotency key is derived from this
+    // order id, so re-sending it can never create a new charge. Create a new order.
+    const refund = await this.prisma.walletEntry.findUnique({
+      where: { orgId_refType_refId_type: { orgId, refType: 'order', refId: order.id, type: 'REFUND_CREDIT' } },
+      select: { id: true },
+    });
+    if (refund) {
+      throw new AppError(ERROR_CODES.ORDER_NOT_RETRYABLE, 'This order was refunded; create a new order', {
+        details: { status: order.status },
+      });
+    }
 
     const updated = await this.prisma.order.update({
       where: { id: order.id },
@@ -310,6 +360,8 @@ export class OrdersService {
   ) {
     return {
       ...order,
+      costPrice: order.costPrice.toString(),
+      salePrice: order.salePrice.toString(),
       unitPrice: order.unitPrice.toString(),
       totalPrice: order.totalPrice.toString(),
     };
