@@ -69,6 +69,23 @@ describe('Admin wallet deposits and adjustments (e2e)', () => {
     expect(wallet.body.balance).toBe('1.000000');
   });
 
+  it('refuses a deposit that converts to zero USD with a clear error', async () => {
+    const response = await request(app.getHttpServer())
+      .post(depositUrl(fixture.orgA))
+      .set(superSession())
+      .send({ reference: 'TXID-ZERO', amount: '0.000001', currency: 'USD', rate: '2' })
+      .expect(422);
+
+    expect(response.body.code).toBe('VALIDATION_ERROR');
+    expect(response.body.detail).toMatch(/converts to 0 USD/);
+  });
+
+  it('lets two organizations record the same deposit reference', async () => {
+    const body = { reference: 'SHARED-TXID', amount: '4500', currency: 'MGA', rate: '4500' };
+    await request(app.getHttpServer()).post(depositUrl(fixture.orgA)).set(superSession()).send(body).expect(201);
+    await request(app.getHttpServer()).post(depositUrl(fixture.orgB)).set(superSession()).send(body).expect(201);
+  });
+
   it('adjusts a balance by hand and refuses a debit that would go negative', async () => {
     await request(app.getHttpServer())
       .post(`/v1/admin/organizations/${fixture.orgA}/wallet/adjustments`)

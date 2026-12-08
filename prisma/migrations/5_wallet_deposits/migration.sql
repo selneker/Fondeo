@@ -15,7 +15,7 @@ CREATE TABLE "wallet_deposits" (
 );
 
 -- CreateIndex
-CREATE UNIQUE INDEX "wallet_deposits_reference_key" ON "wallet_deposits"("reference");
+CREATE UNIQUE INDEX "wallet_deposits_orgId_reference_key" ON "wallet_deposits"("orgId", "reference");
 
 -- CreateIndex
 CREATE INDEX "wallet_deposits_orgId_createdAt_idx" ON "wallet_deposits"("orgId", "createdAt");

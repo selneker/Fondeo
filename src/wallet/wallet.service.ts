@@ -116,6 +116,12 @@ export class WalletService {
     if (amount.lte(0)) throw new AppError(ERROR_CODES.VALIDATION_ERROR, 'Deposit amount must be positive');
     const rate = new Prisma.Decimal(input.rate);
     const amountUsd = convertToUsd(amount, rate);
+    if (amountUsd.lte(0)) {
+      throw new AppError(
+        ERROR_CODES.VALIDATION_ERROR,
+        `Deposit of ${input.amount} ${input.currency} at rate ${input.rate} converts to 0 USD; increase the amount or fix the rate`,
+      );
+    }
 
     try {
       const { deposit, entry } = await this.prisma.$transaction(async (tx) => {

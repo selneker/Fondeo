@@ -190,20 +190,22 @@ describe('Shop2TopupClient', () => {
     expect(mapShop2TopupStatus(undefined)).toEqual({ status: 'pending' });
   });
 
-  it('reads the reseller account balance defensively', async () => {
+  it('reads account.wallet exactly as documented', async () => {
+    // https://shop2topup.com/fr/reseller-api/docs/account
     mockFetch().mockResolvedValueOnce(
-      jsonResponse({ success: true, account: { balance: '123.45', currency: 'EUR' } }),
+      jsonResponse({ success: true, account: { id: 42, wallet: '1250.500000', enabled: true } }),
     );
     await expect(client.getAccount()).resolves.toEqual({
       provider: 'SHOP2TOPUP',
-      balance: '123.45',
-      currency: 'EUR',
+      balance: '1250.500000',
     });
   });
 
-  it('leaves unknown account fields undefined instead of guessing', async () => {
-    mockFetch().mockResolvedValueOnce(jsonResponse({ success: true, account: { foo: 'bar' } }));
-    await expect(client.getAccount()).resolves.toMatchObject({ provider: 'SHOP2TOPUP', balance: undefined });
+  it('leaves the balance null instead of guessing another field name', async () => {
+    mockFetch().mockResolvedValueOnce(
+      jsonResponse({ success: true, account: { balance: '123.45', currency: 'EUR' } }),
+    );
+    await expect(client.getAccount()).resolves.toEqual({ provider: 'SHOP2TOPUP' });
   });
 });
 

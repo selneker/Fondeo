@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 import {
   UpstreamNetworkError,
   arrayOf,
@@ -35,6 +35,7 @@ const PROVIDER = 'SHOP2TOPUP';
 @Injectable()
 export class Shop2TopupClient implements TopupProvider {
   readonly code = PROVIDER;
+  private readonly logger = new Logger(Shop2TopupClient.name);
   private readonly baseUrl: string;
 
   constructor(
@@ -127,18 +128,19 @@ export class Shop2TopupClient implements TopupProvider {
   }
 
   /**
-   * Read-only reseller account snapshot (`GET /account`), used by the admin screen to
-   * show the upstream balance. The response field names are not documented; common
-   * spellings are tried and a field is left undefined rather than guessed.
+   * Read-only reseller account snapshot (`GET /account`). Documented shape
+   * (https://shop2topup.com/fr/reseller-api/docs/account):
+   * `{ success: true, account: { wallet: "1250.500000", ... } }`. Only `account.wallet`
+   * is read; any other shape leaves the balance null and is logged, never guessed.
    */
   async getAccount(): Promise<UpstreamAccount> {
     const body = await this.request('/account');
-    const account = recordOf(body.account) ?? body;
-    return {
-      provider: PROVIDER,
-      balance: stringOf(account, 'balance', 'wallet_balance', 'credit', 'amount'),
-      currency: stringOf(account, 'currency', 'currency_code'),
-    };
+    const wallet = recordOf(body.account)?.wallet;
+    if (typeof wallet !== 'string' || !/^\d+(\.\d+)?$/.test(wallet)) {
+      this.logger.warn('Shop2Topup GET /account: account.wallet is missing or not a decimal string');
+      return { provider: PROVIDER };
+    }
+    return { provider: PROVIDER, balance: wallet };
   }
 
   private async request(path: string, method: 'GET' | 'POST' = 'GET', payload?: unknown): Promise<Record<string, unknown>> {
