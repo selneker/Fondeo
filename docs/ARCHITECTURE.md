@@ -53,6 +53,7 @@ AppModule
 ├── OrdersModule                  → Subscriptions, Catalog, PlayerVerification, Quotas
 ├── AdminModule                   → Subscriptions, Catalog
 ├── WalletModule                  prepaid balance + append-only ledger
+├── DepositsModule                deposit requests (mobile money / USDT), manual approval
 ├── InvitationsModule             beta invites + public waitlist
 ├── WebhooksModule                → OrdersModule (execution service)
 └── HealthModule
@@ -90,6 +91,7 @@ Source of truth: `prisma/schema.prisma`.
 | Catalog | `Game`, `Product`, `OrganizationGame` | products cached from upstream; org selects games |
 | Orders | `Order`, `PlayerCheck` | order keeps price snapshot and idempotency key |
 | Wallet | `Wallet`, `WalletEntry`, `WalletDeposit` | prepaid USD balance, one per organization; append-only ledger, unique `(refType, refId, type)`; offline deposits keep the original amount, currency and rate under a unique reference |
+| Deposits | `DepositRequest`, `PayerNumber` | mobile-money request (payer number + operator, 60 min) or USDT request (unique amount, 24 h); a payer number is claimed by one organization at a time; approval records the deposit and flips the request to `CREDITED` in one transaction |
 | Quotas | `QuotaUsage`, `QuotaOverride` | daily counters per metric; admin override |
 | Webhooks | `WebhookEvent` | unique `(provider, externalId)` for replay protection |
 | Admin | `AuditLog`, `UpstreamProvider` | audit trail and provider enablement/priority |
