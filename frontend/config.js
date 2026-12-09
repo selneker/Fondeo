@@ -23,6 +23,12 @@
     window.FONDEO_API_BASE = 'https://api.fondeo.store/v1';
     return;
   }
+  /* The Worker's own *.workers.dev address, used until the apex DNS records
+     are moved to the Worker. Same API, so cookies and CORS behave the same. */
+  if (host === 'fondeo.selnekerdino.workers.dev') {
+    window.FONDEO_API_BASE = 'https://api.fondeo.store/v1';
+    return;
+  }
 
   /* Any other host is a Pages preview (or unknown). Never fall back to the
      production API: '.invalid' never resolves, so the app shows its normal

@@ -1,0 +1,22 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "fondeo",
+  "compatibility_date": "2026-12-09",
+  "workers_dev": true,
+  "assets": {
+    "directory": "./frontend",
+    "not_found_handling": "single-page-application"
+  },
+  // Zone route rather than a custom domain: the apex already has proxied DNS
+  // records, and a Worker route intercepts them without deleting anything.
+  "routes": [
+    {
+      "pattern": "fondeo.store/*",
+      "zone_name": "fondeo.store"
+    },
+    {
+      "pattern": "www.fondeo.store/*",
+      "zone_name": "fondeo.store"
+    }
+  ]
+}

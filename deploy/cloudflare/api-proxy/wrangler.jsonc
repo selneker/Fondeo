@@ -1,0 +1,15 @@
+{
+  "$schema": "../../../../node_modules/wrangler/config-schema.json",
+  "name": "fondeo-api",
+  "main": "index.js",
+  "compatibility_date": "2026-12-09",
+  "routes": [
+    {
+      "pattern": "api.fondeo.store",
+      "custom_domain": true
+    }
+  ],
+  "vars": {
+    "UPSTREAM": "https://fondeo-api.onrender.com"
+  }
+}
