@@ -975,6 +975,38 @@ body { padding-top: 5.5rem; }
   .btn:hover, .btn:active { transform: none; }
 }
 
+
+/* ------------------------------------------------ dashboard reseller --- */
+.dash-toolbar { display:flex; align-items:center; justify-content:space-between; gap:1rem; margin:-.35rem 0 1.1rem; flex-wrap:wrap; }
+.dash-updated,.dash-muted { color:var(--ink-faint); font-size:.82rem; }
+.dash-grid { display:grid; grid-template-columns:minmax(0,1.35fr) minmax(260px,.85fr); gap:1rem; margin-bottom:1rem; align-items:stretch; }
+.dash-grid .card { min-width:0; }
+.dash-section-head { display:flex; align-items:flex-start; justify-content:space-between; gap:1rem; margin-bottom:1rem; }
+.dash-section-head .card__title { margin-bottom:.25rem; }
+.dash-period { border:1px solid var(--line-soft); border-radius:999px; padding:.25rem .55rem; color:var(--ink-faint); font-size:.7rem; font-weight:600; letter-spacing:.08em; }
+.dash-heat-grid { display:grid; grid-template-columns:repeat(10,minmax(0,1fr)); gap:.42rem; }
+.dash-heat-cell { aspect-ratio:1; border-radius:4px; background:var(--line-soft); min-width:0; }
+.dash-heat-cell.level-1,.dash-heat-legend .level-1 { background:#dce7b4; }
+.dash-heat-cell.level-2,.dash-heat-legend .level-2 { background:#b9d66a; }
+.dash-heat-cell.level-3,.dash-heat-legend .level-3 { background:#8ebc32; }
+.dash-heat-cell.level-4,.dash-heat-legend .level-4 { background:#527a13; }
+.dash-heat-legend { display:flex; align-items:center; justify-content:flex-end; gap:.3rem; margin-top:.85rem; color:var(--ink-faint); font-size:.7rem; }
+.dash-heat-legend i { display:block; width:10px; height:10px; border-radius:3px; background:var(--line-soft); }
+.dash-heat-legend span:first-child { margin-right:.2rem; }
+.dash-heat-legend span:last-child { margin-left:.2rem; }
+.dash-games .dash-game-list { display:flex; flex-direction:column; gap:1.15rem; }
+.dash-game-meta { display:flex; align-items:center; justify-content:space-between; gap:.8rem; margin-bottom:.45rem; font-size:.86rem; }
+.dash-game-meta b { font-weight:600; }
+.dash-game-meta span { white-space:nowrap; font-variant-numeric:tabular-nums; }
+.dash-game-meta small { color:var(--ink-faint); margin-left:.25rem; }
+.dash-game-track { height:7px; background:var(--line-soft); border-radius:999px; overflow:hidden; }
+.dash-game-track i { display:block; height:100%; background:var(--ink); border-radius:999px; min-width:2px; }
+.dash-empty { color:var(--ink-soft); font-size:.9rem; line-height:1.55; padding:.4rem 0; }
+.dash-recent { margin-top:1rem; }
+.dash-data-note { color:var(--ink-faint); font-size:.78rem; line-height:1.5; margin:.85rem .15rem 0; }
+@media(max-width:760px) { .dash-grid { grid-template-columns:1fr; } }
+@media(max-width:480px) { .dash-heat-grid { grid-template-columns:repeat(6,minmax(0,1fr)); gap:.35rem; } .dash-section-head { align-items:center; } .dash-game-meta { align-items:flex-start; flex-direction:column; gap:.2rem; } }
+
 </style>
 </head>
 <body>
@@ -3452,13 +3484,26 @@ body.auth-only #panel-view > .auth { margin: auto; }
 
   /* ========================================================== écrans : tableau de bord === */
   function screenDashboard(view, route, seq) {
-    var ui = { range: route.query.range || 'today' };
+    var ui = { range: route.query.range || '30d' };
+    var dashboardOrders = [];
+    var spendComplete = false;
+    var spendTotal = 0;
+    var spendCurrency = 'USD';
+
     view.innerHTML =
-      phead('Tableau de bord', 'Volumes, taux de succès et séries quotidiennes.', '<a class="btn btn--secondary btn--sm" href="#/orders/new">Nouvelle commande</a><a class="btn btn--outline btn--sm" href="#/player-checks">Vérifier un joueur</a>') +
+      phead('Tableau de bord', 'Suivez votre portefeuille, vos commandes et vos dépenses fournisseur.',
+        '<a class="btn btn--secondary btn--sm" href="#/orders/new">Nouveau top-up</a><a class="btn btn--outline btn--sm" href="#/orders">Toutes les commandes</a>') +
       '<div id="dash-banners"></div>' +
-      '<div class="qa">' + seg('range', ['today', '7d', '30d'], ui.range) + '</div>' +
+      '<div class="dash-toolbar"><div class="qa">' + seg('range', ['today', '7d', '30d'], ui.range) +
+      '</div><span class="dash-updated" id="dash-updated">Données en direct</span></div>' +
       '<div id="dash-stats"><div class="skl"><i></i><i></i><i></i></div></div>' +
-      '<div id="dash-chart"></div><div id="dash-status"></div>';
+      '<div class="dash-grid">' +
+        '<section class="card dash-activity"><div class="dash-section-head"><div><h3 class="card__title">Activité quotidienne</h3><p class="dash-muted">Commandes créées · 30 derniers jours</p></div><span class="dash-period">30 J</span></div><div id="dash-heatmap"></div></section>' +
+        '<section class="card dash-games"><div class="dash-section-head"><div><h3 class="card__title">Dépenses par jeu</h3><p class="dash-muted">Coût fournisseur des commandes livrées</p></div></div><div id="dash-games-body"><div class="loading">Chargement…</div></div></section>' +
+      '</div>' +
+      '<section class="card dash-recent"><div class="dash-section-head"><div><h3 class="card__title">Commandes récentes</h3><p class="dash-muted">Dernières opérations de votre organisation</p></div><a class="link-more" href="#/orders">Voir tout</a></div><div id="dash-recent-body"><div class="loading">Chargement…</div></div></section>' +
+      '<p class="dash-data-note" id="dash-data-note"></p>';
+
     var banners = $('#dash-banners');
     view.addEventListener('click', function (e) {
       var b = e.target.closest('[data-seg-val]');
@@ -3467,45 +3512,118 @@ body.auth-only #panel-view > .auth { margin: auto; }
       $$('#panel-view [data-seg] button').forEach(function (x) { x.classList.toggle('on', x === b); });
       load();
     });
+
     function load() {
+      $('#dash-stats').innerHTML = '<div class="skl"><i></i><i></i><i></i></div>';
+      $('#dash-games-body').innerHTML = '<div class="loading">Calcul des dépenses…</div>';
+      $('#dash-recent-body').innerHTML = '<div class="loading">Chargement…</div>';
+      var statsPromise = api('GET', '/dashboard/stats', { query: { range: ui.range } });
+      var heatPromise = ui.range === '30d' ? statsPromise : api('GET', '/dashboard/stats', { query: { range: '30d' } });
       return Promise.all([
         api('GET', '/subscriptions/current'),
-        api('GET', '/dashboard/stats', { query: { range: ui.range } })
+        statsPromise,
+        heatPromise,
+        api('GET', '/wallet'),
+        api('GET', '/orders', { query: { page: 1, pageSize: 8 } }),
+        api('GET', '/orders', { query: { status: 'SUCCESS', from: new Date(Date.now() - rangeDays(ui.range) * 86400000).toISOString(), page: 1, pageSize: 100 } })
       ]).then(function (r) {
         if (seq !== state.renderSeq) return;
-        var sub = r[0], stats = r[1];
+        var sub = r[0], stats = r[1], heatStats = r[2], wallet = r[3], recent = r[4], completed = r[5];
         state._subCache = sub;
-        render(sub, stats);
+        dashboardOrders = (completed && completed.data) || [];
+        spendComplete = !completed.meta || Number(completed.meta.total || 0) <= dashboardOrders.length;
+        spendTotal = dashboardOrders.reduce(function (sum, order) {
+          var n = Number(order.costPrice);
+          return sum + (isFinite(n) ? n : 0);
+        }, 0);
+        if (dashboardOrders.length) spendCurrency = dashboardOrders[0].currency || 'USD';
+        render(sub, stats, heatStats, wallet, (recent && recent.data) || []);
         if (sub.trial && sub.subscription && sub.subscription.trialEndsAt)
           showBanner(banners, 'info', 'Essai jusqu’au ' + fmtDate(sub.subscription.trialEndsAt, false) + '.', '#/billing/plans', 'Choisir un plan');
         if (!sub.writeAccess)
           showBanner(banners, 'warning', 'Votre abonnement est inactif : les nouvelles commandes sont bloquées.', '#/billing/plans', 'Renouveler');
+        var note = $('#dash-data-note');
+        if (!spendComplete) note.textContent = 'Le total des dépenses et la répartition par jeu ne sont pas affichés : plus de 100 commandes livrées existent sur cette période. Aucun total partiel n’est présenté comme complet.';
+        else note.textContent = 'Les dépenses correspondent au coût fournisseur (costPrice) des commandes livrées sur la période sélectionnée. Le volume vendu et la marge ne sont pas assimilés à ces dépenses.';
+        var updated = $('#dash-updated');
+        if (updated) updated.textContent = 'Actualisé à ' + new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
       }).catch(function (err) { if (seq === state.renderSeq) handleErr(err, { view: view }); });
     }
-    function render(sub, stats) {
+
+    function rangeDays(range) { return range === 'today' ? 1 : range === '7d' ? 7 : 30; }
+
+    function render(sub, stats, heatStats, wallet, recentOrders) {
       var o = stats.orders || stats || {};
-      var byCur = o.volumeByCurrency || {};
+      var successCount = o.byStatus && o.byStatus.SUCCESS != null ? o.byStatus.SUCCESS : 0;
+      var balance = wallet && wallet.balance != null ? fmtMoney(wallet.balance, wallet.currency || 'USD') : '—';
+      var spending = spendComplete ? fmtMoney(spendTotal, spendCurrency) : '—';
       $('#dash-stats').innerHTML = statGrid([
-        { label: 'Commandes', value: esc(o.total != null ? o.total : '—') },
-        { label: 'Taux de succès', value: fmtPct(o.successRate) },
-        { label: 'Volume livré', value: (typeof o.successVolume === 'string' || typeof o.successVolume === 'number') ? fmtMoney(o.successVolume) : fmtObj(o.successVolume), hint: fmtObj(byCur) },
-        { label: 'Panier moyen', value: (typeof o.averageOrderValue === 'string' || typeof o.averageOrderValue === 'number') ? fmtMoney(o.averageOrderValue) : fmtObj(o.averageOrderValue) },
-        { label: 'Vérifications de pseudo', value: esc(stats.playerChecks != null ? stats.playerChecks : '—') }
+        { label: 'Solde disponible', value: balance, hint: 'Portefeuille prépayé · ' + esc(wallet && wallet.currency || 'USD') },
+        { label: 'Commandes livrées', value: esc(successCount), hint: 'Sur la période sélectionnée' },
+        { label: 'Dépenses fournisseur', value: spending, hint: spendComplete ? 'Coût réel des commandes livrées' : 'Données incomplètes' },
+        { label: 'Vérifications joueur', value: esc(stats.playerChecks != null ? stats.playerChecks : '—'), hint: 'Sur la période sélectionnée' }
       ]);
-      $('#dash-chart').innerHTML = '<div class="card"><h3 class="card__title">Commandes par jour</h3>' +
-        barChart(stats.series || [], 'day', [
-          { field: 'success', label: 'Livrées', cls: 'bar-ok', color: '#111113' },
-          { field: 'failed', label: 'Échouées', cls: 'bar-ko', color: '#d9d9df' }
-        ], { label: 'Commandes par jour' }) + '</div>';
-      var byStatus = o.byStatus || {};
-      var rows = ['PENDING', 'PROCESSING', 'SUCCESS', 'FAILED'].filter(function (k) { return byStatus[k] !== undefined; })
-        .map(function (k) { return { status: k, count: byStatus[k] }; });
-      $('#dash-status').innerHTML = '<div class="card"><h3 class="card__title">Répartition par statut</h3>' +
-        tableHTML([{ label: 'Statut' }, { label: 'Nombre', num: true }], rows, function (row) {
-          return '<tr><td>' + orderBadge(row.status) + '</td><td class="num">' + esc(row.count) + '</td></tr>';
-        }) + '</div>';
+      renderHeatmap(heatStats && heatStats.series || []);
+      renderGameSpend();
+      renderRecent(recentOrders);
     }
-    /* rafraîchissement léger toutes les 60 s quand l'onglet est visible */
+
+    function renderHeatmap(series) {
+      var counts = {};
+      (series || []).forEach(function (item) { counts[item.day] = (counts[item.day] || 0) + (Number(item.orders) || 0); });
+      var max = 0;
+      Object.keys(counts).forEach(function (key) { max = Math.max(max, counts[key]); });
+      var cells = [];
+      var now = new Date();
+      for (var i = 29; i >= 0; i--) {
+        var d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - i);
+        var key = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+        var value = counts[key] || 0;
+        var level = value === 0 ? 0 : max <= 1 ? 4 : Math.min(4, Math.ceil(value / max * 4));
+        cells.push('<span class="dash-heat-cell level-' + level + '" title="' + esc(key) + ' · ' + value + ' commande' + (value > 1 ? 's' : '') + '" aria-label="' + esc(key) + ' : ' + value + ' commandes"></span>');
+      }
+      $('#dash-heatmap').innerHTML = '<div class="dash-heat-grid">' + cells.join('') + '</div><div class="dash-heat-legend"><span>Moins</span><i class="level-0"></i><i class="level-1"></i><i class="level-2"></i><i class="level-3"></i><i class="level-4"></i><span>Plus</span></div><p class="dash-muted">' + Object.keys(counts).reduce(function (sum, key) { return sum + counts[key]; }, 0) + ' commandes sur les jours affichés</p>';
+    }
+
+    function renderGameSpend() {
+      var host = $('#dash-games-body');
+      if (!spendComplete) {
+        host.innerHTML = '<p class="dash-empty">Répartition indisponible pour cette période : le nombre de commandes dépasse la limite de lecture sécurisée du dashboard.</p>';
+        return;
+      }
+      if (!dashboardOrders.length) {
+        host.innerHTML = '<p class="dash-empty">Aucune commande livrée sur cette période.</p>';
+        return;
+      }
+      var games = {};
+      dashboardOrders.forEach(function (order) {
+        var code = order.gameCode || 'AUTRE';
+        if (!games[code]) games[code] = { code: code, amount: 0, currency: order.currency || 'USD' };
+        var cost = Number(order.costPrice);
+        if (isFinite(cost)) games[code].amount += cost;
+      });
+      var rows = Object.keys(games).map(function (key) { return games[key]; }).sort(function (a, b) { return b.amount - a.amount; });
+      var total = rows.reduce(function (sum, row) { return sum + row.amount; }, 0);
+      host.innerHTML = '<div class="dash-game-list">' + rows.map(function (row) {
+        var game = (state.games || []).filter(function (g) { return g.code === row.code; })[0];
+        var pct = total > 0 ? row.amount / total * 100 : 0;
+        return '<div class="dash-game-row"><div class="dash-game-meta"><b>' + esc(game && game.name || row.code) + '</b><span>' + fmtMoney(row.amount, row.currency) + ' <small>' + pct.toFixed(1) + '%</small></span></div><div class="dash-game-track"><i style="width:' + pct.toFixed(2) + '%"></i></div></div>';
+      }).join('') + '</div>';
+    }
+
+    function renderRecent(rows) {
+      var host = $('#dash-recent-body');
+      if (!rows.length) {
+        host.innerHTML = emptyBlock('Aucune commande', 'Vos dernières commandes apparaîtront ici.', { href: '#/orders/new', label: 'Créer une commande' });
+        return;
+      }
+      host.innerHTML = tableHTML([
+        { label: 'Date' }, { label: 'Jeu' }, { label: 'Player ID' }, { label: 'Pseudo' }, { label: 'Coût fournisseur', num: true }, { label: 'Statut' }, { label: '' }
+      ], rows, function (order) {
+        return '<tr><td>' + fmtDate(order.createdAt) + '</td><td>' + esc(order.gameCode || '—') + '</td><td><code class="code">' + esc(order.playerId || '—') + '</code></td><td>' + esc(order.playerNickname || '—') + '</td><td class="num">' + fmtMoney(order.costPrice, order.currency) + '</td><td>' + orderBadge(order.status) + '</td><td><a class="rowact" href="#/orders/' + encodeURIComponent(order.id) + '">Ouvrir</a></td></tr>';
+      });
+    }
+
     if (state.dashTimer) clearInterval(state.dashTimer);
     state.dashTimer = setInterval(function () {
       if (document.hidden || seq !== state.renderSeq) return;
@@ -3513,7 +3631,6 @@ body.auth-only #panel-view > .auth { margin: auto; }
     }, 60000);
     return load();
   }
-
   /* ================================================================ écrans : catalogue === */
   function screenCatalog(view, route, seq) {
     var ui = { gameCode: route.query.gameCode || '', search: route.query.search || '', page: 1, pageSize: 20 };
