@@ -226,6 +226,18 @@
     .signup .field-shell{border-radius:999px}
     .signup .field-shell.success .join-button{flex:1 1 100%;min-width:100%}
     @media(max-width:560px){.signup .join-button.btn{min-height:46px;height:46px;padding:0 .9rem;font-size:.92rem}}
+  
+/* Shared Fondeo UI radii: fields 14px, buttons 16px. */
+.signup .field-shell{display:flex;min-height:0;gap:8px;padding:0;border:0;border-radius:0;background:transparent;box-shadow:none}
+.signup .field-shell:focus-within{border:0;box-shadow:none}
+.signup .email{flex:1 1 auto;width:100%;min-width:0;height:48px;padding:0 1.1rem;border:1px solid var(--line);border-radius:var(--r-md);background:var(--surface);color:var(--ink);outline:none}
+.signup .email:focus{border-color:var(--g-300);box-shadow:0 0 0 3px rgba(248,247,244,.08)}
+.signup .email[aria-invalid="true"],.signup .field-shell.invalid .email{border-color:var(--error)}
+.signup .join-button.btn{flex:0 0 auto;min-width:0;min-height:48px;height:48px;padding:0 1.15rem;border-radius:var(--r-control)}
+.signup .field-shell.success .email{flex:0 0 0;width:0;padding:0;border-width:0}
+.signup .field-shell.success .join-button{flex:1 1 100%;min-width:100%}
+@media(max-width:560px){.signup .field-shell{min-height:0;padding:0;gap:7px}.signup .email{height:48px;padding:0 .9rem}.signup .join-button.btn{min-height:48px;height:48px;padding:0 .9rem}}
+
   </style>
 </head>
 <body>
