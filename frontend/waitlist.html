@@ -146,7 +146,7 @@
         var input=document.getElementById('invite-code'),msg=document.getElementById('invite-message');
         var code=input.value.trim();
         if(code.length<8){input.setCustomValidity('Saisissez un code d’invitation valide.');input.reportValidity();input.setCustomValidity('');return;}
-        window.location.assign(window.location.origin+'/#/register?invitationCode='+encodeURIComponent(code));
+        try{sessionStorage.setItem('fondeo.invitationCode',code);}catch(error){message(msg,'err','Le stockage temporaire est bloqué par votre navigateur. Autorisez-le puis réessayez.');return;}window.location.assign(window.location.origin+'/#/register');
       });
     })();
   </script>
