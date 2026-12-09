@@ -10,3 +10,5 @@ coverage/
 .tmp/
 prisma/dev.db
 .neon
+# Local Miniflare/Workers state
+.wrangler/
