@@ -170,8 +170,8 @@ export class AuthService {
       subscription: result.subscription,
       session,
       emailVerificationSent: true,
-      // Local/test convenience only: never expose tokens in production.
-      ...(this.config.isProduction ? {} : { verificationToken }),
+      // Only explicit local development may echo the token; never test or production.
+      ...(this.config.nodeEnv === 'development' ? { verificationToken } : {}),
     };
   }
 

@@ -97,3 +97,66 @@ describe('AuthService token consumption', () => {
     expect(calls.sessionRevocations).toBe(1);
   });
 });
+
+function registerService(nodeEnv: 'development' | 'test' | 'production'): AuthService {
+  const tx = {
+    user: {
+      create: jest.fn(async () => ({
+        id: 'user_new',
+        email: 'new@example.test',
+        name: 'New',
+        avatarUrl: null,
+        emailVerifiedAt: null,
+        isSuperAdmin: false,
+        createdAt: new Date(),
+      })),
+    },
+    organization: {
+      create: jest.fn(async () => ({ id: 'org_new', name: 'New Org', slug: 'new-org', cohort: 'RESELLER' })),
+    },
+    membership: { create: jest.fn(async () => ({})) },
+    subscription: { create: jest.fn(async () => ({ id: 'sub_new' })) },
+    subscriptionEvent: { create: jest.fn(async () => ({})) },
+  };
+  const prisma = {
+    user: { findUnique: jest.fn(async () => null) },
+    plan: { findUnique: jest.fn(async () => ({ id: 'plan_trial', code: 'TRIAL', isActive: true, trialDays: 14 })) },
+    organization: { findUnique: jest.fn(async () => null) },
+    verificationToken: { updateMany: jest.fn(async () => ({ count: 0 })), create: jest.fn(async () => ({})) },
+    session: { create: jest.fn(async () => ({})) },
+    $transaction: jest.fn(async (arg: unknown) => (arg as (tx: unknown) => Promise<unknown>)(tx)),
+  } as unknown as PrismaService;
+  const config = {
+    nodeEnv,
+    isProduction: nodeEnv === 'production',
+    registrationMode: 'invite',
+    panelUrl: 'http://localhost:5173',
+    sessionTtlDays: 30,
+  } as unknown as AppConfig;
+  const audit = { record: jest.fn().mockResolvedValue(undefined) } as unknown as AuditService;
+  const mail = { send: jest.fn().mockResolvedValue(undefined) } as unknown as MailPort;
+  const invitations = { consume: jest.fn(async () => 'RESELLER') } as unknown as InvitationsService;
+  return new AuthService(prisma, config, {} as CachePort, audit, mail, invitations);
+}
+
+describe('AuthService verification token exposure', () => {
+  const input = {
+    email: 'new@example.test',
+    password: 'long-enough-password',
+    name: 'New',
+    organizationName: 'New Org',
+    invitationCode: 'code-12345678',
+  };
+  const meta = { ip: '127.0.0.1', userAgent: 'jest' };
+
+  it('returns the token only when NODE_ENV is explicitly development', async () => {
+    const dev = (await registerService('development').register(input, meta)) as Record<string, unknown>;
+    expect(dev.verificationToken).toBeDefined();
+
+    const test = (await registerService('test').register(input, meta)) as Record<string, unknown>;
+    expect(test).not.toHaveProperty('verificationToken');
+
+    const prod = (await registerService('production').register(input, meta)) as Record<string, unknown>;
+    expect(prod).not.toHaveProperty('verificationToken');
+  });
+});
