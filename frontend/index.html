@@ -1025,7 +1025,6 @@ body { padding-top: 5.5rem; }
     <li><a href="#fonctionnalites">Fonctionnalités</a></li>
     <li><a href="#tarifs">Tarifs</a></li>
     <li><a href="#faq">FAQ</a></li>
-    <li><a href="/waitlist.html">Rejoindre la bêta</a></li>
     <li><a href="#/login">Se connecter</a></li>
     <li><a href="#/register">Créer un compte</a></li>
   </ul>
@@ -1040,7 +1039,7 @@ body { padding-top: 5.5rem; }
         <h1 class="display" id="hero-h">Vos top-ups. Votre marge.</h1>
         <p class="hero__lede">Un panel et une API pour revendre des <span class="nw">top-ups</span> à Madagascar. Free Fire, Mobile Legends et PUBG Mobile. La liste complète est affichée dans le panel. Un abonnement fixe, zéro commission sur vos ventes.</p>
         <div class="hero__cta">
-          <a class="btn btn--secondary" href="/waitlist.html">Rejoindre la bêta</a>
+          <a class="btn btn--secondary" href="#essai">Commencer l'essai</a>
           <a class="btn btn--outline" href="#tarifs">Voir les tarifs</a>
         </div>
         <p class="trust">
@@ -3174,7 +3173,7 @@ body.auth-only #panel-view > .auth { margin: auto; }
     return Promise.resolve();
   }
 
-  function screenRegister(view, route) {
+  function screenRegister(view) {
     view.innerHTML = authShell({
       title: 'Créer un compte',
       sub: '14 jours d’essai complet, sans carte, sans engagement.',
@@ -3183,7 +3182,7 @@ body.auth-only #panel-view > .auth { margin: auto; }
         pwFieldHTML({ name: 'password', label: 'Mot de passe', required: true, autocomplete: 'new-password', placeholder: 'Choisir un mot de passe', help: '10 caractères minimum' }) +
         fieldHTML({ name: 'name', label: 'Votre nom', type: 'text', required: true, placeholder: 'Rina', autocomplete: 'name' }) +
         fieldHTML({ name: 'organizationName', label: 'Nom de la boutique', type: 'text', required: true, placeholder: 'Rina Games', autocomplete: 'organization' }) +
-        fieldHTML({ name: 'invitationCode', label: 'Code d’invitation', type: 'text', required: true, value: route && route.query && route.query.invitationCode || '', placeholder: 'Code reçu', help: 'La bêta est sur invitation : demandez un code à Fondeo.' }) +
+        fieldHTML({ name: 'invitationCode', label: 'Code d’invitation', type: 'text', required: true, placeholder: 'Code reçu', help: 'La bêta est sur invitation : demandez un code à Fondeo.' }) +
         '<button class="btn btn--primary btn--block" type="submit" id="register-submit">Démarrer l’essai de 14 jours</button>' +
         '<p class="msg" id="register-msg" role="status" aria-live="polite"></p></form>',
       foot: 'J’ai déjà un compte ? <a href="#/login">Se connecter</a>'
