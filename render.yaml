@@ -1,0 +1,51 @@
+# Render Blueprint for the Fondeo API.
+#
+# The app is a long-lived NestJS server (not serverless): Node runtime, pooled
+# Postgres connection at runtime, direct connection for Prisma migrations.
+# Secrets are not stored here; `sync: false` makes Render ask for them once.
+services:
+  - type: web
+    name: fondeo-api
+    runtime: node
+    plan: starter
+    region: virginia
+    buildCommand: npm ci && npx prisma generate && npm run build
+    startCommand: npm start
+    healthCheckPath: /health/ready
+    autoDeploy: true
+    envVars:
+      # Runtime mode. Switch to `production` only once Redis, Resend and the
+      # live top-up provider credentials are configured: the API refuses to
+      # boot in production without them.
+      - key: NODE_ENV
+        value: development
+      - key: PORT
+        value: 10000
+      - key: DATABASE_URL
+        sync: false
+      - key: DATABASE_URL_UNPOOLED
+        sync: false
+      - key: API_KEY_PEPPER
+        sync: false
+      - key: REGISTRATION_MODE
+        value: invite
+      - key: CORS_ORIGINS
+        value: https://fondeo.store,https://www.fondeo.store
+      - key: PANEL_URL
+        value: https://fondeo.store
+      - key: COOKIE_SECURE
+        value: "true"
+      - key: TRUST_PROXY_HOPS
+        value: "1"
+      - key: INTEGRATIONS_MODE
+        value: fake
+      - key: MAIL_PROVIDER
+        value: console
+      - key: CACHE_DRIVER
+        value: memory
+      - key: QUEUE_DRIVER
+        value: memory
+      - key: ENABLE_API_DOCS
+        value: "false"
+      - key: LOG_LEVEL
+        value: info
