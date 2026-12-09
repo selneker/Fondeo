@@ -208,19 +208,40 @@ curl -sI https://api.fondeo.app/docs | grep -i 'HTTP/'   # expect 404 in product
 
 ## 5. Panel (Cloudflare Pages)
 
-The panel is not in this repository. When its repo exists:
+The panel lives in this repository, in `frontend/`: one static HTML app (the landing and
+the panel share `frontend/index.html`), client-side routing on the URL hash (`#/…`), and
+**no build step**.
+
+- Entry point: `frontend/index.html`
+- API base: `frontend/config.js` sets `window.FONDEO_API_BASE`
+  (`https://api.fondeo.store/v1` in production, `http://localhost:3000/v1` locally).
+- No `_redirects` needed: the app routes on the hash, and Pages serves `index.html` for `/`.
+
+Pages project settings:
+
+| Setting | Value |
+| --- | --- |
+| Framework preset | None |
+| Build command | *(empty)* |
+| Build output directory | `frontend` |
+| Production branch | `main` |
+| Production domain | `fondeo.store` |
+
+Deploy through the Pages Git integration, or manually:
 
 ```bash
 npx wrangler pages project create fondeo-panel --production-branch main
-npm ci && npm run build                                   # output: dist/
-npx wrangler pages deploy dist --project-name fondeo-panel --branch main       # production
-npx wrangler pages deploy dist --project-name fondeo-panel --branch "$BRANCH"  # preview per PR
+npx wrangler pages deploy frontend --project-name fondeo-panel --branch main       # production
+npx wrangler pages deploy frontend --project-name fondeo-panel --branch "$BRANCH"  # preview per PR
 ```
 
-Pages build settings: framework None/Vite, build `npm ci && npm run build`, output `dist`,
-`NODE_VERSION=22`, env `VITE_API_URL=https://api.fondeo.app`. Add `/* /index.html 200`
-to `_redirects` for SPA routing. Set `PANEL_URL` and `CORS_ORIGINS` on the API to the
-Pages domain.
+The API stays private and undeployed for now: do **not** create an `api.fondeo.store` DNS
+record until the backend is hosted. When it is, set `PANEL_URL` and `CORS_ORIGINS` on the
+API to the Pages domain (`https://fondeo.store`).
+
+> The zone is `fondeo.store` (the task/`config.js` value). Older sections of this file still
+> refer to `fondeo.app`; they are out of scope for the frontend rollout and are updated
+> separately.
 
 ## 6. Rollback
 
