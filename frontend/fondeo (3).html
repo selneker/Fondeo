@@ -3525,34 +3525,34 @@ body.auth-only #panel-view > .auth { margin: auto; }
         heatPromise,
         api('GET', '/wallet'),
         api('GET', '/orders', { query: { page: 1, pageSize: 8 } }),
-        api('GET', '/orders', { query: { status: 'SUCCESS', from: new Date(Date.now() - rangeDays(ui.range) * 86400000).toISOString(), page: 1, pageSize: 100 } }),
         gamesCache()
       ]).then(function (r) {
         if (seq !== state.renderSeq) return;
-        var sub = r[0], stats = r[1], heatStats = r[2], wallet = r[3], recent = r[4], completed = r[5];
-        state.games = r[6] || state.games || [];
+        var sub = r[0], stats = r[1], heatStats = r[2], wallet = r[3], recent = r[4];
+        state.games = r[5] || state.games || [];
         state._subCache = sub;
-        dashboardOrders = (completed && completed.data) || [];
-        spendComplete = !completed.meta || Number(completed.meta.total || 0) <= dashboardOrders.length;
-        spendTotal = dashboardOrders.reduce(function (sum, order) {
-          var n = Number(order.costPrice);
-          return sum + (isFinite(n) ? n : 0);
-        }, 0);
-        if (dashboardOrders.length) spendCurrency = dashboardOrders[0].currency || 'USD';
-        render(sub, stats, heatStats, wallet, (recent && recent.data) || []);
-        if (sub.trial && sub.subscription && sub.subscription.trialEndsAt)
-          showBanner(banners, 'info', 'Essai jusqu’au ' + fmtDate(sub.subscription.trialEndsAt, false) + '.', '#/billing/plans', 'Choisir un plan');
-        if (!sub.writeAccess)
-          showBanner(banners, 'warning', 'Votre abonnement est inactif : les nouvelles commandes sont bloquées.', '#/billing/plans', 'Renouveler');
-        var note = $('#dash-data-note');
-        if (!spendComplete) note.textContent = 'Le total des dépenses et la répartition par jeu ne sont pas affichés : plus de 100 commandes livrées existent sur cette période. Aucun total partiel n’est présenté comme complet.';
-        else note.textContent = 'Les dépenses correspondent au coût fournisseur (costPrice) des commandes livrées sur la période sélectionnée. Le volume vendu et la marge ne sont pas assimilés à ces dépenses.';
-        var updated = $('#dash-updated');
-        if (updated) updated.textContent = 'Actualisé à ' + new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+        return api('GET', '/orders', { query: { status: 'SUCCESS', from: stats.since, page: 1, pageSize: 100 } }).then(function (completed) {
+          if (seq !== state.renderSeq) return;
+          dashboardOrders = (completed && completed.data) || [];
+          spendComplete = !completed.meta || Number(completed.meta.total || 0) <= dashboardOrders.length;
+          spendTotal = dashboardOrders.reduce(function (sum, order) {
+            var n = Number(order.costPrice);
+            return sum + (isFinite(n) ? n : 0);
+          }, 0);
+          if (dashboardOrders.length) spendCurrency = dashboardOrders[0].currency || 'USD';
+          render(sub, stats, heatStats, wallet, (recent && recent.data) || []);
+          if (sub.trial && sub.subscription && sub.subscription.trialEndsAt)
+            showBanner(banners, 'info', 'Essai jusqu’au ' + fmtDate(sub.subscription.trialEndsAt, false) + '.', '#/billing/plans', 'Choisir un plan');
+          if (!sub.writeAccess)
+            showBanner(banners, 'warning', 'Votre abonnement est inactif : les nouvelles commandes sont bloquées.', '#/billing/plans', 'Renouveler');
+          var note = $('#dash-data-note');
+          if (!spendComplete) note.textContent = 'Le total des dépenses et la répartition par jeu ne sont pas affichés : plus de 100 commandes livrées existent sur cette période. Aucun total partiel n’est présenté comme complet.';
+          else note.textContent = 'Les dépenses correspondent au coût fournisseur (costPrice) des commandes livrées sur la période sélectionnée. Le volume vendu et la marge ne sont pas assimilés à ces dépenses.';
+          var updated = $('#dash-updated');
+          if (updated) updated.textContent = 'Actualisé à ' + new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+        });
       }).catch(function (err) { if (seq === state.renderSeq) handleErr(err, { view: view }); });
     }
-
-    function rangeDays(range) { return range === 'today' ? 1 : range === '7d' ? 7 : 30; }
 
     function render(sub, stats, heatStats, wallet, recentOrders) {
       var o = stats.orders || stats || {};
