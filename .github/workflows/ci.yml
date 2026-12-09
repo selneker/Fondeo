@@ -43,6 +43,8 @@ jobs:
           --health-retries 10
     env:
       DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/fondeo_test?schema=public
+      # prisma/schema.prisma declares directUrl; migrate deploy requires it.
+      DATABASE_URL_UNPOOLED: postgresql://postgres:postgres@127.0.0.1:5432/fondeo_test?schema=public
       TEST_DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/fondeo_test?schema=public
     steps:
       - uses: actions/checkout@v4
