@@ -3519,6 +3519,10 @@ body.auth-only #panel-view > .auth { margin: auto; }
         '<section class="card dash-activity"><div class="dash-section-head"><div><h3 class="card__title">Activité quotidienne</h3><p class="dash-muted">Commandes créées · 30 derniers jours</p></div><span class="dash-period">30 J</span></div><div id="dash-heatmap"></div></section>' +
         '<section class="card dash-games"><div class="dash-section-head"><div><h3 class="card__title">Dépenses par jeu</h3><p class="dash-muted">Coût fournisseur des commandes livrées</p></div></div><div id="dash-games-body"><div class="loading">Chargement…</div></div></section>' +
       '</div>' +
+      '<div class="dash-grid" style="margin-top:1rem">' +
+        '<section class="card"><div class="dash-section-head"><div><h3 class="card__title">Commandes par jour</h3><p class="dash-muted">Livrées et échouées · période sélectionnée</p></div></div><div id="dash-chart"><div class="loading">Chargement…</div></div></section>' +
+        '<section class="card"><div class="dash-section-head"><div><h3 class="card__title">Répartition par statut</h3><p class="dash-muted">Toutes les commandes de la période</p></div></div><div id="dash-status"><div class="loading">Chargement…</div></div></section>' +
+      '</div>' +
       '<section class="card dash-recent"><div class="dash-section-head"><div><h3 class="card__title">Commandes récentes</h3><p class="dash-muted">Dernières opérations de votre organisation</p></div><a class="link-more" href="#/orders">Voir tout</a></div><div id="dash-recent-body"><div class="loading">Chargement…</div></div></section>' +
       '<p class="dash-data-note" id="dash-data-note"></p>';
 
@@ -3534,6 +3538,8 @@ body.auth-only #panel-view > .auth { margin: auto; }
     function load() {
       $('#dash-stats').innerHTML = '<div class="skl"><i></i><i></i><i></i></div>';
       $('#dash-games-body').innerHTML = '<div class="loading">Calcul des dépenses…</div>';
+      $('#dash-chart').innerHTML = '<div class="loading">Chargement…</div>';
+      $('#dash-status').innerHTML = '<div class="loading">Chargement…</div>';
       $('#dash-recent-body').innerHTML = '<div class="loading">Chargement…</div>';
       var statsPromise = api('GET', '/dashboard/stats', { query: { range: ui.range } });
       var heatPromise = ui.range === '30d' ? statsPromise : api('GET', '/dashboard/stats', { query: { range: '30d' } });
@@ -3585,7 +3591,36 @@ body.auth-only #panel-view > .auth { margin: auto; }
       ]);
       renderHeatmap(heatStats && heatStats.series || []);
       renderGameSpend();
+      renderDailyChart(stats);
+      renderStatusBreakdown(o);
       renderRecent(recentOrders);
+    }
+
+    /* Blocs repris de fondeo (3).html : graphique quotidien + répartition par statut */
+    function renderDailyChart(stats) {
+      var host = $('#dash-chart');
+      if (!host) return;
+      host.innerHTML = barChart((stats && stats.series) || [], 'day', [
+        { field: 'success', label: 'Livrées', cls: 'bar-ok', color: '#111113' },
+        { field: 'failed', label: 'Échouées', cls: 'bar-ko', color: '#d9d9df' }
+      ], { label: 'Commandes par jour' });
+    }
+
+    function renderStatusBreakdown(o) {
+      var host = $('#dash-status');
+      if (!host) return;
+      var byStatus = (o && o.byStatus) || {};
+      var rows = ['PENDING', 'PROCESSING', 'SUCCESS', 'FAILED'].filter(function (k) { return byStatus[k] !== undefined; })
+        .map(function (k) { return { status: k, count: byStatus[k] }; });
+      var currencies = Object.keys((o && o.volumeByCurrency) || {});
+      var volume = currencies.length > 1
+        ? fmtObj(o.volumeByCurrency)
+        : fmtMoney(o && o.successVolume, currencies[0]);
+      host.innerHTML =
+        '<p class="dash-muted" style="margin:0 0 .6rem">Taux de succès ' + fmtPct(o && o.successRate) + ' · Volume livré ' + volume + '</p>' +
+        tableHTML([{ label: 'Statut' }, { label: 'Nombre', num: true }], rows, function (row) {
+          return '<tr><td>' + orderBadge(row.status) + '</td><td class="num">' + esc(row.count) + '</td></tr>';
+        });
     }
 
     function renderHeatmap(series) {
