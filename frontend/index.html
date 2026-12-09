@@ -726,12 +726,12 @@ body { padding-top: 5.5rem; }
 }
 .plan {
   /* tokens de la carte (scopés) : charbon #161616 sur section sombre */
-  --pl-bg: #161616;
-  --pl-fill: #262626;
-  --pl-fill-2: #333333;
-  --pl-text: #f5f5f5;
-  --pl-text-soft: #e8e8e8;
-  --pl-muted: #8a8a8a;
+  --pl-bg: var(--g-800);
+  --pl-fill: var(--g-700);
+  --pl-fill-2: var(--g-600);
+  --pl-text: var(--g-50);
+  --pl-text-soft: var(--g-200);
+  --pl-muted: var(--g-400);
   position: relative;
   display: flex;
   flex-direction: column;
@@ -810,27 +810,7 @@ body { padding-top: 5.5rem; }
   place-items: center;
 }
 .tick svg { width: 11px; height: 11px; }
-.plan__cta {
-  margin-top: auto;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  height: 50px;
-  border-radius: var(--r-pill);
-  background: #fff;
-  color: #111111;
-  font-family: inherit;
-  font-size: 0.98rem;
-  font-weight: 600;
-  text-decoration: none;
-  border: 0;
-  cursor: pointer;
-  transition: transform 0.15s ease;
-}
-.plan__cta:hover { transform: scale(1.02); color: #111111; }
-.plan__cta:active { transform: scale(0.99); }
-.plan__cta--ghost { background: var(--pl-fill); color: var(--pl-text); }
-.plan__cta--ghost:hover { background: var(--pl-fill-2); color: #fff; }
+.plan__cta { margin-top: auto; }
 .plans__foot { text-align: center; color: var(--ink-soft); font-size: 0.95rem; line-height: 1.55; margin-top: 2rem; max-width: 46rem; margin-left: auto; margin-right: auto; }
 
 /* ----------------------------------------------------------------- FAQ --- */
@@ -1007,6 +987,45 @@ body { padding-top: 5.5rem; }
 @media(max-width:760px) { .dash-grid { grid-template-columns:1fr; } }
 @media(max-width:480px) { .dash-heat-grid { grid-template-columns:repeat(6,minmax(0,1fr)); gap:.35rem; } .dash-section-head { align-items:center; } .dash-game-meta { align-items:flex-start; flex-direction:column; gap:.2rem; } }
 
+
+/* BETA landing — dark Graphite surfaces and Fondeo UI controls */
+:root{color-scheme:dark}
+html,body{background:var(--g-900);color:var(--g-50)}
+::selection{background:var(--g-300);color:var(--g-900)}
+:focus-visible{outline-color:var(--g-300)}
+.hero,.sec,.faq,.foot{background-color:var(--g-900);color:var(--g-50)}
+.hero__lede,.sec__sub,.feat__copy p,.how__intro p,.foot__brand p{color:var(--g-300)}
+.trust{color:var(--g-300)}.trust__gems span{color:var(--g-50);background:var(--g-700)!important}
+.stats{border-color:var(--g-700)}.stats dt{color:var(--g-400)}
+.feat__card{background:linear-gradient(155deg,var(--g-800),var(--g-900));border:1px solid var(--g-700);box-shadow:none}
+.app{background:var(--g-800)}.app__bar{background:var(--g-900);color:var(--g-400);border-color:var(--g-700)}.app__body{background:var(--g-900)}
+.browser{background:var(--g-800);border-color:var(--g-700)}.browser__bar{background:var(--g-900);color:var(--g-300);border-color:var(--g-700)}
+.url{background:var(--g-800);color:var(--g-300)}.dots i{background:var(--g-600)}
+.chip{background:var(--g-800);color:var(--g-50);border:1px solid var(--g-700);box-shadow:none}
+.status{background:rgba(191,189,187,.12);color:var(--g-200)}
+.cta{background:var(--g-800);color:var(--g-50)}.cta h2{color:var(--g-50)}
+.cta__side{width:min(100%,28rem)}.cta__actions{display:none}
+.beta-cta{display:flex;align-items:center;justify-content:space-between;gap:1rem;width:min(100%,28rem);min-height:62px;padding:6px 6px 6px 20px;border:1px solid var(--g-700);border-radius:999px;background:var(--g-900);color:var(--g-50);text-decoration:none;font-weight:600;transition:border-color .15s,background-color .15s}
+.beta-cta:hover{border-color:var(--g-500);background:var(--g-900);color:var(--g-50)}
+.beta-cta__button{display:inline-flex;flex:none;width:48px;height:48px;align-items:center;justify-content:center;border-radius:var(--r-control);background:var(--g-50);color:var(--g-900);transition:background-color .15s,transform .15s}
+.beta-cta:hover .beta-cta__button{background:var(--g-200);transform:translateX(2px)}.beta-cta__button svg{width:18px;height:18px}
+.plan{background:var(--g-800);border:1px solid var(--g-700);color:var(--g-50)}
+.plan__name,.plan__price{color:var(--g-50)}.plan__note,.plan__price small{color:var(--g-400)}
+.plan__list li{color:var(--g-200)}.plan__list .tick{color:var(--g-300)}
+.plan__badge{background:rgba(191,189,187,.12);color:var(--g-200)}.plans__foot{color:var(--g-400)}
+.btn--secondary{background:var(--g-800);color:var(--g-50);border-color:var(--g-700)}
+.btn--secondary:hover{background:var(--g-700);border-color:var(--g-600);color:var(--g-50)}
+.btn--outline{background:var(--g-800);border-color:var(--g-700);color:var(--g-50)}
+.btn--outline:hover{background:var(--g-700);border-color:var(--g-600);color:var(--g-50)}
+.btn--ghost{background:transparent;color:var(--g-300)}.btn--ghost:hover{background:var(--g-700);color:var(--g-50)}
+.field input,.field select,.field textarea{background:var(--g-900);border-color:var(--g-700);color:var(--g-50);border-radius:var(--r-control);caret-color:var(--g-50)}
+.field input::placeholder,.field textarea::placeholder{color:var(--g-500)}
+.field input:focus,.field select:focus,.field textarea:focus{border-color:var(--g-400);box-shadow:0 0 0 3px rgba(248,247,244,.08)}
+.check__status,.check__demo{color:var(--g-400)}
+.foot__grid ul a{color:var(--g-400)}.foot__grid ul a:hover{color:var(--g-50)}
+.foot__bar{border-color:var(--g-700);color:var(--g-400)}.foot__bar a{color:var(--g-300)}
+@media(max-width:640px){.beta-cta{width:100%}.cta__in{align-items:flex-start}}
+
 </style>
 <script src="config.js"></script>
 </head>
@@ -1130,15 +1149,7 @@ body { padding-top: 5.5rem; }
         <div class="feat__copy">
           <h3 class="display">Le pseudo confirmé avant l'envoi</h3>
           <p>Tapez un identifiant comme dans le panel : Fondeo le vérifie avant que le top-up ne parte. La commande arrive au bon joueur, pas au numéro tapé trop vite.</p>
-          <form class="check" id="checker-form" novalidate>
-            <label class="field">
-              <span class="field__label">Player ID</span>
-              <input id="checker-input" name="player-id" type="text" inputmode="text" autocomplete="off" spellcheck="false" placeholder="ex. Aisha_K" required>
-            </label>
-            <button class="btn btn--secondary btn--sm" type="submit">Vérifier</button>
-          </form>
-          <p class="check__status" id="checker-status" role="status" aria-live="polite">5 à 16 caractères, lettres, chiffres et _.</p>
-          <p class="check__demo">Démonstration : rien n'est envoyé, aucune donnée n'est enregistrée.</p>
+          <a class="btn btn--secondary btn--sm" href="/waitlist.html">Accéder à la BETA</a>
           <a class="link-more" href="#comment">Comment ça marche<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 8h11M8.5 3.5 13 8l-4.5 4.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
         </div>
       </article>
@@ -1216,7 +1227,7 @@ body { padding-top: 5.5rem; }
             <li><span class="tick"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 6.2 4.8 9 10 3.2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>Zéro commission sur vos ventes</li>
             <li><span class="tick"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 6.2 4.8 9 10 3.2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>Sans engagement</li>
           </ul>
-          <a class="plan__cta" href="#essai">Commencer l’essai</a>
+          <a class="btn btn--secondary btn--block plan__cta" href="/waitlist.html">Rejoindre la BETA</a>
         </article>
 
         <article class="plan rv">
@@ -1230,7 +1241,7 @@ body { padding-top: 5.5rem; }
             <li><span class="tick"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 6.2 4.8 9 10 3.2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>Sans API Key</li>
             <li><span class="tick"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 6.2 4.8 9 10 3.2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>Zéro commission sur vos ventes</li>
           </ul>
-          <a class="plan__cta" href="#essai">Choisir Starter</a>
+          <a class="btn btn--secondary btn--block plan__cta" href="/waitlist.html">Rejoindre la BETA</a>
         </article>
 
         <article class="plan rv">
@@ -1245,7 +1256,7 @@ body { padding-top: 5.5rem; }
             <li><span class="tick"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 6.2 4.8 9 10 3.2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>Quotas élevés</li>
             <li><span class="tick"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 6.2 4.8 9 10 3.2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>Zéro commission sur vos ventes</li>
           </ul>
-          <a class="plan__cta" href="#essai">Passer au Pro</a>
+          <a class="btn btn--primary btn--block plan__cta" href="/waitlist.html">Rejoindre la BETA</a>
         </article>
       </div>
       <p class="plans__foot rv">L'essai se termine sans prélèvement : aucune carte n'a été demandée. Paiement en Ariary par MVola ou Orange Money, ou en USDT (BEP20). Le montant en Ariary est communiqué avant le paiement, au taux du jour. Activation manuelle après vérification du paiement.</p>
@@ -1294,18 +1305,10 @@ body { padding-top: 5.5rem; }
     <div class="wrap cta__in">
       <h2 class="display rv" id="cta-h">Enchaînez vos top-ups. Gardez votre marge.</h2>
       <div class="cta__side rv">
-        <form class="check check--dark" id="trial-form" novalidate>
-          <label class="field">
-            <span class="field__label">Votre premier Player ID</span>
-            <input id="trial-input" name="player-id" type="text" inputmode="text" autocomplete="off" spellcheck="false" placeholder="ex. Aisha_K" required>
-          </label>
-          <button class="btn btn--primary" type="submit">Commencer l'essai</button>
-        </form>
-        <p class="check__status" id="trial-status" role="status" aria-live="polite">14 jours · sans carte · sans engagement</p>
-        <div class="cta__actions">
-          <a class="link-more link-more--light" href="#/register">Créer un compte<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 8h11M8.5 3.5 13 8l-4.5 4.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
-          <a class="link-more link-more--light" href="#tarifs">Voir les tarifs<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 8h11M8.5 3.5 13 8l-4.5 4.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
-        </div>
+        <a class="beta-cta" href="/waitlist.html">
+          <span>Entrer dans la version BETA</span>
+          <span class="beta-cta__button" aria-hidden="true"><svg viewBox="0 0 20 20" fill="none"><path d="M4 10h11m-4-4 4 4-4 4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+        </a>
       </div>
     </div>
   </section>
@@ -1495,58 +1498,6 @@ body { padding-top: 5.5rem; }
     for (var k = 0; k < items.length; k++) io.observe(items[k]);
   }
 
-  /* ------------------------------------- démonstration : vérification de nom --- */
-  var VALID = /^[A-Za-z0-9_]{5,16}$/;
-  var HINT = '5 à 16 caractères, lettres, chiffres et _.';
-  var NAMES = {
-    aisha_k: { name: 'Aisha_K', game: 'Mobile Legends' },
-    darkfennec: { name: 'DarkFennec', game: 'Free Fire' },
-    mosezzo: { name: 'Mosezzo', game: 'PUBG Mobile' }
-  };
-
-  function checker(formId, inputId, statusId, onValid) {
-    var form = d.getElementById(formId);
-    var input = d.getElementById(inputId);
-    var status = d.getElementById(statusId);
-    if (!form || !input || !status) return;
-    var base = status.className.replace(/\s*is-(ok|err)\b/g, '');
-    var timer = null;
-
-    function setState(cls, msg) {
-      status.className = base + (cls ? ' ' + cls : '');
-      status.textContent = msg;
-    }
-
-    form.addEventListener('submit', function (e) {
-      e.preventDefault();
-      var v = input.value.trim();
-      if (!VALID.test(v)) {
-        input.setAttribute('aria-invalid', 'true');
-        setState('is-err', 'Identifiant invalide : ' + HINT);
-        return;
-      }
-      input.removeAttribute('aria-invalid');
-      var known = NAMES[v.toLowerCase()];
-      if (known) setState('is-ok', 'Pseudo vérifié : ' + known.name + ' · ' + known.game + '.');
-      else setState('is-ok', 'Pseudo vérifié : ' + v + '.');
-      if (onValid) onValid(v);
-    });
-
-    input.addEventListener('input', function () {
-      input.removeAttribute('aria-invalid');
-      if (timer) clearTimeout(timer);
-      timer = setTimeout(function () {
-        if (!input.value) setState('', formId === 'trial-form' ? '14 jours · sans carte · sans engagement' : HINT);
-      }, 200);
-    });
-  }
-
-  checker('checker-form', 'checker-input', 'checker-status');
-  checker('trial-form', 'trial-input', 'trial-status', function (v) {
-    var s = d.getElementById('trial-status');
-    s.className = s.className.replace(/\s*is-(ok|err)\b/g, '');
-    s.textContent = v + ' est prêt pour le premier top-up. Créez votre compte pour ouvrir l\'essai de 14 jours.';
-  });
 })();
 
 </script>

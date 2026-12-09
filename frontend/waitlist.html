@@ -14,6 +14,7 @@
       --canvas: #1f1e1c;
       --surface: #292826;
       --surface-raised: #32312e;
+      --g-50:#f8f7f4;--g-100:#ecebe8;--g-200:#d9d7d4;--g-300:#bfbdbb;--g-400:#a3a19f;--g-500:#878683;--g-600:#6d6c69;--g-700:#535250;--g-800:#3b3a38;--g-900:#1f1e1c;--r-control:16px;--r-md:14px;--ease:cubic-bezier(0.23,1,0.32,1);--card:#292826;--line:rgba(248,247,244,.14);--ink:#f8f7f4;--ink-faint:#a3a19f;--error:#e8909c;--status:#bfbdbb;--font-text:Arial,sans-serif;
       --ink: #f8f7f4;
       --muted: #a3a19f;
       --subtle: #878683;
@@ -195,6 +196,36 @@
         transition-duration: .01ms !important;
       }
     }
+
+
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:.5rem;height:48px;padding:0 1.5rem;border-radius:var(--r-control);border:1px solid transparent;background:none;font-family:var(--font-text);font-weight:600;font-size:1rem;line-height:1;text-decoration:none;white-space:nowrap;cursor:pointer;position:relative;transition:background-color .15s var(--ease),border-color .15s var(--ease),color .15s var(--ease),opacity .15s var(--ease)}
+.btn>svg{width:1.1rem;height:1.1rem;flex:none}.btn:active{transform:scale(.98)}
+.btn--primary{background:var(--g-50);color:var(--g-900)}.btn--primary:hover{background:var(--g-200);color:var(--g-900)}
+.btn--secondary{background:var(--g-800);color:var(--g-50);border-color:var(--g-700)}.btn--secondary:hover{background:var(--g-700);border-color:var(--g-600)}
+.btn--ghost{background:transparent;color:var(--ink)}.btn--ghost:hover{background:var(--card);color:var(--ink)}
+.btn--destructive{background:transparent;color:var(--error)}.btn--destructive:hover{background:rgba(232,144,156,.12);color:var(--error)}
+.btn--outline{background:var(--surface);border-color:var(--g-300);color:var(--g-900)}.btn--outline:hover{background:var(--g-100);color:var(--g-900)}
+.btn--sm{height:42px;padding:0 1.15rem;font-size:.95rem}.btn--lg{height:56px;padding:0 1.9rem;font-size:1.05rem}.btn--block{width:100%}
+.btn:disabled:not(.is-loading),.btn[aria-disabled="true"]:not(.is-loading){cursor:default;opacity:.55;pointer-events:none}
+.btn--primary:disabled:not(.is-loading){background:var(--g-800);border-color:var(--g-700);color:var(--g-500);opacity:1}
+.btn.is-loading{pointer-events:none}.btn.is-loading>*:not(.btn__spin){visibility:hidden}
+.btn__spin{position:absolute;left:50%;top:50%;width:1.05em;height:1.05em;margin:-.53em 0 0 -.53em;border:2px solid currentColor;border-bottom-color:transparent;border-radius:50%;animation:btn-spin .65s linear infinite}
+@keyframes btn-spin{to{transform:rotate(360deg)}}
+.field{display:grid;gap:.4rem;flex:1 1 200px}.field__label{font-size:.85rem;font-weight:600;color:var(--ink)}
+.field input,.field select,.field textarea{height:48px;width:100%;padding:0 1.1rem;border:1px solid var(--line);border-radius:var(--r-md);background:var(--surface);outline:none;transition:border-color .15s,box-shadow .15s}
+.field textarea{height:auto;min-height:96px;padding:.75rem 1rem;resize:vertical}
+.field input[aria-invalid="true"],.field select[aria-invalid="true"]{border-color:var(--error)}
+.field input[disabled],.field select[disabled]{background:var(--card);color:var(--ink-faint)}
+.field__help{font-size:.8rem;color:var(--ink-faint)}.field__err{font-size:.8rem;color:var(--error);font-weight:600}
+
+    .signup .email{height:48px;border:0;border-radius:0;background:transparent;color:var(--g-50);outline:0;box-shadow:none;font:inherit}
+    .signup .email:focus{border:0;outline:0;box-shadow:none}
+    .signup .email::placeholder{color:var(--g-500)}
+    .signup .join-button.btn{min-width:0;min-height:48px;height:48px;padding:0 1.15rem;border-radius:var(--r-control);flex:0 0 auto}
+    .signup .join-button.btn:disabled{cursor:wait}
+    .signup .field-shell{border-radius:999px}
+    .signup .field-shell.success .join-button{flex:1 1 100%;min-width:100%}
+    @media(max-width:560px){.signup .join-button.btn{min-height:46px;height:46px;padding:0 .9rem;font-size:.92rem}}
   </style>
 </head>
 <body>
@@ -205,7 +236,7 @@
       <form class="signup" id="waitlist-form" novalidate>
         <div class="field-shell" id="field-shell">
           <input class="email" id="wl-email" name="email" type="email" inputmode="email" autocomplete="email" enterkeyhint="send" maxlength="254" placeholder="you@company.com" aria-label="Votre adresse e-mail" aria-describedby="form-note" required>
-          <button class="join-button" id="wl-submit" type="submit">
+          <button class="btn btn--primary join-button" id="wl-submit" type="submit">
             <span id="button-label">Rejoindre la liste</span>
             <svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M4 10h11m-4-4 4 4-4 4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
           </button>
