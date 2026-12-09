@@ -1305,9 +1305,9 @@ html,body{background:var(--g-900);color:var(--g-50)}
     <div class="wrap cta__in">
       <h2 class="display rv" id="cta-h">Enchaînez vos top-ups. Gardez votre marge.</h2>
       <div class="cta__side rv">
-        <a class="beta-cta" href="/waitlist.html">
+        <a class="btn btn--primary btn--lg cta-beta-btn" href="/waitlist.html">
           <span>Entrer dans la version BETA</span>
-          <span class="beta-cta__button" aria-hidden="true"><svg viewBox="0 0 20 20" fill="none"><path d="M4 10h11m-4-4 4 4-4 4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+          <svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M4 10h11m-4-4 4 4-4 4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
         </a>
       </div>
     </div>
@@ -2027,6 +2027,15 @@ input:focus, select:focus, textarea:focus {
   .hero__cta .btn { width: 100%; }
 }
 
+
+/* Fondeo UI field component: standard form controls share the 14px radius. */
+input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="hidden"]):not([type="submit"]):not([type="button"]),
+select,
+textarea { border-radius: var(--r-md); }
+/* Keep the dedicated OTP component's own control radius. */
+.otp input { border-radius: var(--r-control); }
+/* The final CTA uses the shared Fondeo button component; only its layout is custom. */
+.cta .cta-beta-btn { width: 100%; justify-content: space-between; }
 </style>
 <div id="panel-root" hidden>
   <div class="pshell">
