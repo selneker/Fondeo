@@ -1,8 +1,18 @@
-# Render Blueprint for the Fondeo API.
+# Render Blueprint for the Fondeo API — production shape.
 #
-# The app is a long-lived NestJS server (not serverless): Node runtime, pooled
-# Postgres connection at runtime, direct connection for Prisma migrations.
-# Secrets are not stored here; `sync: false` makes Render ask for them once.
+# This service MUST NOT be able to boot in development mode, and MUST NOT start
+# publicly until every prerequisite is provided. src/config/app-config.ts refuses
+# to boot when NODE_ENV=production and any of the following is missing:
+#   - REDIS_URL with CACHE_DRIVER=redis and QUEUE_DRIVER=bullmq
+#   - MAIL_PROVIDER=resend with RESEND_API_KEY
+#   - INTEGRATIONS_MODE=live with the Shop2Topup and Neferbyte keys
+#   - REGISTRATION_MODE=invite
+#   - an API_KEY_PEPPER of >= 32 random characters
+# The refusal is intentional: fix the environment, do not weaken the guard.
+#
+# Secrets are declared without a value (`sync: false`): Render asks for them once
+# and they never live in this file. The admin activates paid plans by hand
+# (BILLING_PROVIDER=manual).
 services:
   - type: web
     name: fondeo-api
@@ -11,18 +21,17 @@ services:
     region: virginia
     buildCommand: npm ci && npx prisma generate && npm run build
     startCommand: npm start
+    # readiness checks the database; leave it so a half-configured box is not served.
     healthCheckPath: /health/ready
     autoDeploy: true
     envVars:
-      # Runtime mode. Switch to `production` only once Redis, Resend and the
-      # live top-up provider credentials are configured: the API refuses to
-      # boot in production without them.
       - key: NODE_ENV
-        value: development
+        value: production
       - key: PORT
-        value: 10000
+        value: "10000"
       - key: DATABASE_URL
         sync: false
+      # Prisma uses this direct (non-pooled) URL for migrations (schema.prisma directUrl).
       - key: DATABASE_URL_UNPOOLED
         sync: false
       - key: API_KEY_PEPPER
@@ -38,14 +47,43 @@ services:
       - key: TRUST_PROXY_HOPS
         value: "1"
       - key: INTEGRATIONS_MODE
-        value: fake
+        value: live
+      - key: SHOP2TOPUP_BASE_URL
+        value: https://shop2topup.com/api/endpoints/v1
+      - key: SHOP2TOPUP_API_KEY
+        sync: false
+      - key: SHOP2TOPUP_WEBHOOK_SECRET
+        sync: false
+      - key: NEFERBYTE_BASE_URL
+        value: https://api.neferbyte.com
+      - key: NEFERBYTE_API_KEY
+        sync: false
+      # Paid plans are activated manually by an administrator during the beta.
+      - key: BILLING_PROVIDER
+        value: manual
       - key: MAIL_PROVIDER
-        value: console
+        value: resend
+      - key: RESEND_API_KEY
+        sync: false
       - key: CACHE_DRIVER
-        value: memory
+        value: redis
       - key: QUEUE_DRIVER
-        value: memory
+        value: bullmq
+      - key: REDIS_URL
+        fromService:
+          name: fondeo-redis
+          type: keyvalue
+          property: connectionString
       - key: ENABLE_API_DOCS
         value: "false"
       - key: LOG_LEVEL
         value: info
+
+  # Free in-memory Key Value. Same region as the web service (required).
+  # noeviction is required for BullMQ to keep jobs instead of evicting them.
+  - type: keyvalue
+    name: fondeo-redis
+    plan: free
+    region: virginia
+    maxmemoryPolicy: noeviction
+    ipAllowList: []
