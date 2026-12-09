@@ -7,9 +7,6 @@
   <meta name="color-scheme" content="dark">
   <meta name="description" content="Rejoignez la liste d'attente Fondeo pour être informé du lancement de la BETA.">
   <title>Fondeo — Bientôt disponible</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <script src="./config.js"></script>
   <style>
     :root {
@@ -22,8 +19,8 @@
       --subtle: #878683;
       --line: rgba(248,247,244,.09);
       --focus: rgba(248,247,244,.32);
-      --display: "Manrope", system-ui, sans-serif;
-      --body: "DM Sans", system-ui, sans-serif;
+      --display: "Host Grotesk", "Arial", sans-serif;
+      --body: "Instrument Sans", "Arial", sans-serif;
     }
     *, *::before, *::after { box-sizing: border-box; }
     html, body { width: 100%; min-height: 100%; margin: 0; }
@@ -47,31 +44,11 @@
       overflow: hidden;
       padding: 32px 22px;
       background:
-        radial-gradient(ellipse 65% 70% at 50% 0%, rgba(83,82,80,.23), transparent 72%),
+        radial-gradient(ellipse 62% 54% at 50% 0%, rgba(83,82,80,.18), transparent 76%),
+        radial-gradient(ellipse 46% 42% at 8% 88%, rgba(59,58,56,.2), transparent 80%),
         #1f1e1c;
     }
-    .mesh {
-      position: absolute;
-      z-index: -1;
-      inset: -20%;
-      pointer-events: none;
-      background:
-        radial-gradient(ellipse 34% 42% at 14% 20%, rgba(109,108,105,.22), transparent 74%),
-        radial-gradient(ellipse 38% 42% at 86% 22%, rgba(83,82,80,.22), transparent 76%),
-        radial-gradient(ellipse 42% 38% at 78% 88%, rgba(59,58,56,.42), transparent 76%),
-        radial-gradient(ellipse 34% 38% at 12% 86%, rgba(109,108,105,.13), transparent 74%);
-      filter: blur(42px);
-      transform: translate3d(0,0,0) scale(1.08);
-      animation: mesh-drift 26s ease-in-out infinite alternate;
-    }
-    .grain {
-      position: absolute;
-      z-index: -1;
-      inset: 0;
-      pointer-events: none;
-      opacity: .08;
-      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.2'/%3E%3C/svg%3E");
-    }
+    .mesh { display: none; }
     .hero {
       width: min(100%, 650px);
       margin: auto;
@@ -103,7 +80,6 @@
       border-radius: 999px;
       background: rgba(41,40,38,.88);
       box-shadow: 0 14px 44px rgba(0,0,0,.2), inset 0 1px 0 rgba(255,255,255,.025);
-      backdrop-filter: blur(18px);
       transition: border-color .2s, box-shadow .2s, background .2s;
     }
     .field-shell:focus-within {
@@ -186,10 +162,6 @@
     .proof-avatars i:nth-child(2) { background: linear-gradient(135deg,#a3a19f,#6d6c69); }
     .proof-avatars i:nth-child(3) { background: linear-gradient(135deg,#6d6c69,#3b3a38); }
     .proof-avatars i:nth-child(4) { background: linear-gradient(135deg,#bfbdbb,#6d6c69); }
-    @keyframes mesh-drift {
-      from { transform: translate3d(-2%,-1%,0) scale(1.08) rotate(-2deg); }
-      to { transform: translate3d(2%,1%,0) scale(1.16) rotate(2deg); }
-    }
     @keyframes rise-in {
       from { opacity: 0; transform: translateY(12px); }
       to { opacity: 1; transform: translateY(0); }
@@ -227,8 +199,6 @@
 </head>
 <body>
   <main class="scene">
-    <div class="mesh" aria-hidden="true"></div>
-    <div class="grain" aria-hidden="true"></div>
     <section class="hero" aria-labelledby="hero-title">
       <h1 id="hero-title">La BETA Fondeo arrive bientôt.</h1>
       <p class="description">Laissez votre e-mail pour être informé du lancement et des prochaines mises à jour.</p>
@@ -251,7 +221,7 @@
   <script>
     (function () {
       'use strict';
-      var apiBase = window.FONDEO_API_BASE || '/v1';
+      var apiBase = window.FONDEO_API_BASE || (location.hostname === 'localhost' || location.hostname === '127.0.0.1' ? 'http://localhost:3000/v1' : '/v1');
       var form = document.getElementById('waitlist-form');
       var email = document.getElementById('wl-email');
       var shell = document.getElementById('field-shell');
@@ -287,6 +257,10 @@
         if (!validEmail()) {
           showError(email.value.trim() ? 'Vérifiez votre adresse e-mail.' : 'Saisissez votre adresse e-mail.');
           email.focus();
+          return;
+        }
+        if (location.protocol === 'file:') {
+          showError('Ouvrez la page via le serveur local pour vous inscrire.');
           return;
         }
         button.disabled = true;

@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Fondeo · Panel et API de revente de top-ups, zéro commission</title>
 <meta name="description" content="Fondeo donne aux revendeurs de top-ups gaming un panel et une API. Abonnement fixe, aucune commission sur vos ventes. Essai de 14 jours, sans carte.">
-<meta name="theme-color" content="#fcfcfd">
+<meta name="theme-color" content="#1f1e1c">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
@@ -34,19 +34,19 @@
    ========================================================================== */
 
 :root {
-  --canvas: #fcfcfd;
-  --surface: #ffffff;
-  --ink: #17171a;
-  --ink-soft: #5d5d66;
-  --ink-faint: #6b6b74;
-  --status: #2563eb;
-  --status-soft: #e8effd;
-  --error: #b4232a;
-  --btn: #111113;
-  --btn-ink: #fcfcfd;
-  --card: #f2f2f5;
-  --line: hsl(250 20% 60% / 0.22);
-  --line-soft: hsl(250 20% 60% / 0.13);
+  --canvas: #1f1e1c;
+  --surface: #3b3a38;
+  --ink: #f8f7f4;
+  --ink-soft: #bfbdbb;
+  --ink-faint: #a3a19f;
+  --status: #bfbdbb;
+  --status-soft: rgba(191,189,187,.12);
+  --error: #e8909c;
+  --btn: #f8f7f4;
+  --btn-ink: #1f1e1c;
+  --card: #292826;
+  --line: rgba(248,247,244,.14);
+  --line-soft: rgba(248,247,244,.08);
 
   /* Graphite — palette officielle Fondeo (référence « Graphite », écrans
      d'authentification et composants réutilisables) */
@@ -64,7 +64,7 @@
   --rose-ink: #e8909c;
   --rose-border: #c4536a;
   /* anneau de focus : clair sur les surfaces Graphite sombres */
-  --focus-ink: #111113;
+  --focus-ink: #bfbdbb;
 
   --r-sm: 8px;
   --r-md: 14px;
@@ -1025,9 +1025,8 @@ body { padding-top: 5.5rem; }
     <li><a href="#fonctionnalites">Fonctionnalités</a></li>
     <li><a href="#tarifs">Tarifs</a></li>
     <li><a href="#faq">FAQ</a></li>
-    <li><a href="/waitlist.html">Accès BETA</a></li>
+    <li><a href="/waitlist.html">Rejoindre la BETA</a></li>
     <li><a href="#/login">Se connecter</a></li>
-    <li><a href="#/register">Créer un compte</a></li>
   </ul>
 </header>
 
@@ -1040,9 +1039,7 @@ body { padding-top: 5.5rem; }
         <h1 class="display" id="hero-h">Vos top-ups. Votre marge.</h1>
         <p class="hero__lede">Un panel et une API pour revendre des <span class="nw">top-ups</span> à Madagascar. Free Fire, Mobile Legends et PUBG Mobile. La liste complète est affichée dans le panel. Un abonnement fixe, zéro commission sur vos ventes.</p>
         <div class="hero__cta">
-          <a class="btn btn--secondary" href="#essai">Commencer l'essai</a>
-          <a class="btn btn--outline" href="#tarifs">Voir les tarifs</a>
-          <a class="btn btn--outline" href="/waitlist.html">Rejoindre la liste BETA</a>
+          <a class="btn btn--primary btn--lg" href="/waitlist.html">Rejoindre la liste BETA</a>
         </div>
         <p class="trust">
           <span class="trust__gems" aria-hidden="true">
@@ -2007,6 +2004,76 @@ body.auth-only #panel-view > .auth { margin: auto; }
   .kv__row { grid-template-columns: 1fr; gap: 0.15rem; }
   .filters .field, .filters .field--grow { flex: 1 1 100%; }
   #panel-toasts { left: 1.1rem; right: 1.1rem; }
+}
+
+
+/* ---------------------------------------------------------------------------
+   Thème sombre Graphite — cohérence globale de la landing et des contrôles
+   --------------------------------------------------------------------------- */
+:root { color-scheme: dark; }
+html, body { background: var(--canvas); color: var(--ink); }
+::selection { background: var(--g-300); color: var(--g-900); }
+:focus-visible { outline-color: var(--g-300); }
+.btn--primary { background: var(--g-50); color: var(--g-900); }
+.btn--primary:hover { background: var(--g-200); color: var(--g-900); }
+.btn--secondary { background: var(--g-800); border-color: var(--g-700); color: var(--g-50); }
+.btn--secondary:hover { background: var(--g-700); border-color: var(--g-600); }
+.btn--outline { background: var(--g-800); border-color: var(--g-700); color: var(--g-50); }
+.btn--outline:hover { background: var(--g-700); border-color: var(--g-600); color: var(--g-50); }
+.btn--ghost { color: var(--g-300); }
+.btn--ghost:hover { background: var(--g-800); color: var(--g-50); }
+.btn--destructive { color: var(--rose-ink); }
+.btn--destructive:hover { background: rgba(232,144,156,.12); color: var(--rose-ink); }
+.hero__cta { margin-bottom: 1.5rem; }
+.hero__cta .btn { min-width: 0; }
+.browser__bar, .app__bar { background: var(--g-800); color: var(--g-300); border-color: var(--g-700); }
+.browser__body, .app__body { background: var(--g-900); }
+.feat__card { background: linear-gradient(155deg, var(--g-800), var(--g-900)); border: 1px solid var(--g-700); }
+.url { background: var(--g-900); color: var(--g-300); }
+.dots i { background: var(--g-600); }
+.status, .bdg--info { background: rgba(191,189,187,.12); color: var(--g-200); }
+.bdg { background: var(--g-800); color: var(--g-200); }
+.bdg--success { background: rgba(76,194,106,.12); color: #8bd5a0; }
+.bdg--warning { background: rgba(216,165,74,.12); color: #e5c17b; }
+.bdg--danger { background: rgba(232,144,156,.12); color: var(--rose-ink); }
+.pbanner--info { background: rgba(191,189,187,.12); color: var(--g-200); }
+.pbanner--warning { background: rgba(216,165,74,.12); color: #e5c17b; }
+.pbanner--danger { background: rgba(232,144,156,.12); color: var(--rose-ink); }
+.avatar--soft { background: var(--g-700); color: var(--g-50); }
+.qcard, .sgrid__item, .result-box, .deposit-addr { background: var(--g-800); color: var(--g-50); }
+.field input, .field select, .field textarea,
+.orgbar select, .orgbar__logout,
+input[type="email"], input[type="text"], input[type="password"],
+input[type="search"], input[type="number"], select, textarea {
+  background: var(--g-900);
+  border-color: var(--g-700);
+  color: var(--g-50);
+  caret-color: var(--g-50);
+}
+.field input::placeholder, .field textarea::placeholder,
+input::placeholder, textarea::placeholder { color: var(--g-500); }
+.field input:focus, .field select:focus, .field textarea:focus,
+input:focus, select:focus, textarea:focus {
+  border-color: var(--g-400);
+  box-shadow: 0 0 0 3px rgba(248,247,244,.09);
+}
+.field input[disabled], .field select[disabled] { background: var(--g-800); color: var(--g-500); }
+.field__help, .check__demo { color: var(--g-400); }
+.check__status { color: var(--g-300); }
+.check__status.is-ok { color: #8bd5a0; }
+.check__status.is-err, .field__err { color: var(--rose-ink); }
+.seg { background: var(--g-800); }
+.seg button { color: var(--g-300); }
+.seg button.on { background: var(--g-700); color: var(--g-50); box-shadow: none; }
+.ctabs button, .pgn button, .rowact { background: var(--g-800); border-color: var(--g-700); color: var(--g-200); }
+.ctabs button.on { background: var(--g-50); border-color: var(--g-50); color: var(--g-900); }
+.tblwrap, .card, .modal { background: var(--g-800); border-color: var(--g-700); box-shadow: none; }
+.orgbar { background: var(--g-900); border-color: var(--g-700); }
+.browser, .app { background: var(--g-800); border-color: var(--g-700); }
+.skl i { background: linear-gradient(90deg, var(--g-700) 25%, var(--g-600) 50%, var(--g-700) 75%); background-size: 200% 100%; }
+@media (max-width: 640px) {
+  .hero__cta { align-items: stretch; }
+  .hero__cta .btn { width: 100%; }
 }
 
 </style>
