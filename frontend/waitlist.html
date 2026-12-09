@@ -3,28 +3,29 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#f8f7f4">
-  <meta name="description" content="Inscrivez-vous à la liste d'attente Fondeo pour recevoir l'annonce du lancement de la BETA et ses mises à jour.">
-  <meta name="color-scheme" content="light">
-  <title>Bientôt disponible — Fondeo</title>
+  <meta name="theme-color" content="#1f1e1c">
+  <meta name="color-scheme" content="dark">
+  <meta name="description" content="Rejoignez la liste d'attente Fondeo pour être informé du lancement de la BETA.">
+  <title>Fondeo — Bientôt disponible</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='9' fill='%231f1e1c'/><path d='M17 4L7 18h8l-1 10 11-16h-8z' fill='%23c7f36b'/></svg>">
   <script src="./config.js"></script>
   <style>
     :root {
-      color-scheme: light;
-      --canvas: #f8f7f4;
-      --ink: #1f1e1c;
-      --muted: #777570;
-      --line: rgba(31,30,28,.1);
-      --accent: #c7f36b;
-      --accent-deep: #9bc943;
+      color-scheme: dark;
+      --canvas: #1f1e1c;
+      --surface: #292826;
+      --surface-raised: #32312e;
+      --ink: #f8f7f4;
+      --muted: #a3a19f;
+      --subtle: #878683;
+      --line: rgba(248,247,244,.09);
+      --focus: rgba(248,247,244,.32);
       --display: "Manrope", system-ui, sans-serif;
       --body: "DM Sans", system-ui, sans-serif;
     }
-    * { box-sizing: border-box; }
+    *, *::before, *::after { box-sizing: border-box; }
     html, body { width: 100%; min-height: 100%; margin: 0; }
     body {
       min-height: 100vh;
@@ -44,107 +45,72 @@
       place-items: center;
       isolation: isolate;
       overflow: hidden;
-      padding: 44px 22px;
-    }
-    .mesh, .grain { position: absolute; inset: -18%; z-index: -2; pointer-events: none; }
-    .mesh {
+      padding: 32px 22px;
       background:
-        radial-gradient(ellipse 34% 38% at 17% 18%, rgba(199,243,107,.24), transparent 72%),
-        radial-gradient(ellipse 34% 42% at 82% 22%, rgba(180,214,130,.18), transparent 74%),
-        radial-gradient(ellipse 40% 35% at 78% 86%, rgba(150,202,184,.16), transparent 75%),
-        radial-gradient(ellipse 34% 36% at 18% 84%, rgba(232,220,188,.24), transparent 72%);
-      filter: blur(28px);
+        radial-gradient(ellipse 65% 70% at 50% 0%, rgba(83,82,80,.23), transparent 72%),
+        #1f1e1c;
+    }
+    .mesh {
+      position: absolute;
+      z-index: -1;
+      inset: -20%;
+      pointer-events: none;
+      background:
+        radial-gradient(ellipse 34% 42% at 14% 20%, rgba(109,108,105,.22), transparent 74%),
+        radial-gradient(ellipse 38% 42% at 86% 22%, rgba(83,82,80,.22), transparent 76%),
+        radial-gradient(ellipse 42% 38% at 78% 88%, rgba(59,58,56,.42), transparent 76%),
+        radial-gradient(ellipse 34% 38% at 12% 86%, rgba(109,108,105,.13), transparent 74%);
+      filter: blur(42px);
       transform: translate3d(0,0,0) scale(1.08);
-      animation: mesh-drift 22s ease-in-out infinite alternate;
+      animation: mesh-drift 26s ease-in-out infinite alternate;
     }
     .grain {
+      position: absolute;
       z-index: -1;
-      opacity: .15;
-      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.15'/%3E%3C/svg%3E");
+      inset: 0;
+      pointer-events: none;
+      opacity: .08;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.2'/%3E%3C/svg%3E");
     }
     .hero {
-      width: min(100%, 690px);
+      width: min(100%, 650px);
       margin: auto;
       text-align: center;
-      animation: hero-enter .75s cubic-bezier(.2,.8,.2,1) both;
-    }
-    .brand {
-      display: inline-flex;
-      align-items: center;
-      gap: 9px;
-      margin-bottom: 42px;
-      color: #393832;
-      font: 800 17px var(--display);
-      letter-spacing: -.065em;
-    }
-    .brand-mark {
-      display: grid;
-      width: 25px;
-      height: 25px;
-      place-items: center;
-      border-radius: 8px;
-      background: var(--ink);
-      color: var(--accent);
-    }
-    .brand-mark svg { width: 14px; height: 14px; }
-    .eyebrow {
-      display: inline-flex;
-      align-items: center;
-      gap: 9px;
-      margin-bottom: 20px;
-      color: #66645d;
-      font-size: 11px;
-      font-weight: 700;
-      letter-spacing: .12em;
-      text-transform: uppercase;
-    }
-    .live-dot {
-      width: 7px;
-      height: 7px;
-      border-radius: 50%;
-      background: #91bf4b;
-      box-shadow: 0 0 0 4px rgba(145,191,75,.16);
+      animation: rise-in .7s cubic-bezier(.2,.8,.2,1) both;
     }
     h1 {
-      max-width: 650px;
+      max-width: 620px;
       margin: 0 auto;
-      font: 600 clamp(42px, 6.1vw, 66px)/1.06 var(--display);
-      letter-spacing: -.075em;
+      font: 500 clamp(42px, 6vw, 64px)/1.08 var(--display);
+      letter-spacing: -.07em;
+      text-wrap: balance;
     }
-    h1 span { display: block; }
     .description {
       max-width: 540px;
-      margin: 22px auto 0;
-      color: #77756f;
-      font-size: 16px;
-      line-height: 1.7;
+      margin: 20px auto 0;
+      color: #bfbdbb;
+      font-size: clamp(14px, 1.5vw, 16px);
+      line-height: 1.65;
+      text-wrap: pretty;
     }
-    .signup {
-      width: min(100%, 465px);
-      margin: 32px auto 0;
-    }
+    .signup { width: min(100%, 460px); margin: 30px auto 0; }
     .field-shell {
-      position: relative;
       display: flex;
       min-height: 62px;
       align-items: center;
       padding: 6px;
-      border: 1px solid rgba(31,30,28,.055);
+      border: 1px solid rgba(248,247,244,.055);
       border-radius: 999px;
-      background: rgba(255,255,255,.8);
-      box-shadow: 0 12px 38px rgba(49,48,42,.075), inset 0 1px 0 rgba(255,255,255,.9);
+      background: rgba(41,40,38,.88);
+      box-shadow: 0 14px 44px rgba(0,0,0,.2), inset 0 1px 0 rgba(255,255,255,.025);
       backdrop-filter: blur(18px);
-      transition: border-color .2s, box-shadow .2s, transform .2s;
+      transition: border-color .2s, box-shadow .2s, background .2s;
     }
     .field-shell:focus-within {
-      border-color: rgba(128,157,73,.55);
-      box-shadow: 0 14px 42px rgba(49,48,42,.09), 0 0 0 4px rgba(199,243,107,.17);
+      border-color: rgba(248,247,244,.25);
+      box-shadow: 0 14px 44px rgba(0,0,0,.24), 0 0 0 4px rgba(248,247,244,.055);
     }
-    .field-shell.invalid {
-      border-color: rgba(180,35,42,.55);
-      box-shadow: 0 0 0 4px rgba(180,35,42,.08);
-      animation: nudge .24s ease-in-out;
-    }
+    .field-shell.invalid { border-color: #c4536a; animation: nudge .24s ease-in-out; }
     .email {
       width: 100%;
       min-width: 0;
@@ -156,7 +122,7 @@
       color: var(--ink);
       font-size: 16px;
     }
-    .email::placeholder { color: #9b9992; opacity: 1; }
+    .email::placeholder { color: #878683; opacity: 1; }
     .join-button {
       display: inline-flex;
       flex: 0 0 auto;
@@ -168,88 +134,64 @@
       padding: 0 19px;
       border: 0;
       border-radius: 999px;
-      background: var(--ink);
-      color: #fff;
+      background: #f8f7f4;
+      color: #1f1e1c;
       font-size: 12px;
       font-weight: 700;
       cursor: pointer;
-      transition: flex .42s cubic-bezier(.2,.8,.2,1), min-width .42s cubic-bezier(.2,.8,.2,1), background .2s, transform .2s, opacity .2s;
+      transition: flex .42s cubic-bezier(.2,.8,.2,1), min-width .42s cubic-bezier(.2,.8,.2,1), background .2s, transform .2s;
     }
-    .join-button:hover { background: #34332e; transform: translateY(-1px); }
+    .join-button:hover { background: #ecebe8; transform: translateY(-1px); }
     .join-button:active { transform: scale(.985); }
     .join-button:disabled { cursor: wait; }
     .join-button svg { width: 14px; height: 14px; }
-    .field-shell.success { border-color: rgba(128,157,73,.28); }
-    .field-shell.success .email { opacity: 0; width: 0; padding: 0; }
+    .field-shell.success .email { width: 0; padding: 0; opacity: 0; }
     .field-shell.success .join-button {
       flex: 1 1 100%;
       min-width: 100%;
-      background: #dff2c2;
-      color: #34501e;
+      background: #d9d7d4;
+      color: #1f1e1c;
       cursor: default;
       transform: none;
     }
     .field-shell.success .join-button svg { display: none; }
     .form-note {
-      min-height: 22px;
+      min-height: 20px;
       margin: 13px 8px 0;
-      color: #85827b;
+      color: #a3a19f;
       font-size: 11px;
       line-height: 1.55;
     }
-    .form-note.error { color: #a52c31; }
-    .form-note.success { color: #527d2d; }
-    .consent-note {
-      max-width: 430px;
-      margin: 12px auto 0;
-      color: #96938c;
-      font-size: 10px;
-      line-height: 1.6;
-    }
+    .form-note.error { color: #e8909c; }
+    .form-note.success { color: #d9d7d4; }
     .proof {
       display: inline-flex;
       align-items: center;
       justify-content: center;
       gap: 10px;
-      margin-top: 48px;
-      color: #77756f;
+      margin-top: 46px;
+      color: #bfbdbb;
       font-size: 11px;
     }
-    .proof-mark {
-      display: flex;
-      align-items: center;
-      padding-left: 4px;
-    }
-    .proof-mark i {
+    .proof-avatars { display: flex; align-items: center; padding-left: 4px; }
+    .proof-avatars i {
       width: 25px;
       height: 25px;
       margin-left: -4px;
-      border: 2px solid rgba(248,247,244,.9);
+      border: 2px solid #1f1e1c;
       border-radius: 50%;
-      background: linear-gradient(135deg, #d9f59c, #a4d4b0 55%, #d6e9a2);
-      box-shadow: 0 2px 7px rgba(31,30,28,.08);
+      background: linear-gradient(135deg,#878683,#535250);
+      box-shadow: 0 2px 9px rgba(0,0,0,.2);
     }
-    .proof-mark i:nth-child(2) { background: linear-gradient(135deg,#d8eaa0,#c5d7e8); }
-    .proof-mark i:nth-child(3) { background: linear-gradient(135deg,#c7f36b,#d8c6a5); }
-    .proof-mark i:nth-child(4) { background: linear-gradient(135deg,#b6dfc6,#dce9a2); }
-    .proof-text { color: #77756f; }
-    .proof-text strong { color: #393832; font-weight: 700; }
-    .bottom-note {
-      position: absolute;
-      right: 22px;
-      bottom: 20px;
-      left: 22px;
-      color: #a09d95;
-      font-size: 10px;
-      text-align: center;
-    }
-    .bottom-note a { color: #77756f; text-decoration: underline; text-decoration-color: rgba(119,117,111,.35); text-underline-offset: 3px; }
+    .proof-avatars i:nth-child(2) { background: linear-gradient(135deg,#a3a19f,#6d6c69); }
+    .proof-avatars i:nth-child(3) { background: linear-gradient(135deg,#6d6c69,#3b3a38); }
+    .proof-avatars i:nth-child(4) { background: linear-gradient(135deg,#bfbdbb,#6d6c69); }
     @keyframes mesh-drift {
-      0% { transform: translate3d(-2%, -1%, 0) scale(1.08) rotate(-2deg); }
-      100% { transform: translate3d(2%, 1%, 0) scale(1.16) rotate(2deg); }
+      from { transform: translate3d(-2%,-1%,0) scale(1.08) rotate(-2deg); }
+      to { transform: translate3d(2%,1%,0) scale(1.16) rotate(2deg); }
     }
-    @keyframes hero-enter {
-      from { opacity: 0; transform: translateY(14px); }
+    @keyframes rise-in {
+      from { opacity: 0; transform: translateY(12px); }
       to { opacity: 1; transform: translateY(0); }
     }
     @keyframes nudge {
@@ -258,18 +200,15 @@
       70% { transform: translateX(3px); }
     }
     @media (max-width: 560px) {
-      .scene { padding: 32px 20px 58px; }
-      .brand { margin-bottom: 34px; }
-      .eyebrow { margin-bottom: 17px; font-size: 10px; }
-      h1 { font-size: clamp(39px, 11vw, 52px); }
-      .description { margin-top: 17px; font-size: 14px; line-height: 1.65; }
-      .signup { margin-top: 26px; }
+      .scene { padding: 30px 20px; }
+      h1 { max-width: 340px; font-size: clamp(38px, 10.5vw, 48px); line-height: 1.08; }
+      .description { max-width: 340px; margin-top: 16px; font-size: 13px; line-height: 1.55; }
+      .signup { margin-top: 25px; }
       .field-shell { min-height: 58px; padding: 5px; }
       .email { height: 46px; padding: 0 13px; font-size: 16px; }
       .join-button { min-width: 108px; min-height: 46px; padding: 0 14px; font-size: 11px; }
       .proof { margin-top: 38px; font-size: 10px; }
-      .proof-mark i { width: 22px; height: 22px; }
-      .bottom-note { bottom: 13px; font-size: 9px; }
+      .proof-avatars i { width: 23px; height: 23px; }
     }
     @media (max-width: 360px) {
       .scene { padding-right: 14px; padding-left: 14px; }
@@ -291,30 +230,23 @@
     <div class="mesh" aria-hidden="true"></div>
     <div class="grain" aria-hidden="true"></div>
     <section class="hero" aria-labelledby="hero-title">
-      <a class="brand" href="/" aria-label="Fondeo, accueil">
-        <span class="brand-mark"><svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M11 1.5 3.5 11h6l-.5 7.5L16.5 8h-6z" fill="currentColor"/></svg></span>
-        fondeo
-      </a>
-      <div class="eyebrow"><span class="live-dot" aria-hidden="true"></span> Bientôt disponible · BETA Fondeo</div>
-      <h1 id="hero-title"><span>Votre activité gaming,</span><span>bientôt plus simple.</span></h1>
-      <p class="description">Fondeo prépare une nouvelle façon de gérer votre activité de revendeur. Laissez votre e-mail pour recevoir l’annonce du lancement de la BETA et les prochaines mises à jour.</p>
+      <h1 id="hero-title">La BETA Fondeo arrive bientôt.</h1>
+      <p class="description">Laissez votre e-mail pour être informé du lancement et des prochaines mises à jour.</p>
       <form class="signup" id="waitlist-form" novalidate>
         <div class="field-shell" id="field-shell">
-          <input class="email" id="wl-email" name="email" type="email" inputmode="email" autocomplete="email" enterkeyhint="send" maxlength="254" placeholder="vous@exemple.com" aria-label="Votre adresse e-mail" aria-describedby="form-note consent-note" required>
+          <input class="email" id="wl-email" name="email" type="email" inputmode="email" autocomplete="email" enterkeyhint="send" maxlength="254" placeholder="you@company.com" aria-label="Votre adresse e-mail" aria-describedby="form-note" required>
           <button class="join-button" id="wl-submit" type="submit">
             <span id="button-label">Rejoindre la liste</span>
             <svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M4 10h11m-4-4 4 4-4 4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
           </button>
         </div>
-        <p class="form-note" id="form-note" role="status" aria-live="polite">Un e-mail pour le lancement, puis les actualités importantes de Fondeo.</p>
-        <p class="consent-note" id="consent-note">En rejoignant la liste, vous acceptez de recevoir par e-mail les annonces de lancement de la BETA et les mises à jour de Fondeo.</p>
+        <p class="form-note" id="form-note" role="status" aria-live="polite">Un e-mail au lancement. Les mises à jour importantes. Rien de plus.</p>
       </form>
-      <div class="proof" aria-label="Liste d’attente ouverte">
-        <span class="proof-mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
-        <span class="proof-text"><strong>La liste est ouverte.</strong> Soyez informé dès le lancement.</span>
+      <div class="proof" aria-label="Liste d’attente Fondeo">
+        <span class="proof-avatars" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+        <span>Rejoignez la liste d'attente Fondeo</span>
       </div>
     </section>
-    <p class="bottom-note">© <span id="year"></span> Fondeo · <a href="/terms">Confidentialité & conditions</a></p>
   </main>
   <script>
     (function () {
@@ -327,51 +259,49 @@
       var label = document.getElementById('button-label');
       var note = document.getElementById('form-note');
       var submitted = false;
-      document.getElementById('year').textContent = new Date().getFullYear();
 
-      function showError(text) {
+      function showError(message) {
         shell.classList.add('invalid');
         note.className = 'form-note error';
-        note.textContent = text;
+        note.textContent = message;
         email.setAttribute('aria-invalid', 'true');
       }
       function clearError() {
         shell.classList.remove('invalid');
         note.className = 'form-note';
-        note.textContent = 'Un e-mail pour le lancement, puis les actualités importantes de Fondeo.';
+        note.textContent = 'Un e-mail au lancement. Les mises à jour importantes. Rien de plus.';
         email.removeAttribute('aria-invalid');
       }
       function validEmail() {
-        var value = email.value.trim();
-        return email.validity.valid && value.length > 0;
+        return email.validity.valid && email.value.trim().length > 0;
       }
       email.addEventListener('input', function () {
         if (email.getAttribute('aria-invalid') === 'true' && validEmail()) clearError();
       });
       email.addEventListener('blur', function () {
-        if (email.value.trim() && !validEmail()) showError('Vérifiez le format de votre adresse e-mail.');
+        if (email.value.trim() && !validEmail()) showError('Vérifiez votre adresse e-mail.');
       });
       form.addEventListener('submit', function (event) {
         event.preventDefault();
         if (submitted || button.disabled) return;
         if (!validEmail()) {
-          showError(email.value.trim() ? 'Vérifiez le format de votre adresse e-mail.' : 'Saisissez votre adresse e-mail pour rejoindre la liste.');
+          showError(email.value.trim() ? 'Vérifiez votre adresse e-mail.' : 'Saisissez votre adresse e-mail.');
           email.focus();
           return;
         }
         button.disabled = true;
-        label.textContent = 'Inscription…';
+        label.textContent = 'Envoi…';
         note.className = 'form-note';
-        note.textContent = 'Enregistrement de votre adresse e-mail…';
+        note.textContent = 'Un instant…';
         fetch(apiBase + '/waitlist', {
           method: 'POST',
           headers: { 'Accept': 'application/json', 'Content-Type': 'application/json' },
           credentials: 'include',
           body: JSON.stringify({ email: email.value.trim().toLowerCase(), consent: true })
         }).then(function (response) {
-          if (response.status === 202 || response.ok) return response;
+          if (response.ok) return response;
           return response.json().catch(function () { return {}; }).then(function (problem) {
-            var error = new Error(problem.detail || problem.title || 'Votre inscription n’a pas pu être enregistrée.');
+            var error = new Error(problem.detail || problem.title || 'Impossible de vous inscrire pour le moment.');
             error.status = response.status;
             throw error;
           });
@@ -381,18 +311,16 @@
           shell.classList.add('success');
           email.value = '';
           email.disabled = true;
-          button.disabled = true;
           label.textContent = 'Vous êtes sur la liste !';
           note.className = 'form-note success';
-          note.textContent = 'Merci ! Nous vous écrirons dès que la BETA ouvrira et lors des prochaines actualités.';
+          note.textContent = 'Merci ! À très bientôt.';
           email.removeAttribute('aria-invalid');
         }).catch(function (error) {
           button.disabled = false;
           label.textContent = 'Réessayer';
-          var text = error.status === 429
-            ? 'Trop de tentatives depuis cette connexion. Réessayez un peu plus tard.'
-            : error.message || 'Impossible de joindre Fondeo. Vérifiez votre connexion puis réessayez.';
-          showError(text);
+          showError(error.status === 429
+            ? 'Réessayez dans quelques instants.'
+            : error.message || 'Vérifiez votre connexion puis réessayez.');
         });
       });
     })();
