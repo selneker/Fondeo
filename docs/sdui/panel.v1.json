@@ -1,7 +1,7 @@
 {
   "schema": "fondeo.sdui/v1",
   "version": 1,
-  "generatedAt": "2026-12-06",
+  "generatedAt": "2026-12-09",
   "app": {
     "name": "Fondeo Panel",
     "apiBase": "/v1",
@@ -80,7 +80,9 @@
     "ApiKeyScope": ["READ", "WRITE", "VERIFY_ONLY"],
     "ApiKeyStatus": ["active", "revoked", "expired"],
     "PlayerCheckStatus": ["SUCCESS", "NOT_FOUND", "ERROR"],
-    "UpstreamKind": ["TOPUP", "PLAYER_LOOKUP"]
+    "UpstreamKind": ["TOPUP", "PLAYER_LOOKUP"],
+    "Cohort": ["RESELLER", "FUN"],
+    "InvitationStatus": ["active", "used", "revoked", "expired"]
   },
   "statusStyles": {
     "order": {
@@ -95,6 +97,12 @@
       "PAST_DUE": { "tone": "warning", "label": "Payment failed" },
       "CANCELED": { "tone": "neutral", "label": "Canceled" },
       "EXPIRED": { "tone": "danger", "label": "Expired" }
+    },
+    "invitation": {
+      "active": { "tone": "success", "label": "Active" },
+      "used": { "tone": "neutral", "label": "Used" },
+      "revoked": { "tone": "neutral", "label": "Revoked" },
+      "expired": { "tone": "danger", "label": "Expired" }
     }
   },
   "entities": {
@@ -176,11 +184,12 @@
           { "name": "email", "type": "email", "required": true },
           { "name": "password", "type": "password", "required": true, "min": 10, "help": "10 characters minimum" },
           { "name": "name", "type": "text", "required": true, "min": 2, "max": 80 },
-          { "name": "organizationName", "type": "text", "required": true, "min": 2, "max": 80 }
+          { "name": "organizationName", "type": "text", "required": true, "min": 2, "max": 80 },
+          { "name": "invitationCode", "type": "text", "required": true, "min": 8, "max": 200, "help": "Beta is invite-only: ask Fondeo for a code" }
         ] }
       ],
       "actions": [
-        { "id": "register", "label": "Start 14-day trial", "method": "POST", "path": "/auth/register", "body": { "email": "$form.email", "password": "$form.password", "name": "$form.name", "organizationName": "$form.organizationName" }, "onSuccess": [{ "navigate": "/dashboard", "banner": { "tone": "info", "message": "Trial started: verify your email to unlock billing and API keys" } }] }
+        { "id": "register", "label": "Start 14-day trial", "method": "POST", "path": "/auth/register", "body": { "email": "$form.email", "password": "$form.password", "name": "$form.name", "organizationName": "$form.organizationName", "invitationCode": "$form.invitationCode" }, "onError": { "INVALID_TOKEN": { "field": "invitationCode", "message": "Invalid or expired invitation code" } }, "onSuccess": [{ "navigate": "/dashboard", "banner": { "tone": "info", "message": "Trial started: verify your email to unlock billing and API keys" } }] }
       ]
     },
     {
@@ -616,6 +625,34 @@
         { "id": "toggle-provider", "method": "PATCH", "path": "/admin/providers/$row.code", "body": { "enabled": "!row.enabled" }, "onSuccess": [{ "invalidate": ["providers"] }] },
         { "id": "sync-catalog", "label": "Sync catalog", "method": "POST", "path": "/admin/catalog/sync", "confirm": "Refresh games and products from the upstream?", "onSuccess": [{ "toast": "Catalog synchronized" }] },
         { "id": "create-provider", "method": "POST", "path": "/admin/providers", "fields": ["code", "name", "kind", "enabled", "priority", "baseUrl"] }
+      ]
+    },
+    {
+      "id": "admin.invitations",
+      "route": "/admin/invitations",
+      "title": "Invitations",
+      "auth": "session",
+      "requires": ["capability:isSuperAdmin"],
+      "data": [{ "key": "invitations", "method": "GET", "path": "/admin/invitations", "query": { "page": "$state.page" } }],
+      "derive": { "row.status": "row.usedAt ? 'used' : row.revokedAt ? 'revoked' : (row.expiresAt <= now ? 'expired' : 'active')" },
+      "ui": [
+        { "type": "table", "source": "invitations.data", "columns": [
+          { "key": "createdAt", "format": "date" }, { "key": "email" }, { "key": "cohort" },
+          { "key": "expiresAt", "format": "date" }, { "key": "status", "format": "status" }, { "key": "note" }
+        ], "rowActions": [
+          { "label": "Revoke", "when": "row.status === 'active'", "action": "revoke" }
+        ] },
+        { "type": "secret-reveal", "when": "state.created", "value": "state.created.code", "warning": "This code is shown once; give it to the reseller", "acknowledgeLabel": "I stored it" }
+      ],
+      "create": { "fields": [
+        { "name": "email", "type": "email", "required": false, "help": "Optional: bind the code to this address" },
+        { "name": "cohort", "type": "select", "optionsFrom": "enums.Cohort", "default": "RESELLER" },
+        { "name": "expiresInDays", "type": "number", "min": 1, "max": 365, "default": 7 },
+        { "name": "note", "type": "text", "max": 500, "required": false }
+      ] },
+      "actions": [
+        { "id": "create", "method": "POST", "path": "/admin/invitations", "body": { "email": "$form.email", "cohort": "$form.cohort", "expiresInDays": "$form.expiresInDays", "note": "$form.note" }, "onSuccess": [{ "bind": "state.created", "from": "response" }, { "invalidate": ["invitations"] }] },
+        { "id": "revoke", "method": "POST", "path": "/admin/invitations/$row.id/revoke", "confirm": "Revoke this code? It can no longer be used", "onSuccess": [{ "invalidate": ["invitations"] }] }
       ]
     }
   ],
