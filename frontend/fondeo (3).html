@@ -3525,10 +3525,12 @@ body.auth-only #panel-view > .auth { margin: auto; }
         heatPromise,
         api('GET', '/wallet'),
         api('GET', '/orders', { query: { page: 1, pageSize: 8 } }),
-        api('GET', '/orders', { query: { status: 'SUCCESS', from: new Date(Date.now() - rangeDays(ui.range) * 86400000).toISOString(), page: 1, pageSize: 100 } })
+        api('GET', '/orders', { query: { status: 'SUCCESS', from: new Date(Date.now() - rangeDays(ui.range) * 86400000).toISOString(), page: 1, pageSize: 100 } }),
+        gamesCache()
       ]).then(function (r) {
         if (seq !== state.renderSeq) return;
         var sub = r[0], stats = r[1], heatStats = r[2], wallet = r[3], recent = r[4], completed = r[5];
+        state.games = r[6] || state.games || [];
         state._subCache = sub;
         dashboardOrders = (completed && completed.data) || [];
         spendComplete = !completed.meta || Number(completed.meta.total || 0) <= dashboardOrders.length;
