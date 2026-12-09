@@ -2154,10 +2154,24 @@ body.auth-only #panel-view > .auth { margin: auto; }
     for (var h in (opts.headers || {})) if (Object.prototype.hasOwnProperty.call(opts.headers, h)) headers[h] = opts.headers[h];
     if (state.token) headers['Authorization'] = 'Bearer ' + state.token;
     if (state.orgId) headers['x-organization-id'] = state.orgId;
-    return fetch(API_BASE + path + toQuery(opts.query), {
+    var url = API_BASE + path + toQuery(opts.query);
+    var init = {
       method: method, headers: headers, credentials: 'include',
       body: opts.body !== undefined ? JSON.stringify(opts.body) : undefined
-    }).then(function (res) {
+    };
+    /* The API runs on a free instance that stops when idle and needs up to a
+       minute to boot. Reads are safe to replay, so keep trying while it wakes
+       up instead of telling the user the server is down. Writes are never
+       replayed: a duplicate top-up is worse than an error message. */
+    var waits = (method === 'GET' || method === 'HEAD' || path === '/auth/login') ? [5000, 10000, 15000, 20000] : [];
+    function send(left) {
+      return fetch(url, init).catch(function (e) {
+        if (!left.length) throw e;
+        return new Promise(function (resolve) { setTimeout(resolve, left[0]); })
+          .then(function () { return send(left.slice(1)); });
+      });
+    }
+    return send(waits).then(function (res) {
       if (res.status === 204) return { __noContent: true };
       return res.text().then(function (txt) {
         var data = null;
@@ -2175,7 +2189,7 @@ body.auth-only #panel-view > .auth { margin: auto; }
       });
     }).catch(function (e) {
       if (e && e.code && e.code !== 'NETWORK_ERROR' && e.status) throw e;
-      throw httpErr('NETWORK_ERROR', 'API injoignable', 0, 'Impossible de contacter l’API Fondeo (' + API_BASE + '). Vérifiez que le serveur est en ligne.');
+      throw httpErr('NETWORK_ERROR', 'API injoignable', 0, 'Impossible de contacter l’API Fondeo (' + API_BASE + '). Le serveur est peut-être en train de démarrer : patientez une minute puis réessayez.');
     });
   }
 
@@ -5217,6 +5231,9 @@ body.auth-only #panel-view > .auth { margin: auto; }
       onRoute();
     });
   } else {
+    /* Wake the free API instance while the visitor reads the page, so the first
+       login does not have to wait for the whole cold start. */
+    fetch(API_BASE.replace(/\/v1\/?$/, '') + '/health', { method: 'GET' }).catch(function () {});
     onRoute();
   }
 })();

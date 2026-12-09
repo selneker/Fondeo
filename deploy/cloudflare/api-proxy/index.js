@@ -4,7 +4,49 @@
  * It exists so the API lives on the project's own hostname without a manual
  * DNS record, and so the panel keeps calling https://api.fondeo.store/v1.
  * Point UPSTREAM elsewhere (VPS + cloudflared tunnel) and the hostname stays.
+ *
+ * The Render instance is on the free plan: it stops when idle and needs about
+ * a minute to boot. While it boots, Render's edge answers without CORS headers,
+ * which the browser reports as a network failure. Synthesising a JSON 503 that
+ * carries CORS turns that into a readable "server is starting" message, and the
+ * cron trigger keeps the instance awake so it rarely happens at all.
  */
+
+const ALLOWED_ORIGINS = new Set([
+  'https://fondeo.store',
+  'https://www.fondeo.store',
+  'https://fondeo.selnekerdino.workers.dev',
+  'http://localhost:5173',
+  'http://localhost:3000',
+]);
+
+const JSON_HEADERS = { 'content-type': 'application/json; charset=utf-8' };
+
+function corsHeaders(request) {
+  const origin = request.headers.get('origin') || '';
+  if (!ALLOWED_ORIGINS.has(origin)) return {};
+  return {
+    'access-control-allow-origin': origin,
+    'access-control-allow-credentials': 'true',
+    'access-control-expose-headers': 'X-RateLimit-Limit,X-RateLimit-Remaining,X-RateLimit-Reset,Retry-After',
+    vary: 'Origin',
+  };
+}
+
+function wakingUp(request, upstreamError) {
+  return new Response(
+    JSON.stringify({
+      statusCode: 503,
+      code: 'API_WAKING_UP',
+      title: 'Le serveur Fondeo démarre',
+      detail:
+        'L’API était en veille et redémarre. Réessayez dans une minute — aucune action n’a été enregistrée.',
+      upstreamError: upstreamError || undefined,
+    }),
+    { status: 503, headers: { ...JSON_HEADERS, ...corsHeaders(request), 'cache-control': 'no-store' } },
+  );
+}
+
 export default {
   async fetch(request, env) {
     const incoming = new URL(request.url);
@@ -20,7 +62,23 @@ export default {
       init.body = request.body;
     }
 
-    const response = await fetch(upstream.toString(), init);
+    if (request.method === 'OPTIONS') {
+      const response = await fetch(upstream.toString(), init).catch(() => null);
+      if (response) return response;
+      return new Response(null, { status: 204, headers: corsHeaders(request) });
+    }
+
+    let response;
+    try {
+      response = await fetch(upstream.toString(), init);
+    } catch (error) {
+      return wakingUp(request, error && error.message);
+    }
+
+    // 502/503 come from Render's edge before the instance is ready.
+    if (response.status === 502 || response.status === 503) {
+      return wakingUp(request, 'render ' + response.status);
+    }
 
     // fetch() already decoded the body: passing these through would make the
     // browser try to decode it a second time.
@@ -33,5 +91,15 @@ export default {
       statusText: response.statusText,
       headers: out,
     });
+  },
+
+  // Keeps the free Render instance from stopping (it sleeps after 15 idle
+  // minutes). /health is liveness only, so it does not wake the Neon database.
+  async scheduled(event, env, ctx) {
+    ctx.waitUntil(
+      fetch(env.UPSTREAM + '/health', { headers: { 'user-agent': 'fondeo-keepalive' } })
+        .then((r) => r.text())
+        .catch(() => {}),
+    );
   },
 };
