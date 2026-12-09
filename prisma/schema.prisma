@@ -303,8 +303,8 @@ model Invitation {
 // can be deleted on request; an approved one is linked to the invitation it produced.
 model WaitlistEntry {
   id           String         @id @default(cuid())
-  name         String
-  whatsapp     String
+  name         String?
+  whatsapp     String?
   email        String
   gamesSold    String?
   volume       String?

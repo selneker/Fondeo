@@ -17,8 +17,8 @@ export interface CreateInvitationInput {
 }
 
 export interface WaitlistInput {
-  name: string;
-  whatsapp: string;
+  name?: string;
+  whatsapp?: string;
   email: string;
   gamesSold?: string;
   volume?: string;
@@ -111,8 +111,8 @@ export class InvitationsService {
   async submitWaitlist(input: WaitlistInput) {
     const entry = await this.prisma.waitlistEntry.create({
       data: {
-        name: input.name.trim(),
-        whatsapp: input.whatsapp.trim(),
+        name: input.name?.trim() || null,
+        whatsapp: input.whatsapp?.trim() || null,
         email: input.email.trim().toLowerCase(),
         gamesSold: input.gamesSold?.trim() || null,
         volume: input.volume?.trim() || null,
