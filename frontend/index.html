@@ -2592,6 +2592,7 @@ body.auth-only #panel-view > .auth { margin: auto; }
     'admin.organizations': { auth: 'session', admin: true, render: screenAdminOrgs },
     'admin.organization': { auth: 'session', admin: true, render: screenAdminOrg },
     'admin.operations': { auth: 'session', admin: true, render: screenAdminOps },
+    'admin.invitations': { auth: 'session', admin: true, render: screenAdminInvitations },
     'admin.wallet': { auth: 'session', admin: true, render: screenAdminWallet }
   };
   var ROUTE_PATTERNS = [
@@ -2617,6 +2618,7 @@ body.auth-only #panel-view > .auth { margin: auto; }
     [/^\/admin\/organizations$/, 'admin.organizations', []],
     [/^\/admin\/organizations\/([^\/]+)$/, 'admin.organization', ['id']],
     [/^\/admin\/operations$/, 'admin.operations', []],
+    [/^\/admin\/invitations$/, 'admin.invitations', []],
     [/^\/admin\/wallet$/, 'admin.wallet', []]
   ];
 
@@ -2727,6 +2729,7 @@ body.auth-only #panel-view > .auth { margin: auto; }
     ];
     if (state.me && state.me.isSuperAdmin) {
       items.push({ href: '#/admin/operations', label: 'Admin', icon: 'bolt' });
+      items.push({ href: '#/admin/invitations', label: 'Admin · invitations', icon: 'out' });
       items.push({ href: '#/admin/wallet', label: 'Admin · portefeuille', icon: 'wallet' });
     }
     items.push({ href: '#/settings/profile', label: 'Profil', icon: 'cal' });
@@ -3179,6 +3182,7 @@ body.auth-only #panel-view > .auth { margin: auto; }
         pwFieldHTML({ name: 'password', label: 'Mot de passe', required: true, autocomplete: 'new-password', placeholder: 'Choisir un mot de passe', help: '10 caractères minimum' }) +
         fieldHTML({ name: 'name', label: 'Votre nom', type: 'text', required: true, placeholder: 'Rina', autocomplete: 'name' }) +
         fieldHTML({ name: 'organizationName', label: 'Nom de la boutique', type: 'text', required: true, placeholder: 'Rina Games', autocomplete: 'organization' }) +
+        fieldHTML({ name: 'invitationCode', label: 'Code d’invitation', type: 'text', required: true, placeholder: 'Code reçu', help: 'La bêta est sur invitation : demandez un code à Fondeo.' }) +
         '<button class="btn btn--primary btn--block" type="submit" id="register-submit">Démarrer l’essai de 14 jours</button>' +
         '<p class="msg" id="register-msg" role="status" aria-live="polite"></p></form>',
       foot: 'J’ai déjà un compte ? <a href="#/login">Se connecter</a>'
@@ -3188,13 +3192,14 @@ body.auth-only #panel-view > .auth { margin: auto; }
     form.addEventListener('submit', function (e) {
       e.preventDefault();
       if (formBusy(e.target)) return;
-      var email = $('#f-email'), pw = $('#f-password'), name = $('#f-name'), org = $('#f-organizationName');
-      [email, pw, name, org].forEach(function (i) { setFieldErr(i, ''); });
+      var email = $('#f-email'), pw = $('#f-password'), name = $('#f-name'), org = $('#f-organizationName'), code = $('#f-invitationCode');
+      [email, pw, name, org, code].forEach(function (i) { setFieldErr(i, ''); });
       var bad = false;
       if (!isEmail(email.value.trim())) { setFieldErr(email, 'Entrez une adresse e-mail complète.'); bad = true; }
       if (pw.value.length < 10) { setFieldErr(pw, '10 caractères minimum.'); bad = true; }
       if (!name.value.trim()) { setFieldErr(name, 'Votre nom est requis.'); bad = true; }
       if (!org.value.trim()) { setFieldErr(org, 'Le nom de la boutique est requis.'); bad = true; }
+      if (!code.value.trim()) { setFieldErr(code, 'Le code d’invitation est requis.'); bad = true; }
       if (bad) return;
       var btn = $('#register-submit');
       btnLoading(btn, true);
@@ -3202,7 +3207,8 @@ body.auth-only #panel-view > .auth { margin: auto; }
         email: email.value.trim().toLowerCase(),
         password: pw.value,
         name: name.value.trim(),
-        organizationName: org.value.trim()
+        organizationName: org.value.trim(),
+        invitationCode: code.value.trim()
       } })
         .then(function (res) {
           saveSession(res.session && res.session.sessionToken);
@@ -3216,6 +3222,7 @@ body.auth-only #panel-view > .auth { margin: auto; }
         .catch(function (err) {
           btnLoading(btn, false);
           handleErr(err, { form: form });
+          if (err.code === 'INVALID_TOKEN') { setFieldErr($('#f-invitationCode'), 'Code d’invitation invalide ou expiré.'); return; }
           if (err.code !== 'VALIDATION_ERROR' && err.code !== 'RATE_LIMITED') formMsg($('#register-msg'), false, err.detail || err.title || 'Inscription impossible.');
         });
     });
@@ -4964,6 +4971,73 @@ body.auth-only #panel-view > .auth { margin: auto; }
       });
     }
 
+    return load();
+  }
+
+  function screenAdminInvitations(view, route, seq) {
+    var ui = { page: 1 };
+    view.innerHTML =
+      phead('Invitations', 'Codes à usage unique pour la bêta (super admin).') +
+      '<div id="ai-reveal"></div>' +
+      '<div class="card"><h3 class="card__title">Créer une invitation</h3>' +
+      '<form id="ai-form" novalidate><div class="fgrid">' +
+      fieldHTML({ name: 'email', label: 'E-mail (optionnel)', type: 'email', placeholder: 'Réservé à cette adresse' }) +
+      fieldHTML({ name: 'cohort', label: 'Cohorte', type: 'select', options: ['RESELLER', 'FUN'], value: 'RESELLER' }) +
+      fieldHTML({ name: 'expiresInDays', label: 'Validité (jours)', type: 'number', min: 1, max: 365, value: 7 }) +
+      fieldHTML({ name: 'note', label: 'Note', type: 'text', max: 500 }) +
+      '</div><div class="form-foot"><button class="btn btn--secondary" type="submit">Créer le code</button></div>' +
+      '<p class="msg" id="ai-msg" role="status" aria-live="polite"></p></form></div>' +
+      '<div class="card"><h3 class="card__title">Codes existants</h3><div id="ai-table"><div class="skl"><i></i><i></i><i></i></div></div><div id="ai-pgn"></div></div>';
+    function load() {
+      return api('GET', '/admin/invitations', { query: { page: ui.page } }).then(function (res) {
+        if (seq !== state.renderSeq) return;
+        var rows = (res && res.data) || [];
+        $('#ai-table').innerHTML = tableHTML([
+          { label: 'Créée le' }, { label: 'E-mail' }, { label: 'Cohorte' }, { label: 'Expire le' },
+          { label: 'Statut' }, { label: 'Note' }, { label: '' }
+        ], rows, function (inv) {
+          var status = inv.usedAt ? 'used' : inv.revokedAt ? 'revoked' : (new Date(inv.expiresAt) <= new Date() ? 'expired' : 'active');
+          return '<tr><td>' + fmtDate(inv.createdAt, false) + '</td><td>' + esc(inv.email || '—') + '</td>' +
+            '<td>' + esc(inv.cohort) + '</td><td>' + fmtDate(inv.expiresAt, false) + '</td>' +
+            '<td>' + badge(status, { active: ['success', 'Active'], used: ['neutral', 'Utilisée'], revoked: ['neutral', 'Révoquée'], expired: ['danger', 'Expirée'] }) + '</td>' +
+            '<td class="wrap">' + esc(inv.note || '—') + '</td>' +
+            '<td>' + (status === 'active' ? '<button type="button" class="rowact rowact--danger" data-revoke="' + esc(inv.id) + '">Révoquer</button>' : '') + '</td></tr>';
+        });
+        bindPagination($('#ai-pgn'), res && res.meta, function (p) { ui.page = p; load(); });
+      }).catch(function (err) { if (seq === state.renderSeq) handleErr(err, { refetch: load }); });
+    }
+    function reveal(code) {
+      $('#ai-reveal').innerHTML = '<div class="card"><h3 class="card__title">Code créé</h3>' +
+        '<p class="reveal-note">Ce code n’est affiché qu’une seule fois. Transmettez-le au revendeur.</p>' +
+        '<div class="reveal">' + esc(code) + '</div>' +
+        '<button class="btn btn--secondary btn--sm" type="button" id="ai-ack">Je l’ai noté</button></div>';
+      $('#ai-ack').addEventListener('click', function () { $('#ai-reveal').innerHTML = ''; });
+      $('#ai-reveal').scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+    $('#ai-table').addEventListener('click', function (e) {
+      var rev = e.target.closest('[data-revoke]');
+      if (!rev) return;
+      confirmAction('Révoquer ce code ? Il ne pourra plus être utilisé.').then(function (ok) {
+        if (!ok) return;
+        api('POST', '/admin/invitations/' + encodeURIComponent(rev.getAttribute('data-revoke')) + '/revoke')
+          .then(function () { toast('Invitation révoquée.', 'ok'); return load(); })
+          .catch(function (err) { handleErr(err, { refetch: load }); });
+      });
+    });
+    $('#ai-form').addEventListener('submit', function (e) {
+      e.preventDefault();
+      if (formBusy(e.target)) return;
+      var body = { cohort: $('#f-cohort').value };
+      var email = $('#f-email').value.trim();
+      if (email) body.email = email;
+      var days = $('#f-expiresInDays').value;
+      if (days) body.expiresInDays = parseInt(days, 10);
+      var note = $('#f-note').value.trim();
+      if (note) body.note = note;
+      api('POST', '/admin/invitations', { body: body })
+        .then(function (res) { toast('Invitation créée.', 'ok'); if (res && res.code) reveal(res.code); return load(); })
+        .catch(function (err) { handleErr(err, { form: $('#ai-form'), refetch: load }); });
+    });
     return load();
   }
 
