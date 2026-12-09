@@ -3173,7 +3173,7 @@ body.auth-only #panel-view > .auth { margin: auto; }
     return Promise.resolve();
   }
 
-  function screenRegister(view) {
+  function screenRegister(view, route) {
     view.innerHTML = authShell({
       title: 'Créer un compte',
       sub: '14 jours d’essai complet, sans carte, sans engagement.',
@@ -3182,7 +3182,7 @@ body.auth-only #panel-view > .auth { margin: auto; }
         pwFieldHTML({ name: 'password', label: 'Mot de passe', required: true, autocomplete: 'new-password', placeholder: 'Choisir un mot de passe', help: '10 caractères minimum' }) +
         fieldHTML({ name: 'name', label: 'Votre nom', type: 'text', required: true, placeholder: 'Rina', autocomplete: 'name' }) +
         fieldHTML({ name: 'organizationName', label: 'Nom de la boutique', type: 'text', required: true, placeholder: 'Rina Games', autocomplete: 'organization' }) +
-        fieldHTML({ name: 'invitationCode', label: 'Code d’invitation', type: 'text', required: true, placeholder: 'Code reçu', help: 'La bêta est sur invitation : demandez un code à Fondeo.' }) +
+        fieldHTML({ name: 'invitationCode', label: 'Code d’invitation', type: 'text', required: true, value: route && route.query && route.query.invitationCode || '', placeholder: 'Code reçu', help: 'La bêta est sur invitation : demandez un code à Fondeo.' }) +
         '<button class="btn btn--primary btn--block" type="submit" id="register-submit">Démarrer l’essai de 14 jours</button>' +
         '<p class="msg" id="register-msg" role="status" aria-live="polite"></p></form>',
       foot: 'J’ai déjà un compte ? <a href="#/login">Se connecter</a>'
