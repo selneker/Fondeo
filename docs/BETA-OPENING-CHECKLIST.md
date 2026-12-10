@@ -18,8 +18,9 @@ Décisions de départ (à confirmer ou ajuster par le fondateur) :
   annonce 7.
 - **Développement continu** : on ne gèle plus la semaine après le 14. Les règles de
   release ci-dessous protègent l'ouverture sans arrêter le développement.
-- **Prospection automatisée** : cible de la semaine du 15 au 21 (annexe I) ; la séquence
-  manuelle reste le repli tant que le code n'est pas livré.
+- **Prospection automatisée** : livrée dans la PR #91 (annexe I) ; à activer seulement
+  après Resend vérifié + `APP_URL` posé. La séquence manuelle reste le repli tant que le
+  flag est à `false`.
 - Une seule personne applique les gestes d'infrastructure ; chaque action laisse une
   preuve dans le journal (annexe J).
 
@@ -60,7 +61,7 @@ défaut : ne pas créer de code avant le 21 (voir PR « invitation-expiry »).
 
 | Action fondateur | Preuve à classer | Critère d'arrêt |
 |---|---|---|
-| Lire l'état de production (lecture seule, annexe B) | sortie de `migrate status` : 2 migrations en attente (`90_`, `91_`) | autre écart → STOP |
+| Lire l'état de production (lecture seule, annexe B) | sortie de `migrate status` : 3 migrations en attente (`90_`, `91_`, `92_`) | autre écart → STOP |
 | Rejouer `migrate deploy` sur une **copie** de production | sortie « up to date » sur la copie | échec sur la copie → ne pas toucher la production |
 | Vérifier que `npm run db:seed` est idempotent sur la copie | sortie du seed, comptages inchangés | doublon créé → STOP |
 
@@ -82,7 +83,7 @@ Render est réactivé le temps de la répétition, **puis suspendu de nouveau**.
 | Action fondateur | Preuve à classer | Critère d'arrêt |
 |---|---|---|
 | Réactiver Render, attendre `/health/ready` | log de boot + réponse 200 | boot refusé → lire la variable manquante, corriger |
-| Appliquer `90_` et `91_` en production (annexe B) | `migrate status` = « up to date », index unique présent | migration échouée → restauration PITR, ouverture reportée |
+| Appliquer `90_`, `91_` et `92_` en production (annexe B) | `migrate status` = « up to date », index unique présent | migration échouée → restauration PITR, ouverture reportée |
 | Lancer le seed de production (annexe C) | sortie du seed, comptages | écart inattendu → STOP |
 | Vérifier le super-admin (annexe C) | connexion réussie + accès à `/admin/invitations` | connexion impossible → réinitialiser avant le 21 |
 | Mesurer l'IP client derrière les 2 proxys (annexe D) | `sessions.ip` vs IP publique du client | IP de proxy → corriger `TRUST_PROXY_HOPS` et re-mesurer |
@@ -104,7 +105,7 @@ gel :
 
 | Action | Preuve à classer | Critère d'arrêt |
 |---|---|---|
-| Avancer la prospection automatisée (annexe I) et les écrans non bloquants | PR, CI, captures | une PR casse l'inscription ou le panel → revert |
+| Relire et merger la prospection automatisée (PR #91) et les écrans non bloquants | PR, CI, captures | une PR casse l'inscription ou le panel → revert |
 | Relire le journal de preuves (annexe J) | cases cochées | une preuve manquante → la produire ou reporter |
 | Confirmer les 3 revendeurs (canal, identité, accord) | liste nominative interne | un revendeur muet → prévoir un remplaçant |
 
@@ -158,10 +159,12 @@ dans le dépôt, un ticket ou un message.
 | `MAIL_PROVIDER` | `resend` |
 | `RESEND_API_KEY` | clé réelle |
 | `MAIL_FROM` | `Fondeo <no-reply@fondeo.store>` (domaine vérifié) |
+| `PROSPECTION_ENABLED` | `false` au départ ; `true` après Resend vérifié (PR #91) |
 | `CACHE_DRIVER` | `redis` |
 | `QUEUE_DRIVER` | `bullmq` |
 | `REDIS_URL` | injecté par le Key Value `fondeo-redis` |
 | `CORS_ORIGINS` | `https://fondeo.store,https://www.fondeo.store` |
+| `APP_URL` | `https://api.fondeo.store` (liens e-mail ; **obligatoire** si la prospection est activée) |
 | `PANEL_URL` | `https://fondeo.store` |
 | `COOKIE_SECURE` | `true` |
 | `TRUST_PROXY_HOPS` | `1` au départ, à corriger après la mesure (annexe D) |
@@ -190,8 +193,8 @@ Source : `docs/PROD-MIGRATION-RUNBOOK.md`. Render **ne joue pas** les migrations
      npx prisma migrate status
    ```
 
-   Attendu : **2 migrations en attente** (`90_email_only_waitlist`,
-   `91_sms_match_unique`), aucune autre. Vérifier que l'hôte nommé est bien la
+   Attendu : **3 migrations en attente** (`90_email_only_waitlist`,
+   `91_sms_match_unique`, `92_waitlist_prospection`), aucune autre. Vérifier que l'hôte nommé est bien la
    production ; sinon, STOP.
 3. **Appliquer** :
 
@@ -309,24 +312,21 @@ monétaire non compris.
 Note : `ORDER_MAX_QUANTITY` a un minimum de 1 (config) : il ne peut pas servir de
 « bouton zéro ». La suspension Render est le seul coupe-circuit immédiat.
 
-## Annexe I — Prospection de la liste d'attente (manuelle puis automatisée)
+## Annexe I — Prospection de la liste d'attente (automatisée)
 
 Constat : la liste de production est **vide** (0 entrée au 2026-12-10). La prospection
 ne peut donc porter, au départ, que sur les inscriptions à venir.
 
-**Consentement — prérequis du 14/12.** Le formulaire public dit aujourd'hui :
+**Consentement — corrigé (PR #90).** Le formulaire public disait
 « Un e-mail au lancement. Les mises à jour importantes. Rien de plus. » Une prospection
-commerciale dépasse ce consentement. Comme la liste est vide, la correction est sans
-risque rétroactif. Remplacer la mention par :
+commerciale dépassait ce consentement. La mention est devenue :
 
 > « Un e-mail au lancement, les mises à jour importantes et nos offres. Rien d'autre. »
 
-et rappeler ce choix + un lien de désinscription dans chaque message. Correctif front à
-ouvrir en PR séparée **avant le 14** ; sinon, limiter les envois à l'annonce et aux
-mises à jour.
+La liste étant vide, aucune relecture de consentement rétroactif n'était nécessaire.
 
-**Séquence : 5 envois maximum en 14 jours.** Tant que l'automatisation n'est pas livrée,
-la séquence est manuelle :
+**Séquence : 5 envois maximum en 14 jours** (D0, D+2, D+5, D+9, D+13). Tant que
+`PROSPECTION_ENABLED=false`, la séquence reste manuelle :
 
 | Jour | Message | Objectif |
 |---|---|---|
@@ -336,10 +336,10 @@ la séquence est manuelle :
 | 23/12 (D+9) | ouverture + offre de lancement | convertir après l'ouverture |
 | 27/12 (D+13) | dernier rappel, places restantes | clôturer la campagne |
 
-### Automatisation — cible de la semaine du 15 au 21
+### Automatisation — livrée (PR #91)
 
-Le cahier §5 dit « aucune notification automatique » ; le fondateur a explicitement
-changé cette règle le 2026-12-10. La cible est un job interne, pas un outil externe.
+Le cahier §5 disait « aucune notification automatique » ; le fondateur a explicitement
+changé cette règle le 2026-12-10. C'est un job interne, pas un outil externe.
 
 **Données (migration 92, additive)** : `WaitlistEntry` gagne `unsubscribedAt DateTime?`,
 `prospectionStep Int @default(0)` (0 → 5) et `lastProspectionAt DateTime?`. Le
@@ -348,28 +348,30 @@ consentement reste `consentAt` (déjà en base).
 **Job** : `waitlist.prospection`, répétable toutes les 24 h via la file existante
 (`QueuePort.schedule`), même mécanisme que `order.reconcile` et `sms.retention`.
 
-**Éligibilité** : `consentAt` non nul, `unsubscribedAt` nul, `prospectionStep < 5`, et
+**Éligibilité** : statut `PENDING` (une entrée approuvée ou rejetée sort de la séquence),
+`consentAt` présent, `unsubscribedAt` nul, `prospectionStep < 5`, et
 `joursDepuis(createdAt) >= [0, 2, 5, 9, 13][prospectionStep]`.
 
-**Anti-doublon** : progression atomique (`updateMany where id + step courant`) ; le step
-n'avance qu'après un envoi réussi ; une erreur d'envoi laisse le step inchangé pour le
-lendemain.
+**Anti-doublon** : le step est **revendiqué avant l'envoi** (`updateMany where id + step`)
+pour qu'aucune seconde instance n'envoie deux fois ; un échec d'envoi **libère** la
+revendication et sera réessayé au prochain passage.
 
-**Désinscription** : lien signé HMAC-SHA256 (`entryId` + expiration, secret
+**Désinscription** : lien signé HMAC-SHA256 (`entryId` + expiration 90 j, secret
 `API_KEY_PEPPER`), route publique `GET /v1/waitlist/unsubscribe?token=...`, idempotente,
-qui renvoie une petite page HTML de confirmation. Aucun compte requis.
+page HTML statique. Aucun compte requis.
 
 **Garde-fous** : `PROSPECTION_ENABLED=false` par défaut (activation après Resend vérifié,
-le 17) ; maximum 100 e-mails par exécution ; un seul envoi par entrée et par jour ; texte
-seul (adaptateur Resend existant) ; arrêt immédiat si le fournisseur renvoie une erreur
-répétée.
+le 17) ; maximum 100 e-mails par exécution ; un seul envoi par entrée et par passage ;
+texte seul (adaptateur Resend existant) ; refus d'envoyer en production si `APP_URL`
+n'est pas une URL `https` (lien `localhost` inutilisable).
 
-**Tests attendus** : pas d'envoi sans consentement ; pas d'envoi si désinscrit ; le step
-n'avance qu'une fois sur deux exécutions ; jeton invalide → refus ; jeton valide →
-`unsubscribedAt` posé ; deux instances ne doublent pas l'envoi.
+**Tests livrés** (e2e, CI PostgreSQL) : 2 entrées → 1 e-mail chacune ; pas de renvoi
+avant D+2 ; désinscription idempotente ; jeton invalide → 400 ; entrées désinscrite et
+approuvée ignorées. Le job n'est pas planifié quand le flag est `false` (les tests
+appellent `runProspection()` directement).
 
-**Recette** : 3 entrées fictives sur une base de test, exécution du job, vérification des
-3 envois + du lien de désinscription, puis activation en production.
+**Activation** : `APP_URL=https://api.fondeo.store`, Resend vérifié, puis
+`PROSPECTION_ENABLED=true` et redémarrage.
 
 **Preuves et arrêt** : nombre d'envois/rebonds/désinscriptions par jour ; arrêt immédiat
 au premier désabonnement ou plainte, ou si le rebond dépasse 2 % — nettoyage avant toute
