@@ -87,11 +87,16 @@ La branche `production` ne doit jamais servir de bac à sable.
 
 ## 4. GitHub
 
-- `main` : 12 commits directs, aucune PR pour ceux-ci.
-- PR #27 à #41 : fusionnées, **aucune revue** ; CI de `main` rouge
-  (`DATABASE_URL_UNPOOLED` absent du job e2e), corrigée par la PR `fix/ci-unpooled-url`.
+- `main` : avance désormais par PR (squash). Tête `830b5a6` le 2026-12-10.
+- CI `main` : **verte** (`Typecheck and unit tests` + `End-to-end tests (PostgreSQL)`)
+  sur `830b5a6`. Le job e2e avait été réparé par #42 (URL non poolée) puis #66
+  (ordre des migrations).
+- `Workers Builds` (Cloudflare) : toujours rouge sur les PR (voir §5).
+- **`main` n'est PAS protégée** : `gh api repos/selneker/Fondeo/branches/main/protection`
+  → HTTP 404 « Branch not protected » (constaté le 2026-12-10).
+- Réglages de fusion : merge commit et squash autorisés ; **pas** de suppression
+  automatique des branches de tête (`delete_branch_on_merge: false`).
 - Aucun secret trouvé dans l'arbre suivi ; `.env` jamais versionné.
-- Protection de branche / collaborateurs : `NON VÉRIFIÉ` (à confirmer par le fondateur).
 
 ## 5. Exposition et checks
 
@@ -101,6 +106,25 @@ La branche `production` ne doit jamais servir de bac à sable.
 - `Workers Builds: fondeo` (Cloudflare) est **rouge sur les PR** depuis l'ajout de
   l'intégration ; il n'existait pas sur #41 et n'a créé aucun déploiement. Cause
   non lisible sans dashboard : `NON VÉRIFIÉ`. À régler/désactiver par le fondateur.
+- CI `main` (GitHub Actions) : `success` sur `830b5a6` (2026-12-10).
+
+## 7. Portes §11 — état et preuve (2026-12-10)
+
+| Porte §11 | État | Preuve |
+|---|---|---|
+| 4 revues indépendantes (a–d) | **partiel** | briefs `docs/reviews/` (#47) ; lots a/b/c revus ; **lot d partiel** (infra fait, front non) |
+| `main` protégée (PR + CI obligatoires) | **non** | `branches/main/protection` → HTTP 404 « Branch not protected » |
+| Env Render de production relu | **non** | §2 : toutes les valeurs encore `NON VÉRIFIÉ` |
+| Sauvegarde **restaurée** (test réel) | **non** | plan `docs/BACKUP-RESTORE.md` (#77) ; aucun jeton R2, aucun test exécuté |
+| Super-admin vérifié | **non** | — |
+| Parcours **bout-en-bout petite somme** | **non** | — |
+| CI `main` verte | **oui** | run GitHub Actions `success` sur `830b5a6` |
+| Ordre des migrations réparé | **oui** | #66 ; `migrate deploy` sur base neuve = **12 migrations** dans l'ordre |
+
+**Lot d (revue) — qui fait quoi** : la partie **infrastructure** (Worker, `render.yaml`,
+CI/migrations, en-têtes) a été revue par l'agent backend ; la partie **front**
+(sinks `innerHTML`, `frontend/config.js`) revient à **l'agent front** — l'agent
+backend ne modifie pas le front.
 
 ## 6. À compléter par le fondateur
 
