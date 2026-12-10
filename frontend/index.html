@@ -1404,7 +1404,7 @@ textarea { border-radius: var(--r-md); }
     }
     requestAnimationFrame(loop);
 
-    return { S: S, tune: tune, step: step, clamp: clamp, after: after, cancel: cancel, register: function (c) { comps.push(c); } };
+    return { S: S, tune: tune, step: step, clamp: clamp, after: after, cancel: cancel, register: function (c) { comps.push(c); return function () { var i = comps.indexOf(c); if (i > -1) comps.splice(i, 1); }; } };
   })();
 
   /* Dynamic Menu : largeur et hauteur ont chacune leur ressort, la hauteur un
@@ -4075,35 +4075,15 @@ textarea { border-radius: var(--r-md); }
     return load();
   }
   /* ================================================================ écrans : catalogue === */
-  /* Mini moteur de ressorts — designbookmark.com/motion-src/shared/motion.js,
-     réduit au strict nécessaire (S, step, after, register), sans dépendance.
-     prefers-reduced-motion => amortissement critique 2·√k, comme le template.
-     Les constantes (stiffness damping) sont celles du composant Expand Card :
-     progression 240/21 · fondu des détails 260/28 · montée 300/26 ·
-     opacité 300/30 · échelle 300/26 (motion-src/shared/tokens.css). */
-  var XSpring = (function () {
-    var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
-    var comps = [], timers = [], last = performance.now();
-    function S(x, k, c) { return { x: x, v: 0, t: x, k: k, c: reduce ? 2 * Math.sqrt(k) : c }; }
-    function step(s, dt) { var a = -s.k * (s.x - s.t) - s.c * s.v; s.v += a * dt; s.x += s.v * dt; }
-    function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
-    function after(sec, fn) { timers.push({ t: sec, fn: fn }); }
-    function loop(now) {
-      var dt = Math.min((now - last) / 1000, 1 / 30); last = now;
-      for (var i = timers.length - 1; i >= 0; i--) if ((timers[i].t -= dt) <= 0) timers.splice(i, 1)[0].fn();
-      for (var k = 0; k < 4; k++) comps.forEach(function (c) { c.frame(dt / 4); });
-      comps.forEach(function (c) { c.render(); });
-      requestAnimationFrame(loop);
-    }
-    requestAnimationFrame(loop);
-    return {
-      S: S, step: step, clamp: clamp, after: after,
-      register: function (c) {
-        comps.push(c);
-        return function () { var i = comps.indexOf(c); if (i > -1) comps.splice(i, 1); };
-      }
-    };
-  })();
+  /* Ressorts du composant Expand Card : moteur partagé window.Motion (une seule
+     boucle rAF pour tout le document, au lieu d'un second moteur dédié). Les
+     constantes (stiffness damping) sont celles du template
+     (motion-src/shared/tokens.css) : progression 240/21 · fondu des détails
+     260/28 · montée 300/26 · opacité 300/30 · échelle 300/26.
+     prefers-reduced-motion ⇒ amortissement critique 2·√k, comme le template. */
+  var XMOTION = window.Motion;
+  var XREDUCE = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+  function xS(x, k, c) { var s = XMOTION.S(x, k, c); if (XREDUCE) s.c = 2 * Math.sqrt(k); return s; }
 
   function moneyTimes(price, currency, qty) {
     /* total en unités micro (6 décimales) : la convention money de
@@ -4171,6 +4151,16 @@ textarea { border-radius: var(--r-md); }
           else if (cap && cap.canWrite === false) r.buyBtn.setAttribute('title', 'Abonnement inactif : renouvelez pour commander');
           else r.buyBtn.setAttribute('title', 'Vérifiez d\'abord le joueur pour activer l\'achat');
         }
+        /* note sous le bouton : plan sans vérification, ou abonnement inactif */
+        if (r.subnote) {
+          if (cap && cap.canVerifyPlayers === false) {
+            r.subnote.hidden = false;
+            r.subnote.textContent = 'La vérification de nom n\'est pas incluse dans votre abonnement : l\'achat reste direct.';
+          } else if (cap && cap.canWrite === false) {
+            r.subnote.hidden = false;
+            r.subnote.textContent = 'Votre abonnement est inactif : les nouvelles commandes sont bloquées.';
+          } else r.subnote.hidden = true;
+        }
       }
       function syncTotal(r) {
         var q = parseInt(r.qty.value, 10) || 0;
@@ -4184,6 +4174,7 @@ textarea { border-radius: var(--r-md); }
         if (n < min) n = min;
         if (n > max) n = max;
         q.value = n;
+        r.idem = uuid4();
         syncTotal(r);
       }
       function resetCheck(r) {
@@ -4191,6 +4182,7 @@ textarea { border-radius: var(--r-md); }
         gateBuy(r);
         r.player.innerHTML = '';
         r.msg.textContent = ''; r.msg.className = 'msg';
+        r.idem = uuid4(); /* toute modification de la charge = nouvelle commande */
       }
       function serverValue(r) {
         return r.server && r.server.type !== 'hidden' ? r.server.value.trim() : '';
@@ -4207,6 +4199,20 @@ textarea { border-radius: var(--r-md); }
         r.pid.removeAttribute('aria-invalid');
         var fe = r.pid.closest('.field');
         if (fe) { var ex = fe.querySelector('.field__err'); if (ex) ex.textContent = ''; }
+        /* Le fournisseur exige un serveur/zone pour certains jeux (Mobile Legends) :
+           on bloque ici, avec l'erreur inline, au lieu d'un simple toast renvoyé par l'API. */
+        if (r.server && r.server.type !== 'hidden') {
+          var sf = r.server.closest('.field');
+          var se = sf ? sf.querySelector('.field__err') : null;
+          if (se) se.textContent = '';
+          if (!r.server.value.trim()) {
+            r.server.setAttribute('aria-invalid', 'true');
+            if (se) se.textContent = 'Le serveur / zone est requis pour ce jeu.';
+            r.server.focus();
+            return;
+          }
+          r.server.removeAttribute('aria-invalid');
+        }
         var body = { gameCode: r.product.gameCode || ui.gameCode, playerId: pid };
         var srv = serverValue(r);
         if (srv) body.server = srv;
@@ -4255,21 +4261,28 @@ textarea { border-radius: var(--r-md); }
         open = i;
         rows.forEach(function (r) {
           var home = r.i * (ROW + GAP);
+          var isOpen = r.i === i;
+          /* carte repliée : détails hors du parcours clavier (inert) et role=button ;
+             carte ouverte : role=group, ses champs redeviennent atteignables */
+          r.more.inert = !isOpen;
+          r.el.setAttribute('role', isOpen ? 'group' : 'button');
+          if (isOpen) r.el.removeAttribute('aria-expanded');
+          else r.el.setAttribute('aria-expanded', 'false');
           if (i < 0) {
             r.p.t = 0; r.a.t = 0; r.y.t = home; r.o.t = 1; r.s.t = 1;
-            r.el.classList.remove('is-open'); r.el.setAttribute('aria-expanded', 'false');
+            r.el.classList.remove('is-open'); r.el.style.zIndex = '';
             return;
           }
-          if (r.i === i) {
+          if (isOpen) {
             r.p.t = 1; r.y.t = 0; r.o.t = 1; r.s.t = 1;
-            XSpring.after(.16, function () { if (open === i && seq === state.renderSeq) r.a.t = 1; });
+            XMOTION.after(.16, function () { if (open === i && seq === state.renderSeq) r.a.t = 1; });
             r.el.style.zIndex = 2;
-            r.el.classList.add('is-open'); r.el.setAttribute('aria-expanded', 'true');
+            r.el.classList.add('is-open');
           } else {
             r.a.t = 0; r.p.t = 0; r.o.t = 0; r.s.t = .94;
             r.y.t = home + (r.i < i ? -24 : 24);
             r.el.style.zIndex = 1;
-            r.el.classList.remove('is-open'); r.el.setAttribute('aria-expanded', 'false');
+            r.el.classList.remove('is-open');
           }
         });
         if (i >= 0) {
@@ -4282,22 +4295,21 @@ textarea { border-radius: var(--r-md); }
         var host = $('#cat-list');
         listEl = document.createElement('div');
         listEl.className = 'xlist';
-        listEl.setAttribute('role', 'list');
         listEl.style.height = '0px';
         listEl.innerHTML = products.map(function (p, i) {
           var ml = String(p.gameCode || '').toUpperCase() === 'MOBILE_LEGENDS';
           var qtyMin = p.minQuantity != null ? p.minQuantity : 1;
           var qtyMax = p.maxQuantity != null ? p.maxQuantity : 100;
-          return '<div class="xrow" role="listitem" tabindex="0" data-i="' + i + '" aria-expanded="false">' +
+          return '<div class="xrow" role="button" tabindex="0" data-i="' + i + '" aria-expanded="false">' +
             '<div class="xthumb">' + ki('gamepad', 24) + '<span class="xthumb__name">' + esc(p.gameName || p.gameCode || '') + '</span></div>' +
             '<div class="xhead"><p class="xt">' + esc(p.name) + '</p>' +
             '<p class="xs">' + esc(p.gameName || '') + (p.available === false ? ' · indisponible' : '') + '</p></div>' +
             '<span class="xprice">' + fmtMoney(p.price, p.currency) + '</span>' +
-            '<div class="xmore">' +
+            '<div class="xmore" inert>' +
               (p.description ? '<p class="xdesc">' + esc(p.description) + '</p>' : '') +
               '<div class="xchips">' +
                 '<span class="bdg">' + esc(p.currency || DEFAULT_CURRENCY) + '</span>' +
-                '<span class="bdg">' + (qtyMin === qtyMax ? 'Quantité ' + qtyMin : 'Quantité ' + qtyMin + '–' + qtyMax) + '</span>' +
+                '<span class="bdg">' + (qtyMin === qtyMax ? 'Quantité ' + esc(qtyMin) : 'Quantité ' + esc(qtyMin) + '–' + esc(qtyMax)) + '</span>' +
                 (p.available === false ? '<span class="bdg">Indisponible</span>' : '<span class="bdg bdg--success">Disponible</span>') +
               '</div>' +
               '<div class="xverif">' +
@@ -4347,16 +4359,16 @@ textarea { border-radius: var(--r-md); }
             subnote: $('[data-role="subnote"]', el),
             verifyBtn: $('[data-role="verify"]', el), buyBtn: $('[data-role="buy"]', el),
             checked: false, idem: uuid4(),
-            p: XSpring.S(0, 240, 21), a: XSpring.S(0, 260, 28),
-            y: XSpring.S(i * (ROW + GAP), 300, 26),
-            o: XSpring.S(1, 300, 30), s: XSpring.S(1, 300, 26)
+            p: xS(0, 240, 21), a: xS(0, 260, 28),
+            y: xS(i * (ROW + GAP), 300, 26),
+            o: xS(1, 300, 30), s: xS(1, 300, 26)
           };
         });
         rows.forEach(function (r) {
           gateBuy(r);
           r.pid.addEventListener('input', function () { resetCheck(r); });
           if (r.server) r.server.addEventListener('input', function () { resetCheck(r); });
-          r.qty.addEventListener('input', function () { syncTotal(r); });
+          r.qty.addEventListener('input', function () { r.idem = uuid4(); syncTotal(r); });
         });
         listEl.addEventListener('click', function (e) {
           var row = e.target.closest('.xrow');
@@ -4378,11 +4390,11 @@ textarea { border-radius: var(--r-md); }
           var i = +row.getAttribute('data-i');
           show(open === i ? -1 : i);
         });
-        var H = XSpring.S(rowsHeight(), 300, 26);
-        stopEngine = XSpring.register({
+        var H = xS(rowsHeight(), 300, 26);
+        stopEngine = XMOTION.register({
           frame: function (dt) {
-            rows.forEach(function (r) { XSpring.step(r.p, dt); XSpring.step(r.a, dt); XSpring.step(r.y, dt); XSpring.step(r.o, dt); XSpring.step(r.s, dt); });
-            XSpring.step(H, dt);
+            rows.forEach(function (r) { XMOTION.step(r.p, dt); XMOTION.step(r.a, dt); XMOTION.step(r.y, dt); XMOTION.step(r.o, dt); XMOTION.step(r.s, dt); });
+            XMOTION.step(H, dt);
           },
           render: function () {
             if (seq !== state.renderSeq || !listEl) { if (stopEngine) { stopEngine(); stopEngine = null; } return; }
@@ -4390,18 +4402,18 @@ textarea { border-radius: var(--r-md); }
             listEl.style.height = Math.max(0, H.x).toFixed(0) + 'px';
             var W = listEl.offsetWidth;
             rows.forEach(function (r) {
-              var p = r.p.x, q = XSpring.clamp(p, 0, 1);
+              var p = r.p.x, q = XMOTION.clamp(p, 0, 1);
               var full = 176 + r.more.offsetHeight + 16;
               r.el.style.height = (ROW + p * (full - ROW)).toFixed(2) + 'px';
               r.el.style.transform = 'translateY(' + r.y.x.toFixed(2) + 'px) scale(' + r.s.x.toFixed(4) + ')';
-              r.el.style.opacity = XSpring.clamp(r.o.x, 0, 1).toFixed(3);
+              r.el.style.opacity = XMOTION.clamp(r.o.x, 0, 1).toFixed(3);
               r.el.style.pointerEvents = r.o.t > .5 ? 'auto' : 'none';
               r.thumb.style.width = (48 + q * (W - 24 - 48)).toFixed(2) + 'px';
               r.thumb.style.height = Math.max(48, 48 + p * 56).toFixed(2) + 'px';
               r.thumb.style.borderRadius = (14 + q * 4).toFixed(2) + 'px';
               r.head.style.transform = 'translate(' + (72 - 56 * q).toFixed(2) + 'px,' + (16 + 112 * p).toFixed(2) + 'px)';
               r.price.style.transform = 'translateY(' + (26 + 106 * p).toFixed(2) + 'px)';
-              var a = XSpring.clamp(r.a.x, 0, 1);
+              var a = XMOTION.clamp(r.a.x, 0, 1);
               r.more.style.opacity = a.toFixed(3);
               r.more.style.transform = 'translateY(' + ((1 - r.a.x) * 10).toFixed(2) + 'px)';
               if (r.thumbName) r.thumbName.style.opacity = (a * .92).toFixed(3);
@@ -4451,18 +4463,7 @@ textarea { border-radius: var(--r-md); }
       });
 
       function applyCaps() {
-        rows.forEach(function (r) {
-          gateBuy(r);
-          if (r.subnote) {
-            if (cap && cap.canVerifyPlayers === false) {
-              r.subnote.hidden = false;
-              r.subnote.textContent = 'La vérification de nom n\'est pas incluse dans votre abonnement : l\'achat reste direct.';
-            } else if (cap && cap.canWrite === false) {
-              r.subnote.hidden = false;
-              r.subnote.textContent = 'Votre abonnement est inactif : les nouvelles commandes sont bloquées.';
-            } else r.subnote.hidden = true;
-          }
-        });
+        rows.forEach(gateBuy);
       }
       api('GET', '/subscriptions/current')
         .then(function (sub) {
@@ -4769,18 +4770,6 @@ textarea { border-radius: var(--r-md); }
       var products = [];
       var sub = null;
       var gameMap = {};
-      /* total estimé en unités micro (6 décimales) : pas de parsing flottant
-         intermédiaire, la convention money de panel.v2.json reste respectée */
-      function estTotal(p, qty) {
-        var m = /^(-?)(\d+)(?:\.(\d+))?$/.exec(String(p && p.price != null ? p.price : ''));
-        if (!m) return '—';
-        var frac6 = ((m[3] || '') + '000000').slice(0, 6);
-        var micro = Number(m[2]) * 1000000 + Number(frac6);
-        if (m[1] === '-') micro = -micro;
-        var n = (micro * (qty || 0)) / 1000000;
-        try { return new Intl.NumberFormat(LOCALE, { style: 'currency', currency: p.currency || DEFAULT_CURRENCY }).format(n); }
-        catch (e) { return new Intl.NumberFormat('fr-FR', { style: 'currency', currency: p.currency || DEFAULT_CURRENCY }).format(n); }
-      }
       function findProduct() {
         var id = $('#f-productExternalId') ? $('#f-productExternalId').value : '';
         for (var i = 0; i < products.length; i++) if (String(products[i].externalId) === String(id)) return products[i];
@@ -4793,7 +4782,7 @@ textarea { border-radius: var(--r-md); }
         $('#sum-product').textContent = p ? (p.name || '—') : '—';
         $('#sum-unit').textContent = p ? fmtMoney(p.price, cur) : '—';
         $('#sum-qty').textContent = String(q || 0);
-        $('#sum-total').textContent = p ? estTotal(p, q) : '—';
+        $('#sum-total').textContent = p ? moneyTimes(p.price, p.currency, q) : '—';
         var hp = $('#on-price');
         if (hp) hp.textContent = p ? (p.minQuantity != null || p.maxQuantity != null ? 'Entre ' + (p.minQuantity != null ? p.minQuantity : 1) + ' et ' + (p.maxQuantity != null ? p.maxQuantity : '∞') + ' pour ce produit' : '') : '';
       }

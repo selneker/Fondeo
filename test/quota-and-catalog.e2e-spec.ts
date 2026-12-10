@@ -71,4 +71,17 @@ describe('Quota and catalog isolation (e2e)', () => {
     expect(quotaAAfter.map((row) => row.used)).toEqual([1]);
     expect(quotaBAfter.map((row) => row.used)).toEqual([1]);
   });
+
+  it('(d) advertises the effective order quantity cap, never more than ORDER_MAX_QUANTITY', async () => {
+    // Fixtures seed maxQuantity = 10; the default ORDER_MAX_QUANTITY is 1 in tests.
+    const response = await request(app.getHttpServer())
+      .get('/v1/catalog/products')
+      .query({ gameCode: 'MLBB' })
+      .set(session(fixture.tokens.ownerA, fixture.orgA))
+      .expect(200);
+
+    const row = response.body.data.find((p: { externalId: string }) => p.externalId === 'mlbb-100');
+    expect(row).toBeDefined();
+    expect(row.maxQuantity).toBe(1);
+  });
 });
