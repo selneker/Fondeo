@@ -18,7 +18,7 @@
   ],
   "conventions": {
     "auth": {
-      "session": "httpOnly cookie `fondeo_session` (set by the API) or `Authorization: Bearer <sessionToken>`",
+      "session": "httpOnly cookie `fondeo_session`, set by /auth/login and /auth/register; the session token is never returned in a JSON body",
       "apiKey": "`x-api-key: fk_<prefix>_<secret>` for Pro integrations only; never send it from the browser panel",
       "orgHeader": "`x-organization-id: <orgId>` when the user belongs to several organizations",
       "exclusive": "Session and API key are mutually exclusive; panel screens use the session"
@@ -673,7 +673,8 @@
     "unknownKeys": "ignore",
     "sourceOfTruth": "OpenAPI (/docs/openapi.json) for payload shapes; this file for UI semantics, gating and actions",
     "changelog": [
-      { "schema": "fondeo.sdui/v2", "date": "2026-12-10", "change": "Removed the Retry action from orders.list and orders.detail: POST /orders/:id/retry always answers 409 ORDER_NOT_RETRYABLE because every FAILED order is already refunded. Offer \"New order\" instead." }
+      { "schema": "fondeo.sdui/v2", "date": "2026-12-10", "change": "Removed the Retry action from orders.list and orders.detail: POST /orders/:id/retry always answers 409 ORDER_NOT_RETRYABLE because every FAILED order is already refunded. Offer \"New order\" instead." },
+      { "schema": "fondeo.sdui/v2", "date": "2026-12-10", "change": "The session token is no longer returned by /auth/login or /auth/register; authenticate with the httpOnly cookie only and drop any token kept in local storage." }
     ]
   }
 }

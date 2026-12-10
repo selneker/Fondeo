@@ -34,7 +34,9 @@ export class AuthController {
   async register(@Body() body: RegisterDto, @Req() request: Request, @Res({ passthrough: true }) response: Response) {
     const result = await this.auth.register(body, { ip: clientIp(request), userAgent: userAgent(request) });
     this.setSessionCookie(response, result.session.sessionToken, result.session.expiresAt);
-    return result;
+    // The session token never travels in the body: the httpOnly cookie is the only channel.
+    const { session: _session, ...payload } = result;
+    return payload;
   }
 
   @Public()
@@ -48,7 +50,9 @@ export class AuthController {
       userAgent: userAgent(request),
     });
     this.setSessionCookie(response, result.session.sessionToken, result.session.expiresAt);
-    return result;
+    // The session token never travels in the body: the httpOnly cookie is the only channel.
+    const { session: _session, ...payload } = result;
+    return payload;
   }
 
   @SessionOnly()
