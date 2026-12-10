@@ -1533,7 +1533,7 @@ input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="
 </footer>
 
 <script>
-/* Fondeo · interactions de la page : header Dynamic Menu, apparition au défilement, démonstration de vérification. */
+/* Fondeo · navigation responsive, apparition au défilement et interactions du panel. */
 (function () {
   'use strict';
   var d = document;
@@ -1542,6 +1542,36 @@ input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="
   /* Moteur de ressorts du template (Motion). Springs, timers en temps simulé et
      une seule boucle rAF ; le slow-mo / la synchro de thème de la galerie de démo
      ne sont pas nécessaires ici. */
+  window.Motion = (function () {
+    var reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    var S = function (x, k, c) { return { x: x || 0, v: 0, t: x || 0, k: k || 400, c: c || 30 }; };
+    var tune = function (s, k, c) { s.k = k; s.c = reduce ? 2 * Math.sqrt(k) : c; };
+    var step = function (s, dt) { var a = -s.k * (s.x - s.t) - s.c * s.v; s.v += a * dt; s.x += s.v * dt; };
+    var clamp = function (v, a, b) { return Math.max(a, Math.min(b, v)); };
+
+    var timers = [];
+    var after = function (sec, fn) { var t = { t: sec, fn: fn }; timers.push(t); return t; };
+    var cancel = function (t) { var i = timers.indexOf(t); if (i > -1) timers.splice(i, 1); };
+
+    var comps = [];
+    var last = performance.now();
+    function loop(now) {
+      var dt = Math.min((now - last) / 1000, 1 / 30);
+      last = now;
+      for (var i = timers.length - 1; i >= 0; i--) {
+        if ((timers[i].t -= dt) <= 0) timers.splice(i, 1)[0].fn();
+      }
+      var sub = 4;
+      for (var k = 0; k < sub; k++) comps.forEach(function (c) { c.frame(dt / sub); });
+      comps.forEach(function (c) { c.render(); });
+      requestAnimationFrame(loop);
+    }
+    requestAnimationFrame(loop);
+
+    return { S: S, tune: tune, step: step, clamp: clamp, after: after, cancel: cancel, register: function (c) { comps.push(c); } };
+  })();
+
+  /* Shared spring engine is retained for the panel sidebar. */
   window.FondeoMenu = (function () {
     var menu = d.getElementById('menu');
     var head = d.getElementById('head');
