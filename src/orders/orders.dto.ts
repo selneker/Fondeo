@@ -3,6 +3,12 @@ import { createZodDto } from 'nestjs-zod';
 import { OrderStatus } from '@prisma/client';
 import { paginationSchema } from '../common/dto/pagination.dto';
 
+// z.record() validates every entry but caps neither the number of keys nor their
+// weight (GHSA-mrhx-c7xc-m3w5 in zod 3). The body limit alone leaves a 1 MB object
+// parseable, so the two bounds below are the real limit on order metadata.
+const METADATA_MAX_KEYS = 20;
+const METADATA_MAX_BYTES = 4096;
+
 export const createOrderSchema = z.object({
   gameCode: z.string().trim().min(2).max(40).transform((value) => value.toUpperCase()),
   productExternalId: z.string().trim().min(1).max(120),
@@ -11,7 +17,15 @@ export const createOrderSchema = z.object({
   server: z.string().trim().min(1).max(32).optional(),
   quantity: z.coerce.number().int().min(1).max(100).optional(),
   idempotencyKey: z.string().trim().min(8).max(128).optional(),
-  metadata: z.record(z.unknown()).optional(),
+  metadata: z
+    .record(z.unknown())
+    .refine((value) => Object.keys(value).length <= METADATA_MAX_KEYS, {
+      message: `metadata accepts at most ${METADATA_MAX_KEYS} keys`,
+    })
+    .refine((value) => Buffer.byteLength(JSON.stringify(value), 'utf8') <= METADATA_MAX_BYTES, {
+      message: `metadata must serialize to at most ${METADATA_MAX_BYTES} bytes`,
+    })
+    .optional(),
 });
 export class CreateOrderDto extends createZodDto(createOrderSchema) {}
 
