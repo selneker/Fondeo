@@ -2172,8 +2172,8 @@ textarea { border-radius: var(--r-md); }
 <div id="panel-modal"></div>
 <script>
 /* ============================================================================
-   Fondeo Panel · application revendeur (fondeo.sdui/v1)
-   Données, actions, gating et erreurs définis par panel.v1.json, ENDPOINTS.md
+   Fondeo Panel · application revendeur (fondeo.sdui/v2)
+   Données, actions, gating et erreurs définis par panel.v2.json, ENDPOINTS.md
    et FLOWS.md. Tout ce qui n'est pas décrit dans ces documents reste statique
    (page d'accueil, démonstrations) sans être retiré.
    ========================================================================== */
@@ -2268,7 +2268,7 @@ textarea { border-radius: var(--r-md); }
     return parts.length ? parts.join(' · ') : '—';
   }
 
-  /* Statuts (panel.v1.json statusStyles, libellés français) */
+  /* Statuts (panel.v2.json statusStyles, libellés français) */
   var ORDER_STATUS = { PENDING: ['neutral', 'En attente'], PROCESSING: ['info', 'En cours'], SUCCESS: ['success', 'Livré'], FAILED: ['danger', 'Échoué'] };
   var SUB_STATUS = { TRIALING: ['info', 'Essai'], ACTIVE: ['success', 'Actif'], PAST_DUE: ['warning', 'Paiement échoué'], CANCELED: ['neutral', 'Annulé'], EXPIRED: ['danger', 'Expiré'] };
   var ROLE_STATUS = { OWNER: ['info', 'Propriétaire'], ADMIN: ['neutral', 'Admin'], MEMBER: ['neutral', 'Membre'] };
@@ -2453,7 +2453,7 @@ textarea { border-radius: var(--r-md); }
     });
   }
 
-  /* ------------------------------------------------- erreurs (codes panel.v1.json) --- */
+  /* ------------------------------------------------- erreurs (codes panel.v2.json) --- */
   function handleErr(err, ctx) {
     ctx = ctx || {};
     var code = err && err.code;
@@ -2504,7 +2504,7 @@ textarea { border-radius: var(--r-md); }
         toast('Une autre requête a déjà utilisé cette clé d’idempotence. Nouvelle tentative avec une nouvelle clé.');
         return;
       case 'ORDER_NOT_RETRYABLE':
-        toast('Seules les commandes échouées peuvent être relancées.');
+        toast('Cette commande est déjà remboursée. Créez une nouvelle commande.');
         if (ctx.refetch) ctx.refetch();
         return;
       case 'NOT_FOUND':
@@ -4021,7 +4021,7 @@ textarea { border-radius: var(--r-md); }
   function screenOrders(view, route, seq) {
     var ui = { status: '', gameCode: '', search: '', from: '', to: '', page: 1, pageSize: 20 };
     view.innerHTML =
-      phead('Commandes', 'Historique complet avec filtres et relance des commandes échouées.', '<a class="btn btn--secondary btn--sm" href="#/orders/new">Nouvelle commande</a>') +
+      phead('Commandes', 'Historique complet de vos commandes.', '<a class="btn btn--secondary btn--sm" href="#/orders/new">Nouvelle commande</a>') +
       '<div class="filters">' +
       '<label class="field"><span class="field__label">Statut</span><select id="of-status"><option value="">Tous</option>' +
       ['PENDING', 'PROCESSING', 'SUCCESS', 'FAILED'].map(function (s) { return '<option value="' + s + '">' + ORDER_STATUS[s][1] + '</option>'; }).join('') +
@@ -4049,24 +4049,13 @@ textarea { border-radius: var(--r-md); }
               return '<tr><td>' + fmtDate(o.createdAt) + '</td><td><a href="#/orders/' + encodeURIComponent(o.id) + '"><code class="code">' + esc(o.id) + '</code></a></td>' +
                 '<td>' + esc(o.gameCode) + '</td><td>' + esc(o.playerId) + '</td><td>' + esc(o.playerNickname || '—') + '</td>' +
                 '<td class="num">' + fmtMoney(o.totalPrice, o.currency) + '</td><td>' + orderBadge(o.status) + '</td><td>' + esc(o.source || '—') + '</td>' +
-                '<td>' + (o.status === 'FAILED' ? '<button type="button" class="rowact" data-retry="' + esc(o.id) + '">Relancer</button>' : '') +
+                '<td>' + (o.status === 'FAILED' ? '<a class="rowact" href="#/orders/new?productExternalId=' + encodeURIComponent(o.productExternalId || '') + '&gameCode=' + encodeURIComponent(o.gameCode || '') + '">Nouvelle commande</a>' : '') +
                 '<a class="rowact" href="#/orders/' + encodeURIComponent(o.id) + '">Ouvrir</a></td></tr>';
             })
           : emptyBlock('Aucune commande', 'Aucune commande ne correspond aux filtres actuels.', { href: '#/orders/new', label: 'Créer une commande' });
         bindPagination($('#orders-pgn'), res && res.meta, function (p) { ui.page = p; load(); });
       }).catch(function (err) { if (seq === state.renderSeq) handleErr(err, { view: view }); });
     }
-    $('#orders-table').addEventListener('click', function (e) {
-      var b = e.target.closest('[data-retry]');
-      if (!b) return;
-      var id = b.getAttribute('data-retry');
-      confirmAction('Remettre cette commande échouée en file ?').then(function (ok) {
-        if (!ok) return;
-        api('POST', '/orders/' + encodeURIComponent(id) + '/retry')
-          .then(function () { toast('Commande remise en file.', 'ok'); load(); })
-          .catch(function (err) { handleErr(err, { refetch: load }); });
-      });
-    });
     var deb = null;
     $('#of-status').addEventListener('change', function () { ui.status = this.value; ui.page = 1; load(); });
     $('#of-search').addEventListener('input', function () {
@@ -4214,18 +4203,9 @@ textarea { border-radius: var(--r-md); }
       var div = document.createElement('div');
       div.innerHTML = phead('Commande <code class="code">' + esc(o.id) + '</code>',
         esc(o.gameCode || '—') + ' · ' + esc(o.playerId || '—') + (o.playerNickname ? ' · ' + esc(o.playerNickname) : ''),
-        (o.status === 'FAILED' ? '<button type="button" class="btn btn--secondary btn--sm" id="od-retry">Relancer</button>' : '') +
+        (o.status === 'FAILED' ? '<a class="btn btn--secondary btn--sm" href="#/orders/new?productExternalId=' + encodeURIComponent(o.productExternalId || '') + '&gameCode=' + encodeURIComponent(o.gameCode || '') + '">Nouvelle commande</a>' : '') +
         '<a class="btn btn--outline btn--sm" href="#/orders">Toutes les commandes</a>');
       view.insertBefore(div.firstChild, view.firstChild);
-      var rb = $('#od-retry');
-      if (rb) rb.addEventListener('click', function () {
-        confirmAction('Remettre cette commande en file ?').then(function (ok) {
-          if (!ok) return;
-          api('POST', '/orders/' + encodeURIComponent(id) + '/retry')
-            .then(function () { toast('Commande remise en file.', 'ok'); load(true); })
-            .catch(function (err) { handleErr(err, { refetch: function () { load(); } }); });
-        });
-      });
     }
     function load(restartPoll) {
       return api('GET', '/orders/' + encodeURIComponent(id)).then(function (o) {
