@@ -6,12 +6,12 @@ import { apiReference } from '@scalar/nestjs-api-reference';
 import { cleanupOpenApiDoc } from 'nestjs-zod';
 import * as Sentry from '@sentry/node';
 import cookieParser from 'cookie-parser';
-import helmet from 'helmet';
 import type { Request, Response } from 'express';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { AppModule } from './app.module';
 import { loadConfig } from './config/app-config';
 import { trustProxySetting } from './common/request';
+import { securityHeaders } from './common/security-headers';
 
 async function bootstrap(): Promise<void> {
   const bootConfig = loadConfig();
@@ -32,8 +32,7 @@ async function bootstrap(): Promise<void> {
   });
 
   app.useLogger(app.get(PinoLogger));
-  // CSP is disabled because the Scalar reference UI relies on inline scripts.
-  app.use(helmet({ contentSecurityPolicy: false, crossOriginEmbedderPolicy: false }));
+  app.use(securityHeaders());
   app.useBodyParser('json', { limit: '1mb' });
   app.useBodyParser('urlencoded', { limit: '1mb', extended: true });
   app.use(cookieParser());
