@@ -2043,6 +2043,258 @@ textarea { border-radius: var(--r-md); }
 .otp input { border-radius: var(--r-control); }
 /* The final CTA uses the shared Fondeo button component; only its layout is custom. */
 .cta .cta-beta-btn { width: 100%; justify-content: space-between; }
+
+/* ---------------------------------------------------------------------------
+   Section Topups — composants des écrans Catalogue / Vérifications /
+   Commandes / Nouvelle commande / Détail commande.
+   Patterns adaptés exclusivement des ressources design du projet :
+   · Tabs et pilule glissante : uiarc.dev/components/tabs
+   · Segmented control : uiarc.dev/components/segmented-control
+   · Metric card : uiarc.dev/components/metric-card
+   · Empty state : uiarc.dev/components/empty-state
+   · Skeleton : uiarc.dev/components/skeleton
+   · Number field (stepper) : uiarc.dev/components/number-field
+   · Copy button : uiarc.dev/components/copy-button
+   · Usage meter (quota) : uiarc.dev/components/usage-meter
+   · Pagination : uiarc.dev/components/pagination
+   · Récapitulatif de paiement : inspiration CollectUI « checkout flows »
+   · Icônes : Keyline (keylineicons.com, MIT), grille 24×24, style stroke
+   Palette Graphite du projet, ressorts CSS aux courbes du template.
+   --------------------------------------------------------------------------- */
+
+/* icône Keyline inline : taille pilotée par l'attribut, couleur héritée */
+.ki { display: inline-block; vertical-align: -3px; flex: none; }
+
+/* ---------------------------------------------------------- onglets à pilule (Arc Tabs) --- */
+.ttabs { position: relative; display: flex; gap: 0.3rem; flex-wrap: wrap; margin-bottom: 1.2rem; max-width: 100%; }
+.ttabs__pill {
+  position: absolute; left: 0; top: 0; height: 40px; border-radius: var(--r-pill);
+  background: var(--g-50); opacity: 0; z-index: 0; pointer-events: none;
+  transition: transform 0.4s cubic-bezier(0.22, 1, 0.36, 1), width 0.4s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.25s ease;
+}
+.ttabs button {
+  position: relative; z-index: 1; height: 40px; padding: 0 1.05rem;
+  border: 1px solid transparent; background: transparent; border-radius: var(--r-pill);
+  font: inherit; font-weight: 600; font-size: 0.9rem; cursor: pointer; color: var(--g-300);
+  display: inline-flex; align-items: center; gap: 0.45rem; white-space: nowrap;
+}
+.ttabs button:hover { color: var(--g-50); }
+.ttabs button.on { color: var(--g-900); }
+.ttabs button[disabled] { opacity: 0.45; cursor: not-allowed; }
+.ttabs button[disabled]:hover { color: var(--g-300); }
+@media (prefers-reduced-motion: reduce) { .ttabs__pill { transition: opacity 0.25s ease; } }
+
+/* ------------------------------------------------------------- bandeau métriques (Arc metric card) --- */
+.tstats { display: grid; grid-template-columns: repeat(auto-fit, minmax(158px, 1fr)); gap: 0.85rem; margin-bottom: 1.3rem; }
+.tstat { display: flex; align-items: center; gap: 0.8rem; padding: 0.9rem 1rem; border-radius: var(--r-md); background: var(--g-800); border: 1px solid var(--g-700); }
+.tstat__ico { width: 40px; height: 40px; border-radius: 13px; flex: none; display: grid; place-items: center; background: var(--g-900); color: var(--g-300); }
+.tstat--success .tstat__ico { color: #8bd5a0; }
+.tstat--info .tstat__ico { color: var(--g-50); }
+.tstat--danger .tstat__ico { color: var(--rose-ink); }
+.tstat--warning .tstat__ico { color: #e5c17b; }
+.tstat__value { font-family: var(--font-display); font-weight: 600; font-size: 1.3rem; letter-spacing: -0.02em; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.tstat__label { font-size: 0.78rem; color: var(--g-400); margin-top: 0.12rem; }
+
+/* ------------------------------------------------------------- état vide illustré (Arc empty state) --- */
+.es { text-align: center; padding: clamp(2.4rem, 5vw, 3.8rem) 1rem; }
+.es__ico {
+  width: 58px; height: 58px; margin: 0 auto 1.05rem; border-radius: 18px;
+  display: grid; place-items: center; background: var(--g-900); border: 1px solid var(--g-700);
+  color: var(--g-300); animation: es-pop 0.45s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.es--danger .es__ico { color: var(--rose-ink); }
+.es b { display: block; font-family: var(--font-display); font-weight: 600; font-size: 1.15rem; letter-spacing: -0.015em; margin-bottom: 0.4rem; }
+.es p { color: var(--g-400); font-size: 0.95rem; max-width: 42ch; margin: 0 auto; line-height: 1.5; }
+.es .btn { margin-top: 1.15rem; }
+@keyframes es-pop { from { transform: scale(0.55); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .es__ico { animation: none; } }
+
+/* --------------------------------------------------------- squelette de tableau (Arc skeleton) --- */
+.skl-rows { border: 1px solid var(--g-700); border-radius: var(--r-md); background: var(--g-800); overflow: hidden; }
+.skl-rows i {
+  display: block; height: 46px; border-bottom: 1px solid var(--g-700);
+  background: linear-gradient(90deg, var(--g-800) 25%, var(--g-700) 50%, var(--g-800) 75%);
+  background-size: 200% 100%; animation: skl 1.1s linear infinite;
+}
+.skl-rows i:nth-child(2n) { opacity: 0.72; }
+.skl-rows i:last-child { border-bottom: 0; }
+
+/* ------------------------------------------------- point de statut vivant (badge pulsant) --- */
+.bdg--live::before { animation: bdg-live 1.6s ease-in-out infinite; }
+@keyframes bdg-live { 50% { box-shadow: 0 0 0 3px rgba(191, 189, 187, 0.22); } }
+@media (prefers-reduced-motion: reduce) { .bdg--live::before { animation: none; } }
+/* filet discret sur les badges posés sur les cartes/tableaux Graphite 800 :
+   le neutre (même fond que la surface) reste lisible dans les tableaux */
+.tblwrap .bdg, .card .bdg { border: 1px solid var(--g-700); }
+
+/* --------------------------------------------------- champ à icône (Keyline leading) --- */
+.field__wrap { position: relative; display: block; }
+.field__ico { position: absolute; left: 0.95rem; top: 50%; transform: translateY(-50%); color: var(--g-500); pointer-events: none; display: grid; place-items: center; }
+/* spécificité égale à .filters .field input mais déclarée après : le
+   padding gauche prime sur celui des filtres, l'icône ne chevauche jamais */
+.field.has-ico input, .field.has-ico select { padding-left: 2.7rem; }
+
+/* --------------------------------------------------- stepper quantité (Arc number field) --- */
+.stepper { display: flex; align-items: center; height: 48px; border: 1px solid var(--g-700); border-radius: var(--r-md); background: var(--g-900); overflow: hidden; }
+.stepper:focus-within { border-color: var(--g-400); box-shadow: 0 0 0 3px rgba(248, 247, 244, 0.09); }
+.stepper input {
+  height: 100%; flex: 1; min-width: 0; text-align: center; border: 0; background: none;
+  font-variant-numeric: tabular-nums; color: var(--g-50); font-size: 1.02rem; outline: none; padding: 0;
+}
+.stepper button {
+  width: 46px; height: 100%; flex: none; border: 0; background: var(--g-800);
+  border-left: 1px solid var(--g-700); border-right: 1px solid var(--g-700);
+  color: var(--g-200); cursor: pointer; display: grid; place-items: center; font: inherit;
+}
+.stepper button:hover:not(:disabled) { color: var(--g-50); background: var(--g-700); }
+.stepper button:disabled { opacity: 0.4; cursor: not-allowed; }
+.stepper input[disabled] { color: var(--g-500); }
+
+/* ------------------------------------------------- bouton copier (Arc copy button) --- */
+.copybtn {
+  display: inline-flex; align-items: center; gap: 0.35rem; height: 30px; padding: 0 0.65rem;
+  border: 1px solid var(--g-700); background: var(--g-800); color: var(--g-300);
+  border-radius: var(--r-pill); font-size: 0.76rem; font-weight: 700; cursor: pointer; font-family: inherit;
+  transition: color 0.15s, border-color 0.15s, background-color 0.15s;
+}
+.copybtn:hover { color: var(--g-50); border-color: var(--g-500); }
+.copybtn.is-ok { color: #8bd5a0; border-color: rgba(76, 194, 106, 0.45); background: rgba(76, 194, 106, 0.08); }
+.copybtn.is-ok .ki { animation: es-pop 0.3s cubic-bezier(0.34, 1.56, 0.64, 1); }
+
+/* ------------------------------------------------ bandeau statut commande (détail) --- */
+.ohero {
+  display: flex; align-items: center; gap: 1rem; flex-wrap: wrap;
+  background: var(--g-800); border: 1px solid var(--g-700); border-radius: var(--r-lg);
+  padding: 1.15rem 1.35rem; margin-bottom: 1.3rem;
+}
+.ohero__status {
+  width: 54px; height: 54px; border-radius: 17px; flex: none; display: grid; place-items: center;
+  background: var(--g-900); border: 1px solid var(--g-700); color: var(--g-300);
+}
+.ohero.is-SUCCESS .ohero__status { color: #8bd5a0; border-color: rgba(76, 194, 106, 0.4); }
+.ohero.is-FAILED .ohero__status { color: var(--rose-ink); border-color: rgba(232, 144, 156, 0.4); }
+.ohero.is-live .ohero__status { animation: bdg-live 1.8s ease-in-out infinite; }
+.ohero__title { font-family: var(--font-display); font-weight: 600; font-size: 1.35rem; letter-spacing: -0.02em; line-height: 1.15; display: flex; align-items: center; gap: 0.55rem; flex-wrap: wrap; }
+.ohero__sub { color: var(--g-400); font-size: 0.92rem; margin-top: 0.15rem; display: flex; gap: 0.35rem 0.9rem; flex-wrap: wrap; }
+.ohero__sub .code { background: var(--g-900); }
+.ohero__actions { margin-left: auto; display: flex; gap: 0.6rem; flex-wrap: wrap; }
+
+/* bouton rafraîchir : rotation douce pendant le sondage */
+.btn__refresh svg { transition: transform 0.6s ease; }
+.btn__refresh.is-loading svg { animation: spin 1.1s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* ----------------------------------------------- jauge de quota (Arc usage meter) --- */
+.qm { height: 8px; border-radius: var(--r-pill); background: var(--g-900); border: 1px solid var(--g-700); overflow: hidden; margin-top: 0.55rem; }
+.qm > i { display: block; height: 100%; border-radius: var(--r-pill); background: var(--g-300); transition: width 0.5s cubic-bezier(0.22, 1, 0.36, 1); }
+.qm--warn > i { background: #e5c17b; }
+.qm--ko > i { background: var(--rose-ink); }
+.qm-row { display: flex; justify-content: space-between; gap: 0.6rem; font-size: 0.8rem; color: var(--g-400); margin-top: 0.35rem; }
+
+/* ----------------------------------- résultat vérification joueur (inline card) --- */
+.pcheck { display: flex; gap: 1rem; align-items: flex-start; padding: 1.05rem 1.2rem; margin-top: 1.1rem; border-radius: var(--r-md); border: 1px solid var(--g-700); background: var(--g-800); animation: rise 0.35s cubic-bezier(0.22, 1, 0.36, 1); }
+.pcheck--ok { border-color: rgba(76, 194, 106, 0.35); background: rgba(76, 194, 106, 0.07); }
+.pcheck--ko { border-color: rgba(232, 144, 156, 0.35); background: rgba(232, 144, 156, 0.07); }
+.pcheck__badge { width: 44px; height: 44px; border-radius: 14px; flex: none; display: grid; place-items: center; background: var(--g-900); animation: es-pop 0.4s cubic-bezier(0.34, 1.56, 0.64, 1); }
+.pcheck--ok .pcheck__badge { color: #8bd5a0; }
+.pcheck--ko .pcheck__badge { color: var(--rose-ink); }
+.pcheck__name { font-family: var(--font-display); font-weight: 600; font-size: 1.12rem; letter-spacing: -0.015em; }
+.pcheck__meta { display: flex; gap: 0.35rem 0.85rem; flex-wrap: wrap; color: var(--g-300); font-size: 0.85rem; margin-top: 0.25rem; }
+.pcheck__meta .bdg { height: 21px; font-size: 0.72rem; }
+@keyframes rise { from { opacity: 0; transform: translateY(7px); } }
+@media (prefers-reduced-motion: reduce) { .pcheck { animation: none; } .pcheck__badge { animation: none; } }
+
+/* ------------------------------------------ ligne méta de collection (au-dessus des tableaux) --- */
+.tmeta { display: flex; align-items: center; justify-content: space-between; gap: 0.8rem; flex-wrap: wrap; margin-bottom: 0.55rem; font-size: 0.84rem; color: var(--g-400); }
+.tmeta b { color: var(--g-50); font-variant-numeric: tabular-nums; }
+
+/* ---------------------------------------------- fiche récapitulatif (CollectUI checkout) --- */
+.osum { position: sticky; top: 5.6rem; }
+/* cartes étroites (détail commande en deux colonnes) : le couple libellé /
+   valeur de kv__row passe en pile, comme la règle mobile existante, sinon la
+   colonne 1fr est comprimée par le minmax(9rem, 240px) du libellé */
+.two-col .kv__row { grid-template-columns: 1fr; gap: 0.15rem; padding: 0.55rem 0; }
+.two-col .kv__row dt { color: var(--g-400); font-size: 0.82rem; }
+.osum .card__row { display: flex; align-items: center; justify-content: space-between; gap: 0.8rem; padding: 0.5rem 0; border-bottom: 1px solid var(--line-soft); font-size: 0.92rem; color: var(--g-300); }
+.osum .card__row span:last-child { color: var(--g-50); font-weight: 600; font-variant-numeric: tabular-nums; text-align: right; word-break: break-word; }
+.osum__total { display: flex; align-items: baseline; justify-content: space-between; gap: 0.8rem; margin-top: 0.9rem; }
+.osum__total b { font-family: var(--font-display); font-weight: 600; font-size: 1.5rem; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+.osum__idem { display: flex; align-items: center; gap: 0.5rem; margin-top: 1.1rem; padding-top: 0.9rem; border-top: 1px solid var(--line-soft); color: var(--g-400); font-size: 0.8rem; }
+.osum__idem .code { font-size: 0.72rem; }
+
+/* --------------------------------------------- étiquette de groupe dans la sidebar --- */
+.pshell__side .grp {
+  display: flex; align-items: center; height: 30px; padding: 0 11px; margin-top: 0.45rem;
+  font-size: 0.66rem; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase;
+  color: var(--sb-muted); opacity: 0.85;
+}
+
+/* responsive Topups */
+@media (max-width: 900px) {
+  .osum { position: static; }
+  /* Faille préexistante révélée par les tableaux Topups : la coque place
+     align-items:flex-start sur .pshell, donc .pshell__main se dimensionne en
+     fit-content ; les cellules .tbl en white-space:nowrap poussent alors la
+     colonne au-delà du viewport (document ~1200px de large à 390px) au lieu de
+     défiler dans .tblwrap. Une largeur définie (100 %) retend la colonne et
+     rend le défilement horizontal au conteneur de tableau. */
+  .pshell__main { width: 100%; }
+}
+@media (max-width: 640px) {
+  .ohero__actions { margin-left: 0; width: 100%; }
+  .ohero__actions .btn { flex: 1 1 auto; justify-content: center; }
+}
+
+/* ---------------------------------------------------------------------------
+   Section Réglages — composants des écrans Profil / Organisation /
+   Clés API / Usage d’une clé.
+   Patterns adaptés exclusivement des ressources design du projet :
+   · Avatar de profil : uiarc.dev/components/avatar (cadre rond, repli icône)
+   · Secret reveal : uiarc.dev/components/password-field + copy-button
+   · Usage meter (limite de jeux) : uiarc.dev/components/usage-meter
+   · Metric card : uiarc.dev/components/metric-card
+   · Empty state : uiarc.dev/components/empty-state
+   · Skeleton : uiarc.dev/components/skeleton
+   · Icônes : Keyline (keylineicons.com, MIT), grille 24×24, style stroke
+   Palette Graphite du projet, ressorts CSS aux courbes du template.
+   --------------------------------------------------------------------------- */
+
+/* -------------------------------------------------- bandeau identité (Profil) --- */
+.pav {
+  display: flex; align-items: center; gap: 1rem; flex-wrap: wrap;
+  padding: 0.95rem 1.15rem; margin-bottom: 1.25rem;
+  border: 1px solid var(--g-700); border-radius: var(--r-md); background: var(--g-800);
+}
+.pav__frame {
+  width: 58px; height: 58px; border-radius: 50%; flex: none; overflow: hidden;
+  display: grid; place-items: center; background: var(--g-900);
+  border: 1px solid var(--g-700); color: var(--g-300);
+}
+.pav__frame img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.pav__name { font-family: var(--font-display); font-weight: 600; font-size: 1.12rem; letter-spacing: -0.015em; line-height: 1.2; }
+.pav__mail { display: flex; align-items: center; gap: 0.45rem; flex-wrap: wrap; color: var(--g-400); font-size: 0.86rem; margin-top: 0.3rem; }
+.pav__mail .bdg { height: 21px; font-size: 0.72rem; }
+
+/* ---------------------------------------------- révélation du secret (Clés API) --- */
+/* Carte de révélation unique (Arc password-field + copy-button) : trait
+   vertical d’alerte, secret monospace copiable en un clic. */
+.sreveal { border: 1px solid var(--g-700); border-left: 3px solid var(--rose-ink); border-radius: var(--r-md); background: var(--g-800); padding: 1.15rem 1.3rem; margin-bottom: 1.3rem; animation: rise 0.35s cubic-bezier(0.22, 1, 0.36, 1); }
+.sreveal__title { display: flex; align-items: center; gap: 0.55rem; font-family: var(--font-display); font-weight: 600; font-size: 1.05rem; letter-spacing: -0.015em; }
+.sreveal__title .ki { color: #8bd5a0; }
+.sreveal__warn { display: flex; align-items: flex-start; gap: 0.5rem; color: var(--g-300); font-size: 0.86rem; margin: 0.6rem 0 0.8rem; line-height: 1.45; }
+.sreveal__warn .ki { color: var(--rose-ink); flex: none; margin-top: 1px; }
+.sreveal__key { display: flex; align-items: center; gap: 0.8rem; flex-wrap: wrap; }
+.sreveal__key code { background: var(--g-900); border: 1px solid var(--g-700); padding: 0.55rem 0.8rem; border-radius: var(--r-md); font-size: 0.92rem; word-break: break-all; color: var(--g-50); }
+.sreveal__foot { display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap; margin-top: 1rem; }
+@media (prefers-reduced-motion: reduce) { .sreveal { animation: none; } }
+
+/* ------------------------------------ jauge de sélection (limite de jeux) --- */
+.pick-meter { margin: 0.35rem 0 0.9rem; }
+.pick-meter .qm { margin-top: 0.4rem; }
+
+/* bandeau métriques des écrans réglages : marges dédiées */
+.tstats--page { margin-bottom: 1.3rem; }
 </style>
 <div id="panel-root" hidden>
   <div class="pshell">
@@ -2165,6 +2417,55 @@ textarea { border-radius: var(--r-md); }
   function orderBadge(s) { return badge(s, ORDER_STATUS); }
   function subBadge(s) { return badge(s, SUB_STATUS); }
   function depositBadge(s) { return badge(s, DEPOSIT_STATUS); }
+
+  /* ------------------------------------------------- icônes Keyline (MIT) ---
+     Tracés SVG officiels de keylineicons.com (grille 24x24, style
+     stroke), servis inline pour le panel sans dépendance. Récupérés via
+     l'ensemble Iconify « keyline-icons » listé par keylineicons.com. */
+  var KEYLINE = {
+    'arrow-left': '<path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 12H5.94129M11.8771 5L5.17385 11.5875C4.94205 11.8153 4.94205 12.1847 5.17385 12.4125L11.8771 19"/>',
+    'arrow-right': '<path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 12H18.0587M12.1229 5L18.8261 11.5875C19.058 11.8153 19.058 12.1847 18.8261 12.4125L12.1229 19"/>',
+    'arrow-up-right': '<path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 6H17.5C17.77614 6 18 6.22386 18 6.5V18M7.2 16.8L17.4 6.6"/>',
+    'bolt': '<path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.4857 2.4102C10.9452 2.1416 11.4678 2 12 2C12.5322 2 13.0548 2.1416 13.5143 2.4102L19.5143 5.9185C20.4344 6.4565 21 7.4424 21 8.5083L21 15.4917C21 16.5576 20.4344 17.5435 19.5143 18.0815L13.5143 21.5898C13.0548 21.8584 12.5322 22 12 22C11.4678 22 10.9452 21.8584 10.4857 21.5898L4.4857 18.0815C3.5656 17.5435 3 16.5576 3 15.4917L3 8.5083C3 7.4424 3.5656 6.4565 4.4857 5.9185L10.4857 2.4102ZM15 12C15 13.6569 13.6569 15 12 15C10.3431 15 9 13.6569 9 12C9 10.3431 10.3431 9 12 9C13.6569 9 15 10.3431 15 12Z"/>',
+    'box': '<path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.3084 7.0066L12 12M12 12L21.6916 7.0066M12 12L12 22M12.9075 2.2178L20.9075 6.2914C21.5779 6.6328 22 7.3214 22 8.0737L22 15.9263C22 16.6786 21.5779 17.3672 20.9075 17.7086L12.9075 21.7822C12.3373 22.0726 11.6627 22.0726 11.0925 21.7822L3.0925 17.7086C2.4221 17.3672 2 16.6786 2 15.9263L2 8.0737C2 7.3214 2.4221 6.6328 3.0925 6.2914L11.0925 2.2178C11.6627 1.9274 12.3373 1.9274 12.9075 2.2178Z"/>',
+    'calendar': '<path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 5H18C19.6569 5 21 6.34315 21 8V18C21 19.6569 19.6569 21 18 21H6C4.34315 21 3 19.6569 3 18V8C3 6.34315 4.34315 5 6 5ZM7 11H17M8 3V7M16 3V7"/>',
+    'check': '<path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 12L9.66667 17L19 7"/>',
+    'circle-alert': '<g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"><path d="M22 12C22 17.52285 17.52285 22 12 22C6.47715 22 2 17.52285 2 12C2 6.47715 6.47715 2 12 2C17.52285 2 22 6.47715 22 12Z"/><path d="M12 7V13"/><path fill="currentColor" d="M13 17C13 17.55228 12.55228 18 12 18C11.44772 18 11 17.55228 11 17C11 16.44772 11.44772 16 12 16C12.55228 16 13 16.44772 13 17Z" stroke="none"/></g>',
+    'circle-check': '<g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"><path d="M12 2C17.5228 2 22 6.47715 22 12C22 17.5228 17.5228 22 12 22C6.47715 22 2 17.5228 2 12C2 6.47715 6.47715 2 12 2Z"/><path d="M8 12L10.6667 15L16 9"/></g>',
+    'circle-x': '<g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"><path d="M12 2C17.5228 2 22 6.47715 22 12C22 17.5228 17.5228 22 12 22C6.47715 22 2 17.5228 2 12C2 6.47715 6.47715 2 12 2Z"/><path d="M9 9L15 15M15 9L9 15"/></g>',
+    'clock': '<path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6L12 12L17 12M12 2C17.5228 2 22 6.47715 22 12C22 17.5228 17.5228 22 12 22C6.47715 22 2 17.5228 2 12C2 6.47715 6.47715 2 12 2Z"/>',
+    'copy': '<path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.8284 4C15.4046 2.8015 14.2714 2 13 2H5C3.34315 2 2 3.34315 2 5V13C2 14.2714 2.8015 15.4046 4 15.8284M11 8H19C20.65684 8 22 9.34316 22 11V19C22 20.65684 20.65684 22 19 22H11C9.34316 22 8 20.65684 8 19V11C8 9.34316 9.34316 8 11 8Z"/>',
+    'file-text': '<path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 2H8C5.79086 2 4 3.79086 4 6V18C4 20.2091 5.79086 22 8 22H16C18.2091 22 20 20.2091 20 18V8L14 2ZM14 2V5C14 6.65685 15.3431 8 17 8H20M8 13H12M8 17H16"/>',
+    'gamepad': '<g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"><path d="M2.0274 16.1864L3.1639 7.5039C3.426 5.5022 5.2078 4 7.3203 4L16.6797 4C18.7922 4 20.5741 5.5022 20.8361 7.5039L21.9726 16.1864C22.2376 18.2114 20.5842 20 18.4472 20C17.069 20 15.8151 19.2389 15.2301 18.0472L14.6927 16.9524C14.3276 16.2085 13.5449 15.7333 12.6845 15.7333L11.3155 15.7333C10.4551 15.7333 9.6724 16.2085 9.3073 16.9524L8.7698 18.0472C8.1849 19.2389 6.931 20 5.5529 20C3.4158 20 1.7624 18.2114 2.0274 16.1864ZM7 10L11 10M9 8L9 12"/><path fill="currentColor" fill-rule="evenodd" d="M16.6464 8.1464C16.8417 7.9512 17.1583 7.9512 17.3536 8.1464L17.8536 8.6464C18.0488 8.8417 18.0488 9.1583 17.8536 9.3536L17.3536 9.8536C17.1583 10.0488 16.8417 10.0488 16.6464 9.8536L16.1464 9.3536C15.9512 9.1583 15.9512 8.8417 16.1464 8.6464ZM14.3964 11.1464C14.5917 10.9512 14.9083 10.9512 15.1036 11.1464L15.6036 11.6464C15.7988 11.8417 15.7988 12.1583 15.6036 12.3536L15.1036 12.8536C14.9083 13.0488 14.5917 13.0488 14.3964 12.8536L13.8964 12.3536C13.7012 12.1583 13.7012 11.8417 13.8964 11.6464Z" clip-rule="evenodd" stroke="none"/></g>',
+    'grid-2x2': '<path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 3H18C19.65685 3 21 4.34315 21 6V18C21 19.65685 19.65685 21 18 21H6C4.34315 21 3 19.65685 3 18V6C3 4.34315 4.34315 3 6 3ZM12 3V21M3 12H21"/>',
+    'home': '<path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.2928 9.4009L13.2928 3.4703C12.5468 2.8383 11.4532 2.8383 10.7072 3.4703L3.7072 9.4009C3.2586 9.7809 3 10.339 3 10.9268L3 19C3 20.1046 3.8954 21 5 21L19 21C20.1046 21 21 20.1046 21 19L21 10.9268C21 10.339 20.7414 9.7809 20.2928 9.4009ZM9 21V14H15V21"/>',
+    'key': '<path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 12C10 14.2091 8.2091 16 6 16C3.7909 16 2 14.2091 2 12C2 9.7909 3.7909 8 6 8C8.2091 8 10 9.7909 10 12ZM10 12L22 12M17 12L17 16M21 12L21 16"/>',
+    'log-out': '<path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 4L7 4C4.7909 4 3 5.7909 3 8L3 16C3 18.2091 4.7909 20 7 20L9 20M20.2307 12L10.1093 12M15.17 6.5L20.8359 11.6314C21.0547 11.8296 21.0547 12.1704 20.8359 12.3686L15.17 17.5"/>',
+    'mail': '<path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 4H19C20.6569 4 22 5.34315 22 7V17C22 18.6569 20.6569 20 19 20H5C3.34315 20 2 18.6569 2 17V7C2 5.34315 3.34315 4 5 4ZM2 7L11.2929 11C11.7154 11.2817 12.2846 11.2817 12.7071 11L22 7"/>',
+    'minus': '<path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 12H19"/>',
+    'package': '<path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.3084 7.0066L12 12M12 12L21.6916 7.0066M12 12L12 22M7 4.3017L17 9.4239M12.9075 2.2178L20.9075 6.2914C21.5779 6.6328 22 7.3214 22 8.0737L22 15.9263C22 16.6786 21.5779 17.3672 20.9075 17.7086L12.9075 21.7822C12.3373 22.0726 11.6627 22.0726 11.0925 21.7822L3.0925 17.7086C2.4221 17.3672 2 16.6786 2 15.9263L2 8.0737C2 7.3214 2.4221 6.6328 3.0925 6.2914L11.0925 2.2178C11.6627 1.9274 12.3373 1.9274 12.9075 2.2178Z"/>',
+    'package-check': '<path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.3084 7.0066L12 12M12 12L21.6916 7.0066M7 4.3017L17 9.4239M12 12L12 22C11.6888 22 11.3776 21.9274 11.0925 21.7822L3.0925 17.7086C2.4221 17.3672 2 16.6786 2 15.9263L2 8.0737C2 7.3214 2.4221 6.6328 3.0925 6.2914L11.0925 2.2178C11.6627 1.9274 12.3373 1.9274 12.9075 2.2178L20.9075 6.2914C21.5779 6.6328 22 7.3214 22 8.0737L22 12M16 19L18 21L22 17"/>',
+    'package-x': '<path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.3084 7.0066L12 12M12 12L21.6916 7.0066M7 4.3017L17 9.4239M12 12L12 22C11.6888 22 11.3776 21.9274 11.0925 21.7822L3.0925 17.7086C2.4221 17.3672 2 16.6786 2 15.9263L2 8.0737C2 7.3214 2.4221 6.6328 3.0925 6.2914L11.0925 2.2178C11.6627 1.9274 12.3373 1.9274 12.9075 2.2178L20.9075 6.2914C21.5779 6.6328 22 7.3214 22 8.0737L22 12M16 16L22 22M22 16L16 22"/>',
+    'pin': '<path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.7336 3.293C13.9211 3.1054 14.1754 3.0001 14.4407 3.0001C14.7059 3.0001 14.9602 3.1054 15.1478 3.293L20.707 8.8522C20.8946 9.0398 20.9999 9.2941 20.9999 9.5593C20.9999 9.8246 20.8946 10.0789 20.707 10.2664L19.3319 11.6416C19.1443 11.8292 18.89 11.9345 18.6248 11.9345C18.3595 11.9345 18.1052 11.8292 17.9176 11.6416L16.8814 10.6054L14.5233 12.9635C14.3358 13.151 14.2304 13.4053 14.2304 13.6706C14.2304 13.7692 14.245 13.8672 14.2737 13.9616C14.8295 15.7886 15.1207 17.6858 15.1385 19.5954C15.1386 19.5985 15.1386 19.6017 15.1386 19.6048C15.1386 19.87 15.0332 20.1243 14.8457 20.3119L14.4504 20.7072C14.2629 20.8947 14.0085 21.0001 13.7433 21.0001C13.4781 21.0001 13.2237 20.8947 13.0362 20.7072L3.2928 10.9638C3.1053 10.7763 2.9999 10.5219 2.9999 10.2567C2.9999 9.9915 3.1053 9.7371 3.2928 9.5496L3.6881 9.1543C3.8757 8.9668 4.13 8.8614 4.3952 8.8614C4.3983 8.8614 4.4015 8.8614 4.4046 8.8615C6.3142 8.8793 8.2114 9.1705 10.0384 9.7263C10.1328 9.755 10.2308 9.7696 10.3294 9.7696C10.5947 9.7696 10.849 9.6642 11.0365 9.4767L13.3946 7.1186L12.3584 6.0824C12.1708 5.8948 12.0655 5.6405 12.0655 5.3752C12.0655 5.11 12.1708 4.8557 12.3584 4.6681L13.7336 3.293ZM8.1645 15.8355L3.9804 20.0196"/>',
+    'plus': '<path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 12H19M11.995 19.005V5.005"/>',
+    'refresh-cw': '<path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3.2117 13.9407C3.071 13.3034 3 12.6527 3 12C3 7.0294 7.0294 3 12 3C14.4831 3 16.8559 4.0259 18.5568 5.8349M19.7143 3L19.2707 6.105C19.2317 6.3784 18.9784 6.5683 18.705 6.5293L15.6 6.0857M20.7883 10.0593C20.929 10.6966 21 11.3473 21 12C21 16.9706 16.9706 21 12 21C9.5169 21 7.1441 19.9741 5.4432 18.1651M4.2857 21L4.7293 17.895C4.7683 17.6216 5.0216 17.4317 5.295 17.4707L8.4 17.9143"/>',
+    'search': '<path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 10C17 13.866 13.866 17 10 17C6.13401 17 3 13.866 3 10C3 6.13401 6.13401 3 10 3C13.866 3 17 6.13401 17 10ZM15 15L21 21"/>',
+    'send': '<path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.7164 7.7054L22 2L16.2946 21.2836C16.0554 22.0918 14.985 22.2598 14.5098 21.5637L9.9303 14.8559C9.7195 14.5471 9.4529 14.2805 9.1441 14.0697L2.4363 9.4902C1.7402 9.015 1.9082 7.9446 2.7164 7.7054ZM9.6113 14.3887L22 2"/>',
+    'server': '<g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"><path d="M6 2L18 2C19.1046 2 20 2.8954 20 4L20 8C20 9.1046 19.1046 10 18 10L6 10C4.8954 10 4 9.1046 4 8L4 4C4 2.8954 4.8954 2 6 2ZM6 14L18 14C19.1046 14 20 14.8954 20 16L20 20C20 21.1046 19.1046 22 18 22L6 22C4.8954 22 4 21.1046 4 20L4 16C4 14.8954 4.8954 14 6 14Z"/><path fill="currentColor" d="M9 6C9 6.5523 8.5523 7 8 7C7.4477 7 7 6.5523 7 6C7 5.4477 7.4477 5 8 5C8.5523 5 9 5.4477 9 6ZM13 6C13 6.5523 12.5523 7 12 7C11.4477 7 11 6.5523 11 6C11 5.4477 11.4477 5 12 5C12.5523 5 13 5.4477 13 6ZM9 18C9 18.5523 8.5523 19 8 19C7.4477 19 7 18.5523 7 18C7 17.4477 7.4477 17 8 17C8.5523 17 9 17.4477 9 18ZM13 18C13 18.5523 12.5523 19 12 19C11.4477 19 11 18.5523 11 18C11 17.4477 11.4477 17 12 17C12.5523 17 13 17.4477 13 18Z" stroke="none"/></g>',
+    'settings': '<path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.8826 3.31L9.6447 5.26C9.5876 5.73 9.3203 6.14 8.9222 6.37L8.7712 6.46C8.3732 6.7 7.8905 6.73 7.467 6.55L5.6993 5.78C5.0174 5.49 4.228 5.76 3.8579 6.41L3.1967 7.59C2.8267 8.24 2.9918 9.07 3.5819 9.53L5.1117 10.71C5.4781 11 5.6935 11.44 5.6935 11.91V12.09C5.6935 12.56 5.4781 13 5.1117 13.29L3.5819 14.47C2.9918 14.93 2.8267 15.76 3.1967 16.41L3.8579 17.59C4.228 18.24 5.0174 18.51 5.6993 18.22L7.467 17.45C7.8905 17.27 8.3732 17.3 8.7712 17.54L8.9222 17.63C9.3203 17.86 9.5876 18.27 9.6447 18.74L9.8826 20.69C9.9744 21.44 10.5987 22 11.3388 22H12.6612C13.4013 22 14.0256 21.44 14.1173 20.69L14.3554 18.74C14.4124 18.27 14.6798 17.86 15.0778 17.63L15.2287 17.54C15.6268 17.3 16.1095 17.27 16.5329 17.45L18.3007 18.22C18.9826 18.51 19.772 18.24 20.1421 17.59L20.8033 16.41C21.1733 15.76 21.0082 14.93 20.4181 14.47L18.8883 13.29C18.5219 13 18.3066 12.56 18.3066 12.09V11.91C18.3066 11.44 18.5219 11 18.8883 10.71L20.4181 9.53C21.0082 9.07 21.1733 8.24 20.8033 7.59L20.1421 6.41C19.772 5.76 18.9826 5.49 18.3007 5.78L16.5329 6.55C16.1095 6.73 15.6268 6.7 15.2287 6.46L15.0778 6.37C14.6798 6.14 14.4124 5.73 14.3554 5.26L14.1173 3.31C14.0256 2.56 13.4013 2 12.6612 2H11.3388C10.5987 2 9.9744 2.56 9.8826 3.31ZM12 9.5C13.3807 9.5 14.5 10.6193 14.5 12C14.5 13.3807 13.3807 14.5 12 14.5C10.6193 14.5 9.5 13.3807 9.5 12C9.5 10.6193 10.6193 9.5 12 9.5Z"/>',
+    'shield-check': '<path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 12L10.667 15L16 9M5.183 5.168C7.83 4.854 9.83 3.532 11.024 2.373C11.537 1.876 12.463 1.876 12.976 2.373C14.17 3.532 16.17 4.854 18.817 5.168C19.467 5.246 20 5.751 20 6.383V12.571C20 14.345 19.711 16.151 18.612 17.573C17.41 19.128 15.503 20.87 12.83 21.852C12.294 22.049 11.706 22.049 11.17 21.852C8.497 20.87 6.59 19.128 5.388 17.573C4.289 16.151 4 14.345 4 12.571V6.383C4 5.751 4.533 5.246 5.183 5.168Z"/>',
+    'shopping-bag': '<path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4.0572 7H19.9428M15 11C15 12.6569 13.6569 14 12 14C10.3431 14 9 12.6569 9 11M6.1 4.2C6.66656 3.44458 7.55573 3 8.5 3H15.5C16.4443 3 17.3334 3.44458 17.9 4.2L19.8 6.73333C19.9298 6.90643 20 7.11696 20 7.33333V18C20 19.6569 18.6569 21 17 21H7C5.34315 21 4 19.6569 4 18V7.33333C4 7.11696 4.07018 6.90643 4.2 6.73333L6.1 4.2Z"/>',
+    'shopping-cart': '<g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"><path d="M2 3H3.2192C3.6781 3 4.0781 3.3123 4.1894 3.7575L5 7M5 7H20.9978C21.7204 7 22.2044 7.74289 21.9126 8.40393L19.2632 14.4039C19.1032 14.7662 18.7445 15 18.3484 15H7.78078C7.32191 15 6.92193 14.6877 6.81063 14.2425L5 7Z"/><path fill="currentColor" d="M10.5 20.5C10.5 21.3284 9.8284 22 9 22C8.1716 22 7.5 21.3284 7.5 20.5C7.5 19.6716 8.1716 19 9 19C9.8284 19 10.5 19.6716 10.5 20.5ZM18.5 20.5C18.5 21.3284 17.8284 22 17 22C16.1716 22 15.5 21.3284 15.5 20.5C15.5 19.6716 16.1716 19 17 19C17.8284 19 18.5 19.6716 18.5 20.5Z" stroke="none"/></g>',
+    'tag': '<g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"><path d="M2 5C2 3.343146 3.343146 2 5 2L11.171573 2C11.702006 2 12.210714 2.210714 12.585786 2.585786L21.414213 11.414213C22.195262 12.195262 22.195262 13.461592 21.414213 14.24264L14.24264 21.414213C13.461592 22.195262 12.195262 22.195262 11.414213 21.414213L2.585786 12.585786C2.210714 12.210714 2 11.702006 2 11.171573Z"/><path fill="currentColor" d="M9.5 8C9.5 8.8284 8.8284 9.5 8 9.5C7.1716 9.5 6.5 8.8284 6.5 8C6.5 7.1716 7.1716 6.5 8 6.5C8.8284 6.5 9.5 7.1716 9.5 8Z" stroke="none"/></g>',
+    'trending-up': '<path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2 17L8.5 10.5L13.5 15.5L21.4 7.6M16 7H21.5C21.7761 7 22 7.22386 22 7.5V13"/>',
+    'user': '<path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 13H13C16.3137 13 19 15.6863 19 19V20C19 20.5523 18.5523 21 18 21H6C5.44772 21 5 20.5523 5 20V19C5 15.6863 7.68629 13 11 13ZM12 3C13.6569 3 15 4.34315 15 6C15 7.65685 13.6569 9 12 9C10.3431 9 9 7.65685 9 6C9 4.34315 10.3431 3 12 3Z"/>',
+    'users': '<path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 13H10C13.3137 13 16 15.6863 16 19V20C16 20.5523 15.5523 21 15 21H3C2.44772 21 2 20.5523 2 20V19C2 15.6863 4.68629 13 8 13ZM9 3C10.6569 3 12 4.34315 12 6C12 7.65685 10.6569 9 9 9C7.34315 9 6 7.65685 6 6C6 4.34315 7.34315 3 9 3ZM16 3C17.6569 3 19 4.34315 19 6C19 7.65685 17.6569 9 16 9M18.3333 13.4713C20.554 14.409 22 16.589 22 19V20C22 20.5523 21.5523 21 21 21"/>',
+    'wallet': '<path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 3L15 3C16.6569 3 18 4.3431 18 6L18 7C19.6569 7 21 8.3431 21 10L21 18C21 19.6569 19.6569 21 18 21L6 21C4.3431 21 3 19.6569 3 18L3 5C3 3.8954 3.8954 3 5 3ZM3 5C3 6.1046 3.8954 7 5 7L18 7M21 12L18 12C16.8954 12 16 12.8954 16 14C16 15.1046 16.8954 16 18 16L21 16"/>',
+    'x': '<path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 7L17 17M17 7L7 17"/>',
+  };
+  function ki(n, size) {
+    return '<svg class="ki" viewBox="0 0 24 24" width="' + (size || 18) + '" height="' + (size || 18) + '" aria-hidden="true" focusable="false">' + (KEYLINE[n] || '') + '</svg>';
+  }
 
   /* -------------------------------------------------------------- client API --- */
   function toQuery(q) {
@@ -2734,20 +3035,18 @@ textarea { border-radius: var(--r-md); }
      chaque navigation. Items selon le rôle (revendeur / super admin), état
      actif via la route courante, déconnexion en pied de rail. Largeur animée
      par le moteur de ressorts Motion (partagé avec le header). */
+  /* Icônes de la sidebar : mêmes clés, tracés Keyline (keylineicons.com, MIT) */
   var SIDE_ICONS = {
-    home: '<path d="M4 10.5 12 4l8 6.5V19a1 1 0 0 1-1 1h-4.5v-5.5h-5V20H5a1 1 0 0 1-1-1z"/>',
-    box: '<path d="M4 13.5 6.2 6a1.5 1.5 0 0 1 1.4-1h8.8a1.5 1.5 0 0 1 1.4 1l2.2 7.5V18a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 18z"/><path d="M4 13.5h4.5l1 2h5l1-2H20"/>',
-    grid: '<rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/>',
-    cal: '<rect x="4" y="5.5" width="16" height="14.5" rx="2.5"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4"/>',
-    gear: '<circle cx="12" cy="12" r="3"/><path d="M12 3.5v2.2M12 18.3v2.2M20.5 12h-2.2M5.7 12H3.5M18 6l-1.6 1.6M7.6 16.4 6 18M18 18l-1.6-1.6M7.6 7.6 6 6"/>',
-    search: '<circle cx="11" cy="11" r="5.5"/><path d="M15.5 15.5 20 20"/>',
-    bolt: '<path d="M13 3.5 5.5 13.5h5L11 20.5l7.5-10h-5z"/>',
-    wallet: '<rect x="3.5" y="6" width="17" height="12.5" rx="2.5"/><path d="M3.5 10.5h17M15.5 13.5h2"/>',
-    out: '<path d="M15 4.5h3.5A1.5 1.5 0 0 1 20 6v12a1.5 1.5 0 0 1-1.5 1.5H15"/><path d="M10 8l-4 4 4 4M6 12h9"/>'
+    home: KEYLINE.home, box: KEYLINE.box, grid: KEYLINE['grid-2x2'],
+    cal: KEYLINE.calendar, gear: KEYLINE.settings, search: KEYLINE.search,
+    bolt: KEYLINE.bolt, wallet: KEYLINE.wallet, out: KEYLINE['log-out']
   };
   function sideItems() {
+    /* Le bloc « Topups » regroupe les écrans de recharge du revendeur :
+       catalogue, vérifications de pseudo et commandes (panel.v2.json). */
     var items = [
       { href: '#/dashboard', label: 'Tableau de bord', icon: 'home' },
+      { grp: 'Topups' },
       { href: '#/catalog', label: 'Catalogue', icon: 'grid' },
       { href: '#/player-checks', label: 'Vérifications', icon: 'search' },
       { href: '#/orders', label: 'Commandes', icon: 'box' },
@@ -2768,7 +3067,7 @@ textarea { border-radius: var(--r-md); }
     /* pilule du header (accueil vs panel) */
     if (window.FondeoMenu) {
       if (inPanel && state.me) {
-        window.FondeoMenu.setLinks(sideItems().map(function (it) {
+        window.FondeoMenu.setLinks(sideItems().filter(function (it) { return !!it.href; }).map(function (it) {
           return { href: it.href, label: it.label };
         }));
       } else {
@@ -2869,13 +3168,22 @@ textarea { border-radius: var(--r-md); }
     }
 
     /* items du rôle courant : le Admin n'apparaît que pour le super admin */
-    var itemsKey = JSON.stringify(items.map(function (i) { return i.href + i.label; }));
+    var itemsKey = JSON.stringify(items.map(function (i) { return i.href || ('grp:' + i.grp); }));
     if (side.__itemsKey !== itemsKey) {
       side.__itemsKey = itemsKey;
       var list = $('#side-list');
       list.querySelectorAll('.it').forEach(function (el) { if (el.id !== 'side-logout') el.remove(); });
       var logoutItem = $('#side-logout');
       items.forEach(function (it, i) {
+        if (it.grp) {
+          /* étiquette de groupe (ex. Topups) : libellé discret qui se replie
+             avec le rail, porteur de la classe .lb partagée */
+          var g = document.createElement('span');
+          g.className = 'lb grp';
+          g.textContent = it.grp;
+          list.insertBefore(g, logoutItem);
+          return;
+        }
         var a = document.createElement('a');
         a.className = 'it';
         a.href = it.href;
@@ -2887,9 +3195,10 @@ textarea { border-radius: var(--r-md); }
       if (side.__refreshLabels) side.__refreshLabels();
     }
 
-    /* état actif selon la route courante */
+    /* état actif selon la route courante — les liens seuls, hors étiquettes
+       de groupe, pour garder la correspondance avec les index des .it */
     var activeIdx = 0;
-    items.forEach(function (it, i) {
+    items.filter(function (it) { return !!it.href; }).forEach(function (it, i) {
       if (!state.route || !state.route.path) return;
       if (it.href === '#/' + state.route.path) { activeIdx = i; return; }
       /* routes imbriquées : settings/* active Profil, billing/* active Facturation */
@@ -3734,63 +4043,87 @@ textarea { border-radius: var(--r-md); }
     return load();
   }
   /* ================================================================ écrans : catalogue === */
-  function screenCatalog(view, route, seq) {
-    var ui = { gameCode: route.query.gameCode || '', search: route.query.search || '', page: 1, pageSize: 20 };
-    view.innerHTML =
-      phead('Catalogue', 'Jeux activés pour votre organisation et produits synchronisés.') +
-      '<div id="cat-tabs"></div>' +
-      '<div class="filters">' +
-      '<label class="field field--grow"><span class="field__label">Recherche</span>' +
-      '<input id="cat-search" type="search" placeholder="Nom du produit…" value="' + esc(ui.search) + '"></label>' +
-      '</div><div id="cat-table"><div class="skl"><i></i><i></i><i></i></div></div>';
-    var tabsEl = $('#cat-tabs');
-    function renderTabs(games) {
-      var list = [{ code: '', name: 'Tous les jeux' }].concat(games || []);
-      tabsEl.innerHTML = '<div class="ctabs">' + list.map(function (g) {
-        return '<button type="button" data-game="' + esc(g.code) + '" class="' + (ui.gameCode === g.code ? 'on' : '') + '"' +
-          (g.available === false ? ' disabled title="Jeu indisponible pour votre plan"' : '') + '>' + esc(g.name) + '</button>';
-      }).join('') + '</div>';
+    function screenCatalog(view, route, seq) {
+      var ui = { gameCode: route.query.gameCode || '', search: route.query.search || '', page: 1, pageSize: 20 };
+      view.innerHTML =
+        phead('Catalogue', 'Jeux activés pour votre organisation et produits synchronisés.') +
+        '<div id="cat-tabs" class="ttabs" aria-label="Filtrer par jeu"></div>' +
+        '<div class="filters">' +
+        '<label class="field field--grow has-ico"><span class="field__label">Recherche</span>' +
+        '<span class="field__wrap"><span class="field__ico">' + ki('search') + '</span>' +
+        '<input id="cat-search" type="search" placeholder="Nom du produit…" value="' + esc(ui.search) + '" aria-label="Rechercher un produit"></span></label>' +
+        '</div><div id="cat-table"></div>';
+      var tabsEl = $('#cat-tabs');
+      /* Onglets à pilule glissante (Arc Tabs, uiarc.dev/components/tabs) :
+         la pastille se déplace vers le bouton actif par une transition
+         transform/width ; prefers-reduced-motion la réduit à un fondu. */
+      function movePill() {
+        var pill = $('.ttabs__pill', tabsEl);
+        var on = tabsEl.querySelector('button.on:not([disabled])');
+        if (!pill || !on) return;
+        pill.style.width = on.offsetWidth + 'px';
+        pill.style.transform = 'translate(' + on.offsetLeft + 'px,' + on.offsetTop + 'px)';
+        pill.style.opacity = '1';
+      }
+      function renderTabs(games) {
+        var list = [{ code: '', name: 'Tous les jeux' }].concat(games || []);
+        tabsEl.innerHTML = '<span class="ttabs__pill" aria-hidden="true"></span>' + list.map(function (g) {
+          return '<button type="button" data-game="' + esc(g.code) + '" class="' + (ui.gameCode === g.code ? 'on' : '') + '"' +
+            ' aria-pressed="' + (ui.gameCode === g.code ? 'true' : 'false') + '"' +
+            (g.available === false ? ' disabled title="Jeu indisponible pour votre plan"' : '') + '>' + esc(g.name) + '</button>';
+        }).join('');
+        movePill();
+      }
+      function loadTable() {
+        $('#cat-table').innerHTML = '<div class="skl-rows"><i></i><i></i><i></i><i></i><i></i><i></i></div>';
+        return api('GET', '/catalog/products', { query: { gameCode: ui.gameCode || undefined, search: ui.search || undefined, page: ui.page, pageSize: ui.pageSize } })
+          .then(function (res) {
+            if (seq !== state.renderSeq) return;
+            var rows = (res && res.data) || [];
+            var total = (res && res.meta && res.meta.total) || rows.length;
+            $('#cat-table').innerHTML =
+              '<div class="tmeta"><span><b>' + esc(total) + '</b> produit' + (total > 1 ? 's' : '') + (ui.gameCode ? ' · jeu filtré' : '') + '</span>' +
+              '<span class="muted">Synchronisation plateforme</span></div>' +
+              (rows.length === 0
+                ? '<div class="card"><div class="es"><span class="es__ico">' + ki('shopping-bag', 24) + '</span>' +
+                  '<b>Aucun produit</b><p>Le catalogue est synchronisé par la plateforme. Essayez un autre jeu ou une recherche.</p>' +
+                  '<a class="btn btn--outline" href="#/orders/new">Créer une commande</a></div></div>'
+                : '<div class="tblwrap"><table class="tbl"><thead><tr>' +
+                  '<th>Produit</th><th class="num">Prix</th><th>Devise</th><th>Disponible</th><th>Synchronisé</th><th></th>' +
+                  '</tr></thead><tbody>' + rows.map(function (p) {
+                    return '<tr><td class="wrap"><span style="display:inline-flex;align-items:center;gap:.5rem">' + ki('tag', 15) + esc(p.name) + '</span></td>' +
+                      '<td class="num" style="font-weight:600">' + fmtMoney(p.price, p.currency) + '</td>' +
+                      '<td>' + esc(p.currency || '—') + '</td><td>' + (p.available ? '<span class="bdg bdg--success">Oui</span>' : '<span class="bdg">Non</span>') + '</td>' +
+                      '<td style="color:var(--g-400)">' + fmtDate(p.syncedAt, false) + '</td>' +
+                      '<td><a class="rowact" href="#/orders/new?productExternalId=' + encodeURIComponent(p.externalId || '') + '&gameCode=' + encodeURIComponent(p.gameCode || '') + '">Commander ' + ki('arrow-right', 14) + '</a></td></tr>';
+                  }).join('') + '</tbody></table></div>') +
+              '<div id="cat-pgn-host"></div>';
+            if (res && res.meta) bindPagination($('#cat-pgn-host'), res.meta, function (p) { ui.page = p; loadTable(); });
+          })
+          .catch(function (err) { if (seq === state.renderSeq) handleErr(err, { view: view }); });
+      }
+      tabsEl.addEventListener('click', function (e) {
+        var b = e.target.closest('[data-game]');
+        if (!b || b.disabled) return;
+        ui.gameCode = b.getAttribute('data-game'); ui.page = 1;
+        renderTabs(state.games || []);
+        loadTable();
+      });
+      var deb = null;
+      $('#cat-search').addEventListener('input', function () {
+        clearTimeout(deb);
+        deb = setTimeout(function () { ui.search = $('#cat-search').value.trim(); ui.page = 1; loadTable(); }, 350);
+      });
+      window.addEventListener('resize', function onResize() {
+        if (seq !== state.renderSeq) { window.removeEventListener('resize', onResize); return; }
+        movePill();
+      });
+      return gamesCache().then(function (games) {
+        if (seq !== state.renderSeq) return;
+        renderTabs(games || []);
+        return loadTable();
+      }).catch(function (err) { if (seq === state.renderSeq) handleErr(err, { view: view }); });
     }
-    function loadTable() {
-      $('#cat-table').innerHTML = '<div class="loading">Chargement…</div>';
-      return api('GET', '/catalog/products', { query: { gameCode: ui.gameCode || undefined, search: ui.search || undefined, page: ui.page, pageSize: ui.pageSize } })
-        .then(function (res) {
-          if (seq !== state.renderSeq) return;
-          var rows = (res && res.data) || [];
-          $('#cat-table').innerHTML =
-            (rows.length === 0
-              ? emptyBlock('Aucun produit', 'Le catalogue est synchronisé par la plateforme. Essayez un autre jeu ou une recherche.', { href: '#/orders/new', label: 'Créer une commande' })
-              : tableHTML([
-                  { label: 'Produit' }, { label: 'Prix', num: true }, { label: 'Devise' },
-                  { label: 'Disponible' }, { label: 'Synchronisé' }, { label: '' }
-                ], rows, function (p) {
-                  return '<tr><td class="wrap">' + esc(p.name) + '</td><td class="num">' + fmtMoney(p.price, p.currency) + '</td>' +
-                    '<td>' + esc(p.currency || '—') + '</td><td>' + cell(p.available, 'boolean') + '</td><td>' + fmtDate(p.syncedAt, false) + '</td>' +
-                    '<td><a class="rowact" href="#/orders/new?productExternalId=' + encodeURIComponent(p.externalId || '') + '&gameCode=' + encodeURIComponent(p.gameCode || '') + '">Commander</a></td></tr>';
-                })) +
-            '<div id="cat-pgn-host"></div>';
-          if (res && res.meta) bindPagination($('#cat-pgn-host'), res.meta, function (p) { ui.page = p; loadTable(); });
-        })
-        .catch(function (err) { if (seq === state.renderSeq) handleErr(err, { view: view }); });
-    }
-    tabsEl.addEventListener('click', function (e) {
-      var b = e.target.closest('[data-game]');
-      if (!b || b.disabled) return;
-      ui.gameCode = b.getAttribute('data-game'); ui.page = 1;
-      renderTabs(state.games || []);
-      loadTable();
-    });
-    var deb = null;
-    $('#cat-search').addEventListener('input', function () {
-      clearTimeout(deb);
-      deb = setTimeout(function () { ui.search = $('#cat-search').value.trim(); ui.page = 1; loadTable(); }, 350);
-    });
-    return gamesCache().then(function (games) {
-      if (seq !== state.renderSeq) return;
-      renderTabs(games || []);
-      return loadTable();
-    }).catch(function (err) { if (seq === state.renderSeq) handleErr(err, { view: view }); });
-  }
 
   function bindPagination(host, meta, onGo) {
     host.innerHTML = pagination(meta);
@@ -3803,666 +4136,1042 @@ textarea { border-radius: var(--r-md); }
   }
 
   /* ========================================================== écrans : vérifications === */
-  function screenPlayerChecks(view, route, seq) {
-    var ui = { page: 1 };
-    view.innerHTML =
-      phead('Vérifications de pseudo', 'Confirmez le joueur avant l’envoi (cache + quota).') +
-      '<div id="pc-gate"></div>' +
-      '<div class="card"><h3 class="card__title">Vérifier un joueur</h3>' +
-      '<form id="pc-form" novalidate><div class="fgrid">' +
-      '<div id="pc-game-slot"></div>' +
-      fieldHTML({ name: 'playerId', label: 'Player ID', type: 'text', required: true, min: 3, max: 64, placeholder: 'ex. 12345678' }) +
-      fieldHTML({ name: 'server', label: 'Serveur / zone', type: 'text', required: false, placeholder: 'ex. 15748', help: 'Requis pour certains jeux (ex. Mobile Legends)' }) +
-      '</div><div class="form-foot">' +
-      '<button class="btn btn--secondary" type="submit">Vérifier le joueur</button></div>' +
-      '<p class="msg" id="pc-msg" role="status" aria-live="polite"></p></form>' +
-      '<div id="pc-result"></div></div>' +
-      '<div class="card"><h3 class="card__title">Historique</h3><div id="pc-history"><div class="skl"><i></i><i></i><i></i></div></div><div id="pc-pgn"></div></div>';
-    var gameSlot = $('#pc-game-slot');
-    var form = $('#pc-form');
-    var gameMap = {};
-    function serverRequired() {
-      var code = $('#f-gameCode') ? $('#f-gameCode').value : '';
-      return gameMap[code] && gameMap[code].requiresServer;
-    }
-    function loadHistory() {
-      return api('GET', '/player-checks', { query: { gameCode: $('#f-gameCode') ? $('#f-gameCode').value : undefined, page: ui.page } })
-        .then(function (res) {
-          if (seq !== state.renderSeq) return;
-          var rows = (res && res.data) || [];
-          $('#pc-history').innerHTML = tableHTML([
-            { label: 'Date' }, { label: 'Jeu' }, { label: 'Player ID' }, { label: 'Pseudo' },
-            { label: 'Statut' }, { label: 'Fournisseur' }, { label: 'En cache' }
-          ], rows, function (c) {
-            return '<tr><td>' + fmtDate(c.createdAt) + '</td><td>' + esc(c.gameCode) + '</td><td>' + esc(c.playerId) + '</td>' +
-              '<td>' + esc(c.nickname || (c.found === false ? '— introuvable' : '—')) + '</td>' +
-              '<td>' + badge(c.status, CHECK_STATUS) + '</td><td>' + esc(c.provider || '—') + '</td><td>' + cell(c.cached, 'boolean') + '</td></tr>';
+    function screenPlayerChecks(view, route, seq) {
+      var ui = { page: 1 };
+      view.innerHTML =
+        phead('Vérifications de pseudo', 'Confirmez le joueur avant l’envoi (cache + quota).') +
+        '<div id="pc-gate"></div>' +
+        '<div class="card"><h3 class="card__title">Vérifier un joueur</h3>' +
+        '<form id="pc-form" novalidate><div class="fgrid">' +
+        '<div id="pc-game-slot"></div>' +
+        '<label class="field has-ico"><span class="field__label">Player ID <span class="field__req">*</span></span>' +
+        '<span class="field__wrap"><span class="field__ico">' + ki('user') + '</span>' +
+        '<input id="f-playerId" name="playerId" type="text" required minlength="3" maxlength="64" placeholder="ex. 12345678"></span>' +
+        '<span class="field__err"></span></label>' +
+        '<label class="field has-ico"><span class="field__label">Serveur / zone</span>' +
+        '<span class="field__wrap"><span class="field__ico">' + ki('server') + '</span>' +
+        '<input id="f-server" name="server" type="text" placeholder="ex. 15748"></span>' +
+        '<span class="field__help">Requis pour certains jeux (ex. Mobile Legends)</span><span class="field__err"></span></label>' +
+        '</div><div class="form-foot">' +
+        '<button class="btn btn--secondary" type="submit">' + ki('search', 16) + ' Vérifier le joueur</button></div>' +
+        '<p class="msg" id="pc-msg" role="status" aria-live="polite"></p></form>' +
+        '<div id="pc-result"></div></div>' +
+        '<div class="card"><h3 class="card__title">Historique</h3><div id="pc-history"></div><div id="pc-pgn"></div></div>';
+      var gameSlot = $('#pc-game-slot');
+      var form = $('#pc-form');
+      var gameMap = {};
+      function serverRequired() {
+        var code = $('#f-gameCode') ? $('#f-gameCode').value : '';
+        return gameMap[code] && gameMap[code].requiresServer;
+      }
+      /* Jauge de quota restant — Arc usage meter (uiarc.dev/components/usage-meter) */
+      function quotaMeter(q) {
+        if (!q || q.limit == null) return '';
+        var remaining = Math.max(0, Number(q.remaining) || 0);
+        var limit = Math.max(0, Number(q.limit) || 0);
+        var used = Math.max(0, limit - remaining);
+        var pct = limit > 0 ? Math.round(used / limit * 100) : 0;
+        var tone = pct >= 100 ? 'qm--ko' : pct >= 80 ? 'qm--warn' : '';
+        return '<div class="qm ' + tone + '" role="img" aria-label="Quota utilisé : ' + pct + ' %">' +
+          '<i style="width:' + Math.min(100, pct) + '%"></i></div>' +
+          '<div class="qm-row"><span>Quota utilisé</span><span>' + used + ' / ' + limit + ' · reste ' + remaining + '</span></div>';
+      }
+      /* Résultat inline animé — la pastille pop-in reprend l'empty state Arc */
+      function renderResult(res) {
+        var host = $('#pc-result');
+        if (!res) { host.innerHTML = ''; return; }
+        var ok = !!res.found;
+        host.innerHTML =
+          '<div class="pcheck pcheck--' + (ok ? 'ok' : 'ko') + '">' +
+          '<span class="pcheck__badge">' + ki(ok ? 'circle-check' : 'circle-x', 22) + '</span>' +
+          '<div style="flex:1;min-width:0">' +
+          '<div class="pcheck__name">' + (ok ? esc(res.nickname || 'Joueur confirmé') : 'Joueur introuvable') + '</div>' +
+          '<div class="pcheck__meta">' +
+          (ok ? '' : '') +
+          '<span>' + esc(res.provider || '—') + '</span>' +
+          '<span>' + (res.cached ? 'lu depuis le cache' : 'interrogation directe') + '</span>' +
+          '</div>' +
+          (res.quota ? quotaMeter(res.quota) : '') +
+          '</div></div>';
+      }
+      function loadHistory() {
+        $('#pc-history').innerHTML = '<div class="skl-rows"><i></i><i></i><i></i><i></i></div>';
+        return api('GET', '/player-checks', { query: { gameCode: $('#f-gameCode') ? $('#f-gameCode').value : undefined, page: ui.page } })
+          .then(function (res) {
+            if (seq !== state.renderSeq) return;
+            var rows = (res && res.data) || [];
+            var total = (res && res.meta && res.meta.total) || rows.length;
+            $('#pc-history').innerHTML =
+              '<div class="tmeta"><span><b>' + esc(total) + '</b> vérification' + (total > 1 ? 's' : '') + '</span></div>' +
+              tableHTML([
+                { label: 'Date' }, { label: 'Jeu' }, { label: 'Player ID' }, { label: 'Pseudo' },
+                { label: 'Statut' }, { label: 'Fournisseur' }, { label: 'En cache' }
+              ], rows, function (c) {
+                return '<tr><td style="color:var(--g-400)">' + fmtDate(c.createdAt) + '</td><td>' + esc(gameMap[c.gameCode] && gameMap[c.gameCode].name || c.gameCode) + '</td><td><code class="code">' + esc(c.playerId) + '</code></td>' +
+                  '<td>' + esc(c.nickname || (c.found === false ? '— introuvable' : '—')) + '</td>' +
+                  '<td>' + badge(c.status, CHECK_STATUS) + '</td><td>' + esc(c.provider || '—') + '</td><td>' + cell(c.cached, 'boolean') + '</td></tr>';
+              });
+            bindPagination($('#pc-pgn'), res && res.meta, function (p) { ui.page = p; loadHistory(); });
+          })
+          .catch(function (err) { if (seq === state.renderSeq) handleErr(err, {}); });
+      }
+      form.addEventListener('submit', function (e) {
+        e.preventDefault();
+        var body = { gameCode: $('#f-gameCode').value, playerId: $('#f-playerId').value.trim() };
+        if (!body.gameCode) { formMsg($('#pc-msg'), false, 'Choisissez un jeu.'); return; }
+        if (!body.playerId || body.playerId.length < 3) { formMsg($('#pc-msg'), false, 'Player ID : 3 caractères minimum.'); return; }
+        if ($('#f-server').value.trim()) body.server = $('#f-server').value.trim();
+        var btn = form.querySelector('button[type="submit"]');
+        btnLoading(btn, true);
+        api('POST', '/player-checks', { body: body })
+          .then(function (res) {
+            btnLoading(btn, false);
+            if (res.quota && res.quota.softLimitReached) toast('Quota de vérifications bientôt épuisé (' + res.quota.remaining + ' restantes).');
+            renderResult(res);
+            loadHistory();
+          })
+          .catch(function (err) {
+            btnLoading(btn, false);
+            handleErr(err, { form: form, refetch: loadHistory });
           });
-          bindPagination($('#pc-pgn'), res && res.meta, function (p) { ui.page = p; loadHistory(); });
+      });
+      return Promise.all([gamesCache(), api('GET', '/subscriptions/current')])
+        .then(function (r) {
+          if (seq !== state.renderSeq) return;
+          state._subCache = r[1];
+          var c = caps(r[1]);
+          if (!c.canVerifyPlayers) {
+            showBanner($('#pc-gate'), 'upsell', 'La vérification de pseudo n’est pas incluse dans votre plan.', '#/billing/plans', 'Voir les plans');
+          }
+          var games = r[0] || [];
+          gameMap = {};
+          games.forEach(function (g) { gameMap[g.code] = g; });
+          gameSlot.innerHTML = fieldHTML({ name: 'gameCode', label: 'Jeu', type: 'select', required: true, options: games.map(function (g) { return { value: g.code, label: g.name }; }) });
+          return loadHistory();
         })
-        .catch(function (err) { if (seq === state.renderSeq) handleErr(err, {}); });
+        .catch(function (err) { if (seq === state.renderSeq) handleErr(err, { view: view }); });
     }
-    form.addEventListener('submit', function (e) {
-      e.preventDefault();
-      var body = { gameCode: $('#f-gameCode').value, playerId: $('#f-playerId').value.trim() };
-      if (!body.gameCode) { formMsg($('#pc-msg'), false, 'Choisissez un jeu.'); return; }
-      if (!body.playerId || body.playerId.length < 3) { formMsg($('#pc-msg'), false, 'Player ID : 3 caractères minimum.'); return; }
-      if ($('#f-server').value.trim()) body.server = $('#f-server').value.trim();
-      var btn = form.querySelector('button[type="submit"]');
-      btn.disabled = true; btn.textContent = 'Vérification…';
-      api('POST', '/player-checks', { body: body })
-        .then(function (res) {
-          btn.disabled = false; btn.textContent = 'Vérifier le joueur';
-          if (res.quota && res.quota.softLimitReached) toast('Quota de vérifications bientôt épuisé (' + res.quota.remaining + ' restantes).');
-          var fields = [
-            { label: 'Trouvé', value: res.found ? '<span class="bdg bdg--success">Oui</span>' : '<span class="bdg bdg--danger">Non</span>' },
-            { label: 'Pseudo', value: esc(res.nickname || '—') },
-            { label: 'Fournisseur', value: esc(res.provider || '—') },
-            { label: 'Depuis le cache', value: cell(res.cached, 'boolean') },
-            { label: 'Quota restant', value: res.quota ? esc(res.quota.remaining) + ' / ' + esc(res.quota.limit != null ? res.quota.limit : '∞') : '—' }
-          ];
-          $('#pc-result').innerHTML = '<div class="result-box">' + kvSections([{ title: 'Résultat', fields: fields }]) + '</div>';
-          loadHistory();
-        })
-        .catch(function (err) {
-          btn.disabled = false; btn.textContent = 'Vérifier le joueur';
-          handleErr(err, { form: form, refetch: loadHistory });
-        });
-    });
-    return Promise.all([gamesCache(), api('GET', '/subscriptions/current')])
-      .then(function (r) {
-        if (seq !== state.renderSeq) return;
-        state._subCache = r[1];
-        var c = caps(r[1]);
-        if (!c.canVerifyPlayers) {
-          showBanner($('#pc-gate'), 'upsell', 'La vérification de pseudo n’est pas incluse dans votre plan.', '#/billing/plans', 'Voir les plans');
-        }
-        var games = r[0] || [];
-        gameMap = {};
-        games.forEach(function (g) { gameMap[g.code] = g; });
-        gameSlot.innerHTML = fieldHTML({ name: 'gameCode', label: 'Jeu', type: 'select', required: true, options: games.map(function (g) { return { value: g.code, label: g.name }; }) });
-        return loadHistory();
-      })
-      .catch(function (err) { if (seq === state.renderSeq) handleErr(err, { view: view }); });
-  }
 
   /* =============================================================== écrans : commandes === */
-  function screenOrders(view, route, seq) {
-    var ui = { status: '', gameCode: '', search: '', from: '', to: '', page: 1, pageSize: 20 };
-    view.innerHTML =
-      phead('Commandes', 'Historique complet de vos commandes.', '<a class="btn btn--secondary btn--sm" href="#/orders/new">Nouvelle commande</a>') +
-      '<div class="filters">' +
-      '<label class="field"><span class="field__label">Statut</span><select id="of-status"><option value="">Tous</option>' +
-      ['PENDING', 'PROCESSING', 'SUCCESS', 'FAILED'].map(function (s) { return '<option value="' + s + '">' + ORDER_STATUS[s][1] + '</option>'; }).join('') +
-      '</select></label>' +
-      '<div id="of-game-slot"></div>' +
-      '<label class="field field--grow"><span class="field__label">Recherche</span><input id="of-search" type="search" placeholder="ID, joueur, pseudo…"></label>' +
-      '<label class="field"><span class="field__label">Du</span><input id="of-from" type="date"></label>' +
-      '<label class="field"><span class="field__label">Au</span><input id="of-to" type="date"></label>' +
-      '</div><div id="orders-table"><div class="skl"><i></i><i></i><i></i></div></div><div id="orders-pgn"></div>';
-    function load() {
-      $('#orders-table').innerHTML = '<div class="loading">Chargement…</div>';
-      return api('GET', '/orders', {
-        query: {
-          status: ui.status || undefined, gameCode: ui.gameCode || undefined, search: ui.search || undefined,
-          from: ui.from || undefined, to: ui.to || undefined, page: ui.page, pageSize: ui.pageSize
-        }
-      }).then(function (res) {
+    function screenOrders(view, route, seq) {
+      var ui = { status: '', gameCode: '', search: '', from: '', to: '', page: 1, pageSize: 20 };
+      var STATUS_FILTERS = [
+        { v: '', label: 'Tous' }, { v: 'PENDING', label: 'En attente' }, { v: 'PROCESSING', label: 'En cours' },
+        { v: 'SUCCESS', label: 'Livrées' }, { v: 'FAILED', label: 'Échouées' }
+      ];
+      view.innerHTML =
+        phead('Commandes', 'Historique complet de vos commandes.', '<a class="btn btn--primary btn--sm" href="#/orders/new">' + ki('plus', 15) + ' Nouvelle commande</a>') +
+        '<div id="ord-stats"></div>' +
+        '<div class="qa"><div class="seg" id="ord-seg" aria-label="Filtrer par statut">' + STATUS_FILTERS.map(function (f) {
+          return '<button type="button" data-of-status="' + esc(f.v) + '" class="' + (ui.status === f.v ? 'on' : '') + '">' + esc(f.label) + '</button>';
+        }).join('') + '</div></div>' +
+        '<div class="filters">' +
+        '<div id="of-game-slot"></div>' +
+        '<label class="field field--grow has-ico"><span class="field__label">Recherche</span>' +
+        '<span class="field__wrap"><span class="field__ico">' + ki('search') + '</span>' +
+        '<input id="of-search" type="search" placeholder="ID, joueur, pseudo…" aria-label="Rechercher une commande"></span></label>' +
+        '<label class="field has-ico"><span class="field__label">Du</span>' +
+        '<span class="field__wrap"><span class="field__ico">' + ki('calendar') + '</span>' +
+        '<input id="of-from" type="date" aria-label="Date de début"></span></label>' +
+        '<label class="field has-ico"><span class="field__label">Au</span>' +
+        '<span class="field__wrap"><span class="field__ico">' + ki('calendar') + '</span>' +
+        '<input id="of-to" type="date" aria-label="Date de fin"></span></label>' +
+        '</div><div id="orders-table"></div><div id="orders-pgn"></div>';
+      var gameMap = {};
+      function hasFilters() { return !!(ui.status || ui.gameCode || ui.search || ui.from || ui.to); }
+      /* Bandeau de métriques — Arc metric card (uiarc.dev/components/metric-card),
+         alimenté par /dashboard/stats (30 derniers jours), mêmes données que le
+         tableau de bord. */
+      function loadStats() {
+        api('GET', '/dashboard/stats', { query: { range: '30d' } }).then(function (stats) {
+          if (seq !== state.renderSeq) return;
+          var o = (stats && stats.orders) || stats || {};
+          var by = o.byStatus || {};
+          var live = (by.PENDING || 0) + (by.PROCESSING || 0);
+          $('#ord-stats').innerHTML = '<div class="tstats">' +
+            '<div class="tstat"><span class="tstat__ico">' + ki('shopping-cart', 19) + '</span><div><div class="tstat__value">' + esc(o.total != null ? o.total : '—') + '</div><div class="tstat__label">Commandes · 30 jours</div></div></div>' +
+            '<div class="tstat tstat--success"><span class="tstat__ico">' + ki('package-check', 19) + '</span><div><div class="tstat__value">' + esc(by.SUCCESS != null ? by.SUCCESS : '—') + '</div><div class="tstat__label">Livrées</div></div></div>' +
+            '<div class="tstat tstat--info"><span class="tstat__ico">' + ki('clock', 19) + '</span><div><div class="tstat__value">' + esc(live) + '</div><div class="tstat__label">En cours</div></div></div>' +
+            '<div class="tstat tstat--danger"><span class="tstat__ico">' + ki('package-x', 19) + '</span><div><div class="tstat__value">' + esc(by.FAILED != null ? by.FAILED : '—') + '</div><div class="tstat__label">Échouées</div></div></div>' +
+            '</div>';
+        }).catch(function () { /* bandeau facultatif : silencieux si indisponible */ });
+      }
+      function load() {
+        $('#orders-table').innerHTML = '<div class="skl-rows"><i></i><i></i><i></i><i></i><i></i><i></i></div>';
+        return api('GET', '/orders', {
+          query: {
+            status: ui.status || undefined, gameCode: ui.gameCode || undefined, search: ui.search || undefined,
+            from: ui.from || undefined, to: ui.to || undefined, page: ui.page, pageSize: ui.pageSize
+          }
+        }).then(function (res) {
+          if (seq !== state.renderSeq) return;
+          var rows = (res && res.data) || [];
+          var total = (res && res.meta && res.meta.total) || 0;
+          $('#orders-table').innerHTML =
+            '<div class="tmeta"><span><b>' + esc(total) + '</b> commande' + (total > 1 ? 's' : '') + (hasFilters() ? ' · filtres actifs' : '') + '</span>' +
+            (hasFilters() ? '<button type="button" class="btn-link" id="ord-reset">Réinitialiser les filtres</button>' : '') + '</div>' +
+            (rows.length
+              ? '<div class="tblwrap"><table class="tbl"><thead><tr>' +
+                '<th>Créée le</th><th>ID</th><th>Jeu</th><th>Player ID</th><th>Pseudo</th><th class="num">Total</th><th>Statut</th><th>Source</th><th></th>' +
+                '</tr></thead><tbody>' + rows.map(function (o) {
+                  var st = ORDER_STATUS[o.status] || ['neutral', o.status || '—'];
+                  var live = o.status === 'PENDING' || o.status === 'PROCESSING';
+                  return '<tr><td style="color:var(--g-400)">' + fmtDate(o.createdAt) + '</td>' +
+                    '<td><a href="#/orders/' + encodeURIComponent(o.id) + '"><code class="code">' + esc(o.id) + '</code></a></td>' +
+                    '<td>' + esc(gameMap[o.gameCode] && gameMap[o.gameCode].name || o.gameCode) + '</td>' +
+                    '<td><code class="code">' + esc(o.playerId) + '</code></td><td>' + esc(o.playerNickname || '—') + '</td>' +
+                    '<td class="num" style="font-weight:600">' + fmtMoney(o.totalPrice, o.currency) + '</td>' +
+                    '<td><span class="bdg bdg--' + st[0] + (live ? ' bdg--live' : '') + '">' + esc(st[1]) + '</span></td>' +
+                    '<td style="color:var(--g-400)">' + esc(o.source || '—') + '</td>' +
+                    '<td>' + (o.status === 'FAILED' ? '<a class="rowact" href="#/orders/new?productExternalId=' + encodeURIComponent(o.productExternalId || '') + '&gameCode=' + encodeURIComponent(o.gameCode || '') + '">Nouvelle commande</a>' : '') +
+                    '<a class="rowact" href="#/orders/' + encodeURIComponent(o.id) + '">Ouvrir ' + ki('arrow-right', 14) + '</a></td></tr>';
+                }).join('') + '</tbody></table></div>'
+              : '<div class="card"><div class="es"><span class="es__ico">' + ki('shopping-bag', 24) + '</span>' +
+                '<b>Aucune commande</b><p>Aucune commande ne correspond aux filtres actuels. Créez votre première commande pour ce joueur.</p>' +
+                '<a class="btn btn--primary" href="#/orders/new">Créer une commande</a></div></div>');
+          var reset = $('#ord-reset');
+          if (reset) reset.addEventListener('click', function () {
+            ui.status = ''; ui.gameCode = ''; ui.search = ''; ui.from = ''; ui.to = ''; ui.page = 1;
+            $('#of-search').value = ''; $('#of-from').value = ''; $('#of-to').value = '';
+            var gsel = $('#f-gameFilter'); if (gsel) gsel.value = '';
+            $$('#ord-seg button').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-of-status') === ''); });
+            load();
+          });
+          bindPagination($('#orders-pgn'), res && res.meta, function (p) { ui.page = p; load(); });
+        }).catch(function (err) { if (seq === state.renderSeq) handleErr(err, { view: view }); });
+      }
+      $('#ord-seg').addEventListener('click', function (e) {
+        var b = e.target.closest('[data-of-status]');
+        if (!b) return;
+        ui.status = b.getAttribute('data-of-status'); ui.page = 1;
+        $$('#ord-seg button').forEach(function (x) { x.classList.toggle('on', x === b); });
+        load();
+      });
+      var deb = null;
+      $('#of-search').addEventListener('input', function () {
+        clearTimeout(deb);
+        deb = setTimeout(function () { ui.search = $('#of-search').value.trim(); ui.page = 1; load(); }, 350);
+      });
+      $('#of-from').addEventListener('change', function () { ui.from = this.value; ui.page = 1; load(); });
+      $('#of-to').addEventListener('change', function () { ui.to = this.value; ui.page = 1; load(); });
+      function onGame() { ui.gameCode = this.value; ui.page = 1; load(); }
+      return gamesCache().then(function (games) {
         if (seq !== state.renderSeq) return;
-        var rows = (res && res.data) || [];
-        $('#orders-table').innerHTML = rows.length
-          ? tableHTML([
-              { label: 'Créée le' }, { label: 'ID' }, { label: 'Jeu' }, { label: 'Player ID' },
-              { label: 'Pseudo' }, { label: 'Total', num: true }, { label: 'Statut' }, { label: 'Source' }, { label: '' }
-            ], rows, function (o) {
-              return '<tr><td>' + fmtDate(o.createdAt) + '</td><td><a href="#/orders/' + encodeURIComponent(o.id) + '"><code class="code">' + esc(o.id) + '</code></a></td>' +
-                '<td>' + esc(o.gameCode) + '</td><td>' + esc(o.playerId) + '</td><td>' + esc(o.playerNickname || '—') + '</td>' +
-                '<td class="num">' + fmtMoney(o.totalPrice, o.currency) + '</td><td>' + orderBadge(o.status) + '</td><td>' + esc(o.source || '—') + '</td>' +
-                '<td>' + (o.status === 'FAILED' ? '<a class="rowact" href="#/orders/new?productExternalId=' + encodeURIComponent(o.productExternalId || '') + '&gameCode=' + encodeURIComponent(o.gameCode || '') + '">Nouvelle commande</a>' : '') +
-                '<a class="rowact" href="#/orders/' + encodeURIComponent(o.id) + '">Ouvrir</a></td></tr>';
-            })
-          : emptyBlock('Aucune commande', 'Aucune commande ne correspond aux filtres actuels.', { href: '#/orders/new', label: 'Créer une commande' });
-        bindPagination($('#orders-pgn'), res && res.meta, function (p) { ui.page = p; load(); });
+        (games || []).forEach(function (g) { gameMap[g.code] = g; });
+        var slot = $('#of-game-slot');
+        slot.innerHTML = gameSelectHTML('gameFilter', ui.gameCode, false);
+        $('#of-game-slot select').addEventListener('change', onGame);
+        loadStats();
+        return load();
       }).catch(function (err) { if (seq === state.renderSeq) handleErr(err, { view: view }); });
     }
-    var deb = null;
-    $('#of-status').addEventListener('change', function () { ui.status = this.value; ui.page = 1; load(); });
-    $('#of-search').addEventListener('input', function () {
-      clearTimeout(deb);
-      deb = setTimeout(function () { ui.search = $('#of-search').value.trim(); ui.page = 1; load(); }, 350);
-    });
-    $('#of-from').addEventListener('change', function () { ui.from = this.value; ui.page = 1; load(); });
-    $('#of-to').addEventListener('change', function () { ui.to = this.value; ui.page = 1; load(); });
-    function onGame() { ui.gameCode = this.value; ui.page = 1; load(); }
-    return gamesCache().then(function (games) {
-      if (seq !== state.renderSeq) return;
-      var slot = $('#of-game-slot');
-      slot.innerHTML = gameSelectHTML('gameFilter', ui.gameCode, false);
-      $('#of-game-slot select').addEventListener('change', onGame);
-      return load();
-    }).catch(function (err) { if (seq === state.renderSeq) handleErr(err, { view: view }); });
-  }
 
-  function screenOrderNew(view, route, seq) {
-    var idemKey = uuid4(); /* UUID v4 par instance de formulaire, conservé jusqu'à la création */
-    var ui = { productExternalId: route.query.productExternalId || '', gameCode: route.query.gameCode || '' };
-    view.innerHTML =
-      phead('Nouvelle commande', 'Vérifiez le joueur, choisissez le package, envoyez.') +
-      '<div id="on-gate"></div>' +
-      '<div class="card"><form id="on-form" novalidate>' +
-      '<div class="fgrid">' +
-      '<div id="on-game-slot"></div>' +
-      '<div id="on-product-slot"></div>' +
-      fieldHTML({ name: 'playerId', label: 'Player ID', type: 'text', required: true, min: 3, max: 64, placeholder: 'ex. 12345678' }) +
-      fieldHTML({ name: 'server', label: 'Serveur / zone', type: 'text', required: false, placeholder: 'ex. 15748', help: 'Requis pour certains jeux (ex. Mobile Legends)' }) +
-      fieldHTML({ name: 'quantity', label: 'Quantité', type: 'number', min: 1, max: 100, value: 1, required: true }) +
-      fieldHTML({ name: 'metadata_customerRef', label: 'Référence client', type: 'text', required: false, placeholder: 'ex. shop-42', help: 'Référence optionnelle pour votre rapprochement' }) +
-      '</div>' +
-      '<p class="muted" id="on-price"></p>' +
-      '<div class="form-foot">' +
-      '<button class="btn btn--outline" type="button" id="on-verify">Vérifier le joueur</button>' +
-      '<button class="btn btn--secondary" type="submit">Envoyer la commande</button></div>' +
-      '<p class="msg" id="on-msg" role="status" aria-live="polite"></p>' +
-      '<div id="on-player"></div></form></div>' +
-      '<p class="muted">Clé d’idempotence : <code class="code">' + esc(idemKey) + '</code> — réutilisée en cas de nouvel essai, jamais deux débits.</p>';
-    var products = [];
-    var sub = null;
-    var gameMap = {};
-    function findProduct() {
-      var id = $('#f-productExternalId') ? $('#f-productExternalId').value : '';
-      for (var i = 0; i < products.length; i++) if (String(products[i].externalId) === String(id)) return products[i];
-      return null;
-    }
-    function syncQuantity() {
-      var p = findProduct();
-      var q = $('#f-quantity');
-      if (!p || !q) return;
-      if (p.minQuantity != null) q.min = p.minQuantity;
-      if (p.maxQuantity != null) q.max = p.maxQuantity;
-      if (p.minQuantity != null && +q.value < p.minQuantity) q.value = p.minQuantity;
-      if (p.maxQuantity != null && +q.value > p.maxQuantity) q.value = p.maxQuantity;
-      $('#on-price').innerHTML = p ? 'Produit : <b>' + esc(p.name) + '</b> · Prix unitaire ' + fmtMoney(p.price, p.currency) + ' · ' + esc(p.currency || '') : '';
-    }
-    function loadProducts() {
-      var gc = $('#f-gameCode') ? $('#f-gameCode').value : '';
-      $('#on-product-slot').innerHTML = '<label class="field"><span class="field__label">Produit</span><div class="loading">Chargement…</div></label>';
-      if (!gc) { $('#on-product-slot').innerHTML = '<label class="field"><span class="field__label">Produit</span><select disabled><option>Choisissez d’abord un jeu</option></select></label>'; return; }
-      return api('GET', '/catalog/products', { query: { gameCode: gc, available: true, pageSize: 100 } })
-        .then(function (res) {
-          if (seq !== state.renderSeq) return;
-          products = (res && res.data) || [];
-          $('#on-product-slot').innerHTML = fieldHTML({
-            name: 'productExternalId', label: 'Produit', type: 'select', required: true,
-            options: products.map(function (p) { return { value: p.externalId, label: p.name + ' — ' + fmtMoney(p.price, p.currency) }; }),
-            value: ui.productExternalId
+    function screenOrderNew(view, route, seq) {
+      var idemKey = uuid4(); /* UUID v4 par instance de formulaire, conservé jusqu'à la création */
+      var ui = { productExternalId: route.query.productExternalId || '', gameCode: route.query.gameCode || '' };
+      view.innerHTML =
+        phead('Nouvelle commande', 'Vérifiez le joueur, choisissez le package, envoyez.') +
+        '<div id="on-gate"></div>' +
+        '<div class="two-col">' +
+        '<div class="card"><form id="on-form" novalidate>' +
+        '<div class="fgrid">' +
+        '<div id="on-game-slot"></div>' +
+        '<div id="on-product-slot"></div>' +
+        '<label class="field has-ico"><span class="field__label">Player ID <span class="field__req">*</span></span>' +
+        '<span class="field__wrap"><span class="field__ico">' + ki('user') + '</span>' +
+        '<input id="f-playerId" name="playerId" type="text" required minlength="3" maxlength="64" placeholder="ex. 12345678"></span>' +
+        '<span class="field__err"></span></label>' +
+        '<label class="field has-ico"><span class="field__label">Serveur / zone</span>' +
+        '<span class="field__wrap"><span class="field__ico">' + ki('server') + '</span>' +
+        '<input id="f-server" name="server" type="text" placeholder="ex. 15748"></span>' +
+        '<span class="field__help">Requis pour certains jeux (ex. Mobile Legends)</span><span class="field__err"></span></label>' +
+        '<div class="field"><span class="field__label">Quantité</span>' +
+        '<div class="stepper" data-stepper="quantity">' +
+        '<button type="button" data-step="-" aria-label="Diminuer la quantité">' + ki('minus', 16) + '</button>' +
+        '<input id="f-quantity" name="quantity" type="number" min="1" max="100" value="1" required inputmode="numeric" aria-label="Quantité">' +
+        '<button type="button" data-step="+" aria-label="Augmenter la quantité">' + ki('plus', 16) + '</button>' +
+        '</div><span class="field__help" id="on-price"></span><span class="field__err"></span></div>' +
+        '<label class="field has-ico"><span class="field__label">Référence client</span>' +
+        '<span class="field__wrap"><span class="field__ico">' + ki('file-text') + '</span>' +
+        '<input id="f-metadata_customerRef" name="metadata_customerRef" type="text" placeholder="ex. shop-42"></span>' +
+        '<span class="field__help">Référence optionnelle pour votre rapprochement</span><span class="field__err"></span></label>' +
+        '</div>' +
+        '<div class="form-foot form-foot--split">' +
+        '<button class="btn btn--outline" type="button" id="on-verify">' + ki('search', 16) + ' Vérifier le joueur</button>' +
+        '<button class="btn btn--primary" type="submit">' + ki('send', 16) + ' Envoyer la commande</button></div>' +
+        '<p class="msg" id="on-msg" role="status" aria-live="polite"></p>' +
+        '<div id="on-player"></div></form></div>' +
+        /* Récapitulatif de paiement — inspiration CollectUI « checkout flows » :
+           la fiche suit le défilement et récapitule produit, prix et total. */
+        '<div class="osum"><div class="card"><h3 class="card__title">Récapitulatif</h3>' +
+        '<div class="card__row"><span>Produit</span><span id="sum-product">—</span></div>' +
+        '<div class="card__row"><span>Prix unitaire</span><span id="sum-unit">—</span></div>' +
+        '<div class="card__row"><span>Quantité</span><span id="sum-qty">1</span></div>' +
+        '<div class="osum__total"><span style="color:var(--g-400)">Total estimé</span><b id="sum-total">—</b></div>' +
+        '<div class="osum__idem">' + ki('key', 15) + '<span>Clé d’idempotence <code class="code">' + esc(idemKey) + '</code><br>Réutilisée en cas de nouvel essai, jamais deux débits.</span></div>' +
+        '</div></div>' +
+        '</div>';
+      var products = [];
+      var sub = null;
+      var gameMap = {};
+      /* total estimé en unités micro (6 décimales) : pas de parsing flottant
+         intermédiaire, la convention money de panel.v2.json reste respectée */
+      function estTotal(p, qty) {
+        var m = /^(-?)(\d+)(?:\.(\d+))?$/.exec(String(p && p.price != null ? p.price : ''));
+        if (!m) return '—';
+        var frac6 = ((m[3] || '') + '000000').slice(0, 6);
+        var micro = Number(m[2]) * 1000000 + Number(frac6);
+        if (m[1] === '-') micro = -micro;
+        var n = (micro * (qty || 0)) / 1000000;
+        try { return new Intl.NumberFormat(LOCALE, { style: 'currency', currency: p.currency || DEFAULT_CURRENCY }).format(n); }
+        catch (e) { return new Intl.NumberFormat('fr-FR', { style: 'currency', currency: p.currency || DEFAULT_CURRENCY }).format(n); }
+      }
+      function findProduct() {
+        var id = $('#f-productExternalId') ? $('#f-productExternalId').value : '';
+        for (var i = 0; i < products.length; i++) if (String(products[i].externalId) === String(id)) return products[i];
+        return null;
+      }
+      function syncSummary() {
+        var p = findProduct();
+        var q = $('#f-quantity') ? Math.max(0, parseInt($('#f-quantity').value, 10) || 0) : 0;
+        var cur = p ? (p.currency || 'USD') : '';
+        $('#sum-product').textContent = p ? (p.name || '—') : '—';
+        $('#sum-unit').textContent = p ? fmtMoney(p.price, cur) : '—';
+        $('#sum-qty').textContent = String(q || 0);
+        $('#sum-total').textContent = p ? estTotal(p, q) : '—';
+        var hp = $('#on-price');
+        if (hp) hp.textContent = p ? (p.minQuantity != null || p.maxQuantity != null ? 'Entre ' + (p.minQuantity != null ? p.minQuantity : 1) + ' et ' + (p.maxQuantity != null ? p.maxQuantity : '∞') + ' pour ce produit' : '') : '';
+      }
+      function syncQuantity() {
+        var p = findProduct();
+        var q = $('#f-quantity');
+        if (!p || !q) return;
+        if (p.minQuantity != null) q.min = p.minQuantity;
+        if (p.maxQuantity != null) q.max = p.maxQuantity;
+        if (p.minQuantity != null && +q.value < p.minQuantity) q.value = p.minQuantity;
+        if (p.maxQuantity != null && +q.value > p.maxQuantity) q.value = p.maxQuantity;
+        syncSummary();
+      }
+      function loadProducts() {
+        var gc = $('#f-gameCode') ? $('#f-gameCode').value : '';
+        if (!gc) {
+          $('#on-product-slot').innerHTML = '<label class="field has-ico"><span class="field__label">Produit</span>' +
+            '<span class="field__wrap"><span class="field__ico">' + ki('package') + '</span>' +
+            '<select disabled><option>Choisissez d’abord un jeu</option></select></span><span class="field__err"></span></label>';
+          syncSummary();
+          return Promise.resolve();
+        }
+        $('#on-product-slot').innerHTML = '<label class="field has-ico"><span class="field__label">Produit</span>' +
+          '<span class="field__wrap"><span class="field__ico">' + ki('package') + '</span>' +
+          '<div class="loading" style="width:100%">Chargement…</div></span></label>';
+        return api('GET', '/catalog/products', { query: { gameCode: gc, available: true, pageSize: 100 } })
+          .then(function (res) {
+            if (seq !== state.renderSeq) return;
+            products = (res && res.data) || [];
+            $('#on-product-slot').innerHTML =
+              '<label class="field has-ico"><span class="field__label">Produit <span class="field__req">*</span></span>' +
+              '<span class="field__wrap"><span class="field__ico">' + ki('package') + '</span>' +
+              '<select id="f-productExternalId" name="productExternalId" required>' +
+              '<option value="">— Sélectionner —</option>' +
+              products.map(function (p) {
+                return '<option value="' + esc(p.externalId) + '"' + (String(ui.productExternalId) === String(p.externalId) ? ' selected' : '') + '>' +
+                  esc(p.name) + ' — ' + fmtMoney(p.price, p.currency) + '</option>';
+              }).join('') + '</select></span><span class="field__err"></span></label>';
+            $('#f-productExternalId').addEventListener('change', function () { ui.productExternalId = this.value; syncQuantity(); });
+            syncQuantity();
+          })
+          .catch(function (err) { handleErr(err, {}); });
+      }
+      /* Stepper quantité — Arc number field (uiarc.dev/components/number-field) :
+         pas bornés par les limites du produit, largeur stable. */
+      view.addEventListener('click', function (e) {
+        var b = e.target.closest('.stepper [data-step]');
+        if (!b) return;
+        var q = $('#f-quantity');
+        if (!q || q.disabled) return;
+        var n = parseInt(q.value, 10) || 0;
+        n = b.getAttribute('data-step') === '+' ? n + 1 : n - 1;
+        var min = q.min !== '' ? parseInt(q.min, 10) : 1;
+        var max = q.max !== '' ? parseInt(q.max, 10) : 100;
+        if (n < min) n = min;
+        if (n > max) n = max;
+        q.value = n;
+        syncSummary();
+      });
+      $('#on-verify').addEventListener('click', function () {
+        var gc = $('#f-gameCode').value;
+        var pid = $('#f-playerId').value.trim();
+        if (!gc || !pid) { formMsg($('#on-msg'), false, 'Choisissez un jeu et saisissez un Player ID.'); return; }
+        var body = { gameCode: gc, playerId: pid };
+        if ($('#f-server').value.trim()) body.server = $('#f-server').value.trim();
+        var b = this;
+        btnLoading(b, true);
+        api('POST', '/player-checks', { body: body })
+          .then(function (res) {
+            btnLoading(b, false);
+            if (res.quota && res.quota.softLimitReached) toast('Quota de vérifications bientôt épuisé (' + res.quota.remaining + ' restantes).');
+            var ok = !!res.found;
+            $('#on-player').innerHTML =
+              '<div class="pcheck pcheck--' + (ok ? 'ok' : 'ko') + '">' +
+              '<span class="pcheck__badge">' + ki(ok ? 'circle-check' : 'circle-x', 22) + '</span>' +
+              '<div style="flex:1;min-width:0"><div class="pcheck__name">' + (ok ? esc(res.nickname || 'Joueur confirmé') : 'Joueur introuvable') + '</div>' +
+              '<div class="pcheck__meta"><span>' + (res.cached ? 'lu depuis le cache' : 'interrogation directe') + '</span></div></div></div>';
+          })
+          .catch(function (err) { btnLoading(b, false); handleErr(err, { form: $('#on-form') }); });
+      });
+      $('#on-form').addEventListener('submit', function (e) {
+        e.preventDefault();
+        if (formBusy(this)) return;
+        var gc = $('#f-gameCode').value;
+        var pid = $('#f-playerId').value.trim();
+        var prod = $('#f-productExternalId') ? $('#f-productExternalId').value : '';
+        var qty = parseInt($('#f-quantity').value, 10) || 1;
+        if (!gc || !pid || !prod) { formMsg($('#on-msg'), false, 'Jeu, produit et Player ID sont requis.'); return; }
+        var body = { gameCode: gc, productExternalId: prod, playerId: pid, quantity: qty };
+        if ($('#f-server').value.trim()) body.server = $('#f-server').value.trim();
+        var ref = $('#f-metadata_customerRef').value.trim();
+        if (ref) body.metadata = { customerRef: ref };
+        var btn = this.querySelector('button[type="submit"]');
+        btnLoading(btn, true);
+        api('POST', '/orders', { headers: { 'Idempotency-Key': idemKey }, body: body })
+          .then(function (res) {
+            if (res.replayed) toast('Commande existante renvoyée (clé d’idempotence rejouée).');
+            if (res.quota && res.quota.softLimitReached) toast('Quota de top-ups bientôt épuisé (' + res.quota.remaining + ' restantes).');
+            go('#/orders/' + encodeURIComponent(res.order.id));
+          })
+          .catch(function (err) {
+            btnLoading(btn, false);
+            if (err.code === 'IDEMPOTENCY_CONFLICT') {
+              idemKey = uuid4();
+              var code = $('.osum__idem .code', view);
+              if (code) code.textContent = idemKey;
+            }
+            handleErr(err, { form: $('#on-form'), bannerHost: $('#on-gate') });
           });
-          $('#f-productExternalId').addEventListener('change', function () { ui.productExternalId = this.value; syncQuantity(); });
-          syncQuantity();
-        })
-        .catch(function (err) { handleErr(err, {}); });
-    }
-    $('#on-verify').addEventListener('click', function () {
-      var gc = $('#f-gameCode').value;
-      var pid = $('#f-playerId').value.trim();
-      if (!gc || !pid) { formMsg($('#on-msg'), false, 'Choisissez un jeu et saisissez un Player ID.'); return; }
-      var body = { gameCode: gc, playerId: pid };
-      if ($('#f-server').value.trim()) body.server = $('#f-server').value.trim();
-      var b = this; b.disabled = true; b.textContent = 'Vérification…';
-      api('POST', '/player-checks', { body: body })
-        .then(function (res) {
-          b.disabled = false; b.textContent = 'Vérifier le joueur';
-          if (res.quota && res.quota.softLimitReached) toast('Quota de vérifications bientôt épuisé (' + res.quota.remaining + ' restantes).');
-          $('#on-player').innerHTML = '<div class="result-box">' + kvSections([{ title: 'Joueur', fields: [
-            { label: 'Trouvé', value: res.found ? '<span class="bdg bdg--success">Oui</span>' : '<span class="bdg bdg--danger">Non</span>' },
-            { label: 'Pseudo', value: esc(res.nickname || '—') },
-            { label: 'Depuis le cache', value: cell(res.cached, 'boolean') }
-          ] }]) + '</div>';
-        })
-        .catch(function (err) { b.disabled = false; b.textContent = 'Vérifier le joueur'; handleErr(err, { form: $('#on-form') }); });
-    });
-    $('#on-form').addEventListener('submit', function (e) {
-      e.preventDefault();
-      var gc = $('#f-gameCode').value;
-      var pid = $('#f-playerId').value.trim();
-      var prod = $('#f-productExternalId') ? $('#f-productExternalId').value : '';
-      var qty = parseInt($('#f-quantity').value, 10) || 1;
-      if (!gc || !pid || !prod) { formMsg($('#on-msg'), false, 'Jeu, produit et Player ID sont requis.'); return; }
-      var body = { gameCode: gc, productExternalId: prod, playerId: pid, quantity: qty };
-      if ($('#f-server').value.trim()) body.server = $('#f-server').value.trim();
-      var ref = $('#f-metadata_customerRef').value.trim();
-      if (ref) body.metadata = { customerRef: ref };
-      var btn = this.querySelector('button[type="submit"]');
-      btn.disabled = true;
-      api('POST', '/orders', { headers: { 'Idempotency-Key': idemKey }, body: body })
-        .then(function (res) {
-          if (res.replayed) toast('Commande existante renvoyée (clé d’idempotence rejouée).');
-          if (res.quota && res.quota.softLimitReached) toast('Quota de top-ups bientôt épuisé (' + res.quota.remaining + ' restantes).');
-          go('#/orders/' + encodeURIComponent(res.order.id));
-        })
-        .catch(function (err) {
-          btn.disabled = false;
-          if (err.code === 'IDEMPOTENCY_CONFLICT') idemKey = uuid4();
-          handleErr(err, { form: $('#on-form'), bannerHost: $('#on-gate') });
-        });
-    });
-    return Promise.all([gamesCache(), api('GET', '/subscriptions/current')])
-      .then(function (r) {
-        if (seq !== state.renderSeq) return;
-        state._subCache = r[1];
-        sub = r[1];
-        var c = caps(sub);
-        if (!c.canWrite) showBanner($('#on-gate'), 'warning', 'Votre abonnement est inactif : les nouvelles commandes sont bloquées.', '#/billing/plans', 'Renouveler');
-        var games = r[0] || [];
-        gameMap = {};
-        games.forEach(function (g) { gameMap[g.code] = g; });
-        $('#on-game-slot').innerHTML = fieldHTML({ name: 'gameCode', label: 'Jeu', type: 'select', required: true, value: ui.gameCode, options: games.map(function (g) { return { value: g.code, label: g.name }; }) });
-        $('#f-gameCode').addEventListener('change', function () { ui.gameCode = this.value; ui.productExternalId = ''; $('#on-player').innerHTML = ''; loadProducts(); });
-        if (!c.canVerifyPlayers) $('#on-verify').style.display = 'none';
-        return loadProducts();
-      })
-      .catch(function (err) { if (seq === state.renderSeq) handleErr(err, { view: view }); });
-  }
-
-  function screenOrderDetail(view, route, seq) {
-    var id = route.params.id;
-    view.innerHTML = phead('Commande', '', '') + '<div id="od-body"><div class="skl"><i></i><i></i><i></i></div></div>';
-    function renderHeader(o) {
-      var h = $('.phead', view);
-      if (h) h.remove();
-      var div = document.createElement('div');
-      div.innerHTML = phead('Commande <code class="code">' + esc(o.id) + '</code>',
-        esc(o.gameCode || '—') + ' · ' + esc(o.playerId || '—') + (o.playerNickname ? ' · ' + esc(o.playerNickname) : ''),
-        (o.status === 'FAILED' ? '<a class="btn btn--secondary btn--sm" href="#/orders/new?productExternalId=' + encodeURIComponent(o.productExternalId || '') + '&gameCode=' + encodeURIComponent(o.gameCode || '') + '">Nouvelle commande</a>' : '') +
-        '<a class="btn btn--outline btn--sm" href="#/orders">Toutes les commandes</a>');
-      view.insertBefore(div.firstChild, view.firstChild);
-    }
-    function load(restartPoll) {
-      return api('GET', '/orders/' + encodeURIComponent(id)).then(function (o) {
-        if (seq !== state.renderSeq) return;
-        renderHeader(o);
-        var done = o.status === 'SUCCESS' || o.status === 'FAILED';
-        $('#od-body').innerHTML =
-          '<div class="card">' + kvSections([
-            { title: 'Statut', fields: [
-              { label: 'Statut', value: orderBadge(o.status) },
-              { label: 'Tentatives', value: esc(o.attempts != null ? o.attempts : '—') },
-              { label: 'Sondages amont', value: esc(o.pollAttempts != null ? o.pollAttempts : '—') },
-              { label: 'Code d’échec', value: o.failureCode ? '<code class="code">' + esc(o.failureCode) + '</code>' : '—' },
-              { label: 'Message d’échec', value: esc(o.failureMessage || '—') },
-              { label: 'Créée le', value: fmtDate(o.createdAt) },
-              { label: 'Réglée le', value: fmtDate(o.completedAt) }
-            ] },
-            { title: 'Livraison', fields: [
-              { label: 'Produit', value: '<code class="code">' + esc(o.productExternalId || '—') + '</code>' },
-              { label: 'Quantité', value: esc(o.quantity != null ? o.quantity : '—') },
-              { label: 'Prix unitaire', value: fmtMoney(o.unitPrice, o.currency) },
-              { label: 'Total', value: fmtMoney(o.totalPrice, o.currency) },
-              { label: 'Devise', value: esc(o.currency || '—') },
-              { label: 'Pseudo du joueur', value: esc(o.playerNickname || '—') },
-              { label: 'Fournisseur amont', value: esc(o.upstream || '—') },
-              { label: 'Commande amont', value: o.upstreamOrderId ? '<code class="code">' + esc(o.upstreamOrderId) + '</code>' : '—' }
-            ] },
-            { title: 'Origine', fields: [
-              { label: 'Source', value: esc(o.source || '—') },
-              { label: 'Créée par', value: esc(o.createdBy && o.createdBy.name || '—') },
-              { label: 'Clé API', value: o.apiKey && o.apiKey.prefix ? '<code class="code">' + esc(o.apiKey.prefix) + '…</code>' : '—' },
-              { label: 'Clé d’idempotence', value: o.idempotencyKey ? '<code class="code">' + esc(o.idempotencyKey) + '</code>' : '—' }
-            ] }
-          ]) +
-          '<h3 class="card__title" style="margin-top:1.5rem">Chronologie</h3>' +
-          timeline([
-            { title: 'Créée', at: fmtDate(o.createdAt), badge: orderBadge(o.status) },
-            o.completedAt ? { title: 'Réglée', at: fmtDate(o.completedAt), badge: orderBadge(o.status) } : { title: 'En attente de règlement', at: '—' }
-          ]) +
-          (done ? '' : '<p class="muted" id="od-pollnote" style="margin-top:1rem">Actualisation automatique toutes les 5 s…</p>') +
-          '</div>';
-        if (restartPoll) startPoll();
-      }).catch(function (err) {
-        if (seq !== state.renderSeq) return;
-        handleErr(err, { view: view, listHash: '#/orders', listLabel: 'Commandes' });
       });
-    }
-    function startPoll() {
-      startPoller(function () {
-        api('GET', '/orders/' + encodeURIComponent(id)).then(function (o) {
+      $('#f-quantity').addEventListener('input', syncSummary);
+      return Promise.all([gamesCache(), api('GET', '/subscriptions/current')])
+        .then(function (r) {
           if (seq !== state.renderSeq) return;
-          if (['PENDING', 'PROCESSING'].indexOf(o.status) === -1) { load(); toast('Commande mise à jour : ' + ORDER_STATUS[o.status][1] + '.', o.status === 'SUCCESS' ? 'ok' : 'err'); }
-        }).catch(function () { /* silence : le sondage reprendra */ });
-      }, 5000, 600000, function () {
-        var note = $('#od-pollnote');
-        if (note) note.textContent = 'Actualisation automatique arrêtée — utilisez le bouton ci-contre ou rechargez la page.';
-      });
+          state._subCache = r[1];
+          sub = r[1];
+          var c = caps(sub);
+          if (!c.canWrite) {
+            showBanner($('#on-gate'), 'warning', 'Votre abonnement est inactif : les nouvelles commandes sont bloquées.', '#/billing/plans', 'Renouveler');
+            var sb = $('#on-form button[type="submit"]');
+            if (sb) { sb.setAttribute('aria-disabled', 'true'); }
+          }
+          var games = r[0] || [];
+          gameMap = {};
+          games.forEach(function (g) { gameMap[g.code] = g; });
+          $('#on-game-slot').innerHTML =
+            '<label class="field has-ico"><span class="field__label">Jeu <span class="field__req">*</span></span>' +
+            '<span class="field__wrap"><span class="field__ico">' + ki('grid-2x2') + '</span>' +
+            '<select id="f-gameCode" name="gameCode" required>' +
+            '<option value="">— Sélectionner —</option>' +
+            games.map(function (g) {
+              return '<option value="' + esc(g.code) + '"' + (g.code === ui.gameCode ? ' selected' : '') + (g.available === false ? ' disabled' : '') + '>' +
+                esc(g.name) + (g.available === false ? ' — indisponible' : '') + '</option>';
+            }).join('') + '</select></span><span class="field__err"></span></label>';
+          $('#f-gameCode').addEventListener('change', function () { ui.gameCode = this.value; ui.productExternalId = ''; $('#on-player').innerHTML = ''; loadProducts(); });
+          if (!c.canVerifyPlayers) $('#on-verify').style.display = 'none';
+          return loadProducts();
+        })
+        .catch(function (err) { if (seq === state.renderSeq) handleErr(err, { view: view }); });
     }
-    startPoll();
-    return load(true);
-  }
 
+    function screenOrderDetail(view, route, seq) {
+      var id = route.params.id;
+      view.innerHTML = phead('Commande', '', '') + '<div id="od-body"><div class="skl-rows"><i></i><i></i><i></i><i></i></div></div>';
+      /* Bouton copier — Arc copy button (uiarc.dev/components/copy-button) :
+         l'icône morph en validation pendant 1,6 s, retombe ensuite. */
+      function copyBtn(text, label) {
+        return '<button type="button" class="copybtn" data-copy="' + esc(text) + '" aria-label="' + esc(label || 'Copier') + '">' +
+          ki('copy', 13) + '<span> ' + esc(label || 'Copier') + '</span></button>';
+      }
+      view.addEventListener('click', function (e) {
+        var b = e.target.closest('[data-copy]');
+        if (!b) return;
+        var txt = b.getAttribute('data-copy');
+        function done() {
+          b.classList.add('is-ok');
+          b.innerHTML = ki('check', 13) + '<span> Copié</span>';
+          setTimeout(function () {
+            b.classList.remove('is-ok');
+            b.innerHTML = ki('copy', 13) + '<span> Copier</span>';
+          }, 1600);
+        }
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(txt).then(done, done);
+        } else {
+          var ta = document.createElement('textarea');
+          ta.value = txt; ta.style.position = 'fixed'; ta.style.opacity = '0';
+          document.body.appendChild(ta); ta.select();
+          try { document.execCommand('copy'); } catch (err2) {}
+          ta.remove(); done();
+        }
+      });
+      function renderHeader(o) {
+        var h = $('.phead', view);
+        if (h) h.remove();
+        var prev = $('.ohero', view);
+        if (prev) prev.remove();
+        var st = ORDER_STATUS[o.status] || ['neutral', o.status || '—'];
+        var live = o.status === 'PENDING' || o.status === 'PROCESSING';
+        /* le bandeau héros tient lieu d'en-tête de page : statut, identifiant
+           copiable, joueur et actions regroupés au même endroit */
+        var hero = document.createElement('div');
+        hero.className = 'ohero' + (o.status === 'SUCCESS' || o.status === 'FAILED' ? ' is-' + o.status : '') + (live ? ' is-live' : '');
+        hero.innerHTML =
+          '<span class="ohero__status">' + ki(o.status === 'SUCCESS' ? 'package-check' : o.status === 'FAILED' ? 'package-x' : 'clock', 26) + '</span>' +
+          '<div style="flex:1;min-width:0">' +
+          '<div class="ohero__title">' + esc(st[1]) +
+          '<span style="display:inline-flex;align-items:center;gap:.4rem"><code class="code">' + esc(o.id) + '</code>' + copyBtn(o.id, 'Copier') + '</span></div>' +
+          '<div class="ohero__sub">' +
+          '<span>' + esc(o.gameCode || '—') + '</span>' +
+          '<span>Player ID <code class="code">' + esc(o.playerId || '—') + '</code></span>' +
+          (o.playerNickname ? '<span>' + esc(o.playerNickname) + '</span>' : '') +
+          '<span>Créée le ' + fmtDate(o.createdAt) + '</span>' +
+          '</div></div>' +
+          '<div class="ohero__actions">' +
+          (o.status === 'FAILED' ? '<a class="btn btn--secondary btn--sm" href="#/orders/new?productExternalId=' + encodeURIComponent(o.productExternalId || '') + '&gameCode=' + encodeURIComponent(o.gameCode || '') + '">' + ki('plus', 15) + ' Nouvelle commande</a>' : '') +
+          '<button type="button" class="btn btn--outline btn--sm btn__refresh" id="od-refresh" aria-label="Actualiser la commande">' + ki('refresh-cw', 15) + ' Actualiser</button>' +
+          '<a class="btn btn--ghost btn--sm" href="#/orders">' + ki('arrow-left', 15) + ' Toutes les commandes</a>' +
+          '</div>';
+        view.insertBefore(hero, view.firstChild);
+        var rf = $('#od-refresh');
+        if (rf) {
+          rf.addEventListener('click', function () { load(); });
+          if (live) rf.classList.add('is-loading');
+        }
+      }
+      function load(restartPoll) {
+        var rf = $('#od-refresh');
+        if (rf) rf.classList.add('is-loading');
+        return api('GET', '/orders/' + encodeURIComponent(id)).then(function (o) {
+          if (seq !== state.renderSeq) return;
+          renderHeader(o);
+          var done = o.status === 'SUCCESS' || o.status === 'FAILED';
+          $('#od-body').innerHTML =
+            '<div class="two-col">' +
+            '<div class="card">' + kvSections([
+              { title: 'Statut', fields: [
+                { label: 'Statut', value: orderBadge(o.status) },
+                { label: 'Tentatives', value: esc(o.attempts != null ? o.attempts : '—') },
+                { label: 'Sondages amont', value: esc(o.pollAttempts != null ? o.pollAttempts : '—') },
+                { label: 'Code d’échec', value: o.failureCode ? '<code class="code">' + esc(o.failureCode) + '</code>' : '—' },
+                { label: 'Message d’échec', value: esc(o.failureMessage || '—') },
+                { label: 'Créée le', value: fmtDate(o.createdAt) },
+                { label: 'Réglée le', value: fmtDate(o.completedAt) }
+              ] }]) +
+            (done ? '' : '<p class="muted" id="od-pollnote" style="margin-top:1rem">' + ki('clock', 13) + ' Actualisation automatique toutes les 5 s…</p>') +
+            '</div>' +
+            '<div class="card">' + kvSections([
+              { title: 'Livraison', fields: [
+                { label: 'Produit', value: '<code class="code">' + esc(o.productExternalId || '—') + '</code>' },
+                { label: 'Quantité', value: esc(o.quantity != null ? o.quantity : '—') },
+                { label: 'Prix unitaire', value: fmtMoney(o.unitPrice, o.currency) },
+                { label: 'Total', value: '<b>' + fmtMoney(o.totalPrice, o.currency) + '</b>' },
+                { label: 'Devise', value: esc(o.currency || '—') },
+                { label: 'Pseudo du joueur', value: esc(o.playerNickname || '—') },
+                { label: 'Fournisseur amont', value: esc(o.upstream || '—') },
+                { label: 'Commande amont', value: o.upstreamOrderId ? '<span style="display:inline-flex;align-items:center;gap:.4rem"><code class="code">' + esc(o.upstreamOrderId) + '</code>' + copyBtn(o.upstreamOrderId, 'Copier') + '</span>' : '—' }
+              ] }]) + '</div>' +
+            '</div>' +
+            '<div class="card">' + kvSections([
+              { title: 'Origine', fields: [
+                { label: 'Source', value: esc(o.source || '—') },
+                { label: 'Créée par', value: esc(o.createdBy && o.createdBy.name || '—') },
+                { label: 'Clé API', value: o.apiKey && o.apiKey.prefix ? '<code class="code">' + esc(o.apiKey.prefix) + '…</code>' : '—' },
+                { label: 'Clé d’idempotence', value: o.idempotencyKey ? '<code class="code">' + esc(o.idempotencyKey) + '</code>' : '—' }
+              ] }]) +
+            '<h3 class="card__title" style="margin-top:1.5rem">Chronologie</h3>' +
+            timeline([
+              { title: 'Créée', at: fmtDate(o.createdAt), badge: orderBadge(o.status) },
+              o.completedAt ? { title: 'Réglée', at: fmtDate(o.completedAt), badge: orderBadge(o.status) } : { title: 'En attente de règlement', at: '—' }
+            ]) +
+            '</div>';
+          if (restartPoll) startPoll();
+        }).catch(function (err) {
+          if (seq !== state.renderSeq) return;
+          handleErr(err, { view: view, listHash: '#/orders', listLabel: 'Commandes' });
+        });
+      }
+      function startPoll() {
+        startPoller(function () {
+          api('GET', '/orders/' + encodeURIComponent(id)).then(function (o) {
+            if (seq !== state.renderSeq) return;
+            if (['PENDING', 'PROCESSING'].indexOf(o.status) === -1) { load(); toast('Commande mise à jour : ' + (ORDER_STATUS[o.status] || ['neutral', o.status])[1] + '.', o.status === 'SUCCESS' ? 'ok' : 'err'); }
+          }).catch(function () { /* silence : le sondage reprendra */ });
+        }, 5000, 600000, function () {
+          var note = $('#od-pollnote');
+          if (note) note.textContent = 'Actualisation automatique arrêtée — utilisez le bouton Actualiser ou rechargez la page.';
+        });
+      }
+      startPoll();
+      return load(true);
+    }
 
   /* ========================================================= écrans : réglages === */
-  function screenProfile(view, route, seq) {
-    view.innerHTML =
-      phead('Profil', 'Vos informations, mot de passe et sessions actives.', '<a class="btn btn--outline btn--sm" href="#/settings/organization">Organisation</a><a class="btn btn--outline btn--sm" href="#/settings/api-keys">Clés API</a>') +
-      '<div class="two-col">' +
-      '<div><div class="card"><h3 class="card__title">Mes informations</h3>' +
-      '<form id="prof-form" novalidate>' +
-      fieldHTML({ name: 'name', label: 'Nom', type: 'text', required: true, min: 2, max: 80 }) +
-      fieldHTML({ name: 'avatarUrl', label: 'Avatar (URL)', type: 'url', required: false, max: 500, placeholder: 'https://…' }) +
-      fieldHTML({ name: 'email', label: 'E-mail', type: 'email', readonly: true }) +
-      '<p class="msg" id="prof-badge"></p>' +
-      '<div class="form-foot"><button class="btn btn--secondary" type="submit">Enregistrer</button>' +
-      '<button class="btn btn--outline" type="button" id="prof-resend" hidden>Recréer l’e-mail de vérification</button></div>' +
-      '<p class="msg" id="prof-msg" role="status" aria-live="polite"></p></form></div>' +
-      '<div class="card"><h3 class="card__title">Mot de passe</h3>' +
-      '<form id="pwd-form" novalidate>' +
-      fieldHTML({ name: 'currentPassword', label: 'Mot de passe actuel', type: 'password', required: true, autocomplete: 'current-password' }) +
-      fieldHTML({ name: 'newPassword', label: 'Nouveau mot de passe', type: 'password', required: true, min: 10, help: '10 caractères minimum. Toutes vos sessions seront déconnectées.', autocomplete: 'new-password' }) +
-      '<div class="form-foot"><button class="btn btn--secondary" type="submit">Modifier</button></div>' +
-      '<p class="msg" id="pwd-msg" role="status" aria-live="polite"></p></form></div></div>' +
-      '<div class="card"><h3 class="card__title">Sessions actives</h3><div id="sess-table"><div class="skl"><i></i><i></i><i></i></div></div></div>' +
-      '</div>';
-    function loadSessions() {
-      return api('GET', '/auth/sessions').then(function (res) {
-        if (seq !== state.renderSeq) return;
-        var rows = Array.isArray(res) ? res : (res && res.data) || [];
-        $('#sess-table').innerHTML = tableHTML([
-          { label: 'Ouverte le' }, { label: 'Dernière utilisation' }, { label: 'IP' },
-          { label: 'Navigateur' }, { label: 'Expire le' }, { label: '' }
-        ], rows, function (s) {
-          return '<tr><td>' + fmtDate(s.createdAt) + '</td><td>' + fmtDate(s.lastUsedAt) + '</td><td>' + esc(s.ip || '—') + '</td>' +
-            '<td class="wrap" style="max-width:18rem">' + esc(s.userAgent || '—') + '</td><td>' + fmtDate(s.expiresAt) + '</td>' +
-            '<td><button type="button" class="rowact" data-revoke-session="' + esc(s.id) + '">Révoquer</button></td></tr>';
-        });
-      }).catch(function (err) { if (seq === state.renderSeq) handleErr(err, {}); });
-    }
-    $('#sess-table').addEventListener('click', function (e) {
-      var b = e.target.closest('[data-revoke-session]');
-      if (!b) return;
-      confirmAction('Révoquer cette session ?').then(function (ok) {
-        if (!ok) return;
-        api('DELETE', '/auth/sessions/' + encodeURIComponent(b.getAttribute('data-revoke-session')))
-          .then(function () { toast('Session révoquée.', 'ok'); loadSessions(); })
-          .catch(function (err) { handleErr(err, { refetch: loadSessions }); });
-      });
-    });
-    $('#prof-form').addEventListener('submit', function (e) {
-      e.preventDefault();
-      var body = { name: $('#f-name').value.trim(), avatarUrl: $('#f-avatarUrl').value.trim() || undefined };
-      if (!body.name || body.name.length < 2) { formMsg($('#prof-msg'), false, 'Nom : 2 caractères minimum.'); return; }
-      api('PATCH', '/auth/me', { body: body })
-        .then(function () { toast('Profil enregistré.', 'ok'); return refreshMe(); })
-        .then(function () { if (seq === state.renderSeq) fill(); })
-        .catch(function (err) { handleErr(err, { form: $('#prof-form') }); });
-    });
-    $('#pwd-form').addEventListener('submit', function (e) {
-      e.preventDefault();
-      var cur = $('#f-currentPassword').value, nw = $('#f-newPassword').value;
-      if (!cur || nw.length < 10) { formMsg($('#pwd-msg'), false, 'Renseignez le mot de passe actuel (10 car. min pour le nouveau).'); return; }
-      api('POST', '/auth/password/change', { body: { currentPassword: cur, newPassword: nw } })
-        .then(function () {
-          clearSession(); buildChrome();
-          toast('Toutes les sessions ont été révoquées, reconnectez-vous.');
-          go('#/login');
-        })
-        .catch(function (err) { handleErr(err, { form: $('#pwd-form') }); });
-    });
-    function fill() {
-      var me = state.me || {};
-      $('#f-name').value = me.name || '';
-      $('#f-avatarUrl').value = me.avatarUrl || '';
-      $('#f-email').value = me.email || '';
-      $('#f-email').readOnly = true;
-      var verified = !!me.emailVerifiedAt;
-      $('#prof-badge').innerHTML = verified ? '<span class="bdg bdg--success">E-mail vérifié</span>' : '<span class="bdg bdg--warning">E-mail non vérifié</span>';
-      $('#prof-resend').hidden = verified;
-    }
-    $('#prof-resend').addEventListener('click', function () {
-      api('POST', '/auth/email/resend')
-        .then(function () { toast('E-mail de vérification envoyé (3 envois max / 10 min).', 'ok'); })
-        .catch(function (err) { handleErr(err, {}); });
-    });
-    return api('GET', '/auth/me').then(function (me) {
-      if (seq !== state.renderSeq) return;
-      state.me = me;
-      fill();
-      return loadSessions();
-    }).catch(function (err) { if (seq === state.renderSeq) handleErr(err, { view: view }); });
-  }
-
-  function screenOrganization(view, route, seq) {
-    view.innerHTML =
-      phead('Organisation', 'Nom, fuseau horaire, membres et jeux sélectionnés.') +
-      '<div id="org-gate"></div>' +
-      '<div class="card"><h3 class="card__title">Paramètres</h3>' +
-      '<form id="org-form" novalidate><div class="fgrid">' +
-      fieldHTML({ name: 'name', label: 'Nom de l’organisation', type: 'text', required: true, min: 2, max: 80 }) +
-      fieldHTML({ name: 'timezone', label: 'Fuseau horaire', type: 'text', required: false, placeholder: 'Indian/Antananarivo', help: 'Fuseau IANA — pilote l’affichage des dates et le reset des quotas' }) +
-      '</div><div class="form-foot"><button class="btn btn--secondary" type="submit">Enregistrer</button></div>' +
-      '<p class="msg" id="org-msg" role="status" aria-live="polite"></p></form></div>' +
-      '<div class="card"><h3 class="card__title">Membres</h3><div id="mem-table"><div class="skl"><i></i><i></i><i></i></div></div></div>' +
-      '<div class="card"><h3 class="card__title">Jeux du catalogue</h3>' +
-      '<p class="muted" id="org-games-limit"></p>' +
-      '<div id="games-table"><div class="skl"><i></i><i></i><i></i></div></div>' +
-      '<div class="form-foot"><button class="btn btn--secondary" type="button" id="games-save">Enregistrer la sélection</button></div>' +
-      '<p class="msg" id="games-msg" role="status" aria-live="polite"></p></div>';
-    var canAdmin = false, isOwner = false, maxGames = null;
-    function loadMembers() {
-      return api('GET', '/organizations/current/members').then(function (res) {
-        if (seq !== state.renderSeq) return;
-        var rows = Array.isArray(res) ? res : (res && res.data) || [];
-        $('#mem-table').innerHTML = tableHTML([
-          { label: 'Membre' }, { label: 'E-mail' }, { label: 'Rôle' }, { label: 'Membre depuis' }, { label: 'Dernière connexion' }, { label: '' }
-        ], rows, function (m) {
-          return '<tr><td>' + esc(m.user && m.user.name || '—') + '</td><td>' + esc(m.user && m.user.email || '—') + '</td>' +
-            '<td>' + badge(m.role, ROLE_STATUS) + '</td><td>' + fmtDate(m.joinedAt, false) + '</td><td>' + fmtDate(m.user && m.user.lastLoginAt) + '</td>' +
-            '<td>' + (isOwner && m.role !== 'OWNER'
-              ? '<button type="button" class="rowact" data-role-user="' + esc(m.userId) + '" data-role-cur="' + esc(m.role) + '">Changer le rôle</button>' : '') + '</td></tr>';
-        });
-      }).catch(function (err) { if (seq === state.renderSeq) handleErr(err, {}); });
-    }
-    $('#mem-table').addEventListener('click', function (e) {
-      var b = e.target.closest('[data-role-user]');
-      if (!b) return;
-      var uid = b.getAttribute('data-role-user');
-      modal({
-        title: 'Changer le rôle',
-        bodyHTML: '<label class="field"><span class="field__label">Nouveau rôle</span>' +
-          '<select id="role-select"><option value="ADMIN">Admin</option><option value="MEMBER">Membre</option></select></label>',
-        confirmLabel: 'Appliquer'
-      }).then(function (ok) {
-        if (!ok) return;
-        api('PATCH', '/organizations/current/members/' + encodeURIComponent(uid), { body: { role: $('#role-select').value } })
-          .then(function () { toast('Rôle modifié.', 'ok'); loadMembers(); })
-          .catch(function (err) { handleErr(err, { refetch: loadMembers }); });
-      });
-    });
-    function loadGames(selectedCodes) {
-      return api('GET', '/organizations/current/games').then(function (res) {
-        if (seq !== state.renderSeq) return;
-        var rows = Array.isArray(res) ? res : (res && res.data) || [];
-        var sel = selectedCodes || rows.filter(function (g) { return g.selected; }).map(function (g) { return g.code; });
-        $('#games-table').innerHTML =
-          '<div class="tblwrap"><table class="tbl games-pick"><thead><tr><th></th><th>Jeu</th><th>Code</th><th>Autorisé à l’essai</th><th>Disponible</th><th>Sélectionné</th></tr></thead><tbody>' +
-          rows.map(function (g) {
-            return '<tr><td><input type="checkbox" data-game-code="' + esc(g.code) + '"' + (sel.indexOf(g.code) !== -1 ? ' checked' : '') + (g.available === false ? ' title="Indisponible pour votre plan"' : '') + '></td>' +
-              '<td>' + esc(g.name) + '</td><td><code class="code">' + esc(g.code) + '</code></td>' +
-              '<td>' + cell(g.trialAllowed, 'boolean') + '</td><td>' + cell(g.available, 'boolean') + '</td><td>' + cell(g.selected, 'boolean') + '</td></tr>';
-          }).join('') + '</tbody></table></div>';
-        $$('#games-table [data-game-code]').forEach(function (cb) {
-          cb.addEventListener('change', checkLimit);
-        });
-        checkLimit();
-      }).catch(function (err) { if (seq === state.renderSeq) handleErr(err, {}); });
-    }
-    function selectedCodes() {
-      return $$('#games-table [data-game-code]').filter(function (c) { return c.checked; }).map(function (c) { return c.getAttribute('data-game-code'); });
-    }
-    function checkLimit() {
-      var n = selectedCodes().length;
-      var note = $('#org-games-limit');
-      if (maxGames != null) {
-        note.textContent = 'Limite du plan : ' + maxGames + ' jeux — ' + n + ' sélectionné(s).';
-        var over = n > maxGames;
-        $('#games-save').disabled = over;
-        $('#games-msg').className = 'msg' + (over ? ' is-err' : '');
-        if (over) $('#games-msg').textContent = 'Trop de jeux sélectionnés pour votre plan.';
-      } else {
-        note.textContent = n + ' jeu(x) sélectionné(s) — pas de limite de plan.';
+    function screenProfile(view, route, seq) {
+      view.innerHTML =
+        phead('Profil', 'Vos informations, mot de passe et sessions actives.',
+          '<a class="btn btn--outline btn--sm" href="#/settings/organization">' + ki('users', 15) + ' Organisation</a>' +
+          '<a class="btn btn--outline btn--sm" href="#/settings/api-keys">' + ki('key', 15) + ' Clés API</a>') +
+        '<div class="two-col">' +
+        '<div><div class="card"><h3 class="card__title">Mes informations</h3>' +
+        /* bandeau identité — Arc avatar (uiarc.dev/components/avatar) : cadre
+           rond vivant, repli sur l'icône Keyline « user » si l'URL échoue */
+        '<div class="pav"><span class="pav__frame" id="pav-frame">' + ki('user', 26) + '</span>' +
+        '<div style="min-width:0"><div class="pav__name" id="pav-name">—</div>' +
+        '<div class="pav__mail" id="pav-mail"></div></div></div>' +
+        '<form id="prof-form" novalidate>' +
+        '<label class="field has-ico"><span class="field__label">Nom</span>' +
+        '<span class="field__wrap"><span class="field__ico">' + ki('user') + '</span>' +
+        '<input id="f-name" type="text" maxlength="80" autocomplete="name" aria-label="Nom"></span></label>' +
+        '<label class="field has-ico"><span class="field__label">Avatar (URL)</span>' +
+        '<span class="field__wrap"><span class="field__ico">' + ki('arrow-up-right') + '</span>' +
+        '<input id="f-avatarUrl" type="url" maxlength="500" placeholder="https://…" aria-label="URL de l’avatar"></span></label>' +
+        '<label class="field has-ico"><span class="field__label">E-mail <span class="field__req" aria-hidden="true">*</span></span>' +
+        '<span class="field__wrap"><span class="field__ico">' + ki('mail') + '</span>' +
+        '<input id="f-email" type="email" readonly aria-readonly="true" aria-label="E-mail (non modifiable)"></span></label>' +
+        '<p class="msg" id="prof-badge" role="status" aria-live="polite"></p>' +
+        '<div class="form-foot"><button class="btn btn--secondary" type="submit">' + ki('check', 15) + ' Enregistrer</button>' +
+        '<button class="btn btn--outline" type="button" id="prof-resend" hidden>' + ki('send', 15) + ' Renvoyer l’e-mail de vérification</button></div>' +
+        '<p class="msg" id="prof-msg" role="status" aria-live="polite"></p></form></div>' +
+        '<div class="card"><h3 class="card__title">Mot de passe</h3>' +
+        '<form id="pwd-form" novalidate>' +
+        '<label class="field has-ico"><span class="field__label">Mot de passe actuel</span>' +
+        '<span class="field__wrap"><span class="field__ico">' + ki('shield-check') + '</span>' +
+        '<input id="f-currentPassword" type="password" autocomplete="current-password" aria-label="Mot de passe actuel"></span></label>' +
+        '<label class="field has-ico"><span class="field__label">Nouveau mot de passe</span>' +
+        '<span class="field__wrap"><span class="field__ico">' + ki('key') + '</span>' +
+        '<input id="f-newPassword" type="password" autocomplete="new-password" aria-label="Nouveau mot de passe"></span>' +
+        '<span class="field__help">10 caractères minimum. Toutes vos sessions seront déconnectées.</span></label>' +
+        '<div class="form-foot"><button class="btn btn--secondary" type="submit">' + ki('shield-check', 15) + ' Modifier</button></div>' +
+        '<p class="msg" id="pwd-msg" role="status" aria-live="polite"></p></form></div></div>' +
+        '<div class="card"><h3 class="card__title">Sessions actives</h3>' +
+        '<p class="muted" style="margin-bottom:0.8rem">' + ki('clock', 13) + ' Connexions ouvertes avec ce compte — révoquez celles que vous ne reconnaissez pas.</p>' +
+        '<div id="sess-table"><div class="skl-rows"><i></i><i></i><i></i></div></div></div>' +
+        '</div>';
+      function paintPav() {
+        var me = state.me || {};
+        var url = $('#f-avatarUrl').value.trim();
+        var frame = $('#pav-frame');
+        if (url) {
+          frame.innerHTML = '<img id="pav-img" alt="Avatar">';
+          var img = $('#pav-img');
+          img.addEventListener('error', function () { frame.innerHTML = ki('user', 26); });
+          img.src = url;
+        } else {
+          frame.innerHTML = ki('user', 26);
+        }
+        $('#pav-name').textContent = $('#f-name').value.trim() || me.name || '—';
+        var verified = !!me.emailVerifiedAt;
+        $('#pav-mail').innerHTML = '<span>' + esc(me.email || '—') + '</span>' +
+          (verified
+            ? '<span class="bdg bdg--success">' + ki('circle-check', 12) + ' E-mail vérifié</span>'
+            : '<span class="bdg bdg--warning">' + ki('circle-x', 12) + ' E-mail non vérifié</span>');
+        $('#prof-badge').innerHTML = '';
+        $('#prof-resend').hidden = verified;
       }
-    }
-    $('#games-save').addEventListener('click', function () {
-      api('PUT', '/organizations/current/games', { body: { gameCodes: selectedCodes() } })
-        .then(function () {
-          toast('Catalogue de l’organisation enregistré.', 'ok');
-          state.games = null;
-          return loadGames();
-        })
-        .catch(function (err) { handleErr(err, {}); });
-    });
-    $('#org-form').addEventListener('submit', function (e) {
-      e.preventDefault();
-      if (!canAdmin) { formMsg($('#org-msg'), false, 'Réservé aux propriétaires et admins.'); return; }
-      var body = { name: $('#f-name').value.trim() };
-      var tz = $('#f-timezone').value.trim();
-      if (tz) body.timezone = tz;
-      api('PATCH', '/organizations/current', { body: body })
-        .then(function () { toast('Organisation enregistrée.', 'ok'); return refreshMe(); })
-        .catch(function (err) { handleErr(err, { form: $('#org-form') }); });
-    });
-    return Promise.all([
-      api('GET', '/organizations/current'),
-      api('GET', '/subscriptions/current')
-    ]).then(function (r) {
-      if (seq !== state.renderSeq) return;
-      var org = r[0], sub = r[1];
-      state._subCache = sub;
-      maxGames = (org.limits && org.limits.maxGames != null) ? org.limits.maxGames : (sub.limits && sub.limits.maxGames != null ? sub.limits.maxGames : null);
-      canAdmin = role() === 'OWNER' || role() === 'ADMIN';
-      isOwner = role() === 'OWNER';
-      $('#f-name').value = org.name || '';
-      $('#f-timezone').value = org.timezone || '';
-      if (!canAdmin) showBanner($('#org-gate'), 'warning', 'Seuls les propriétaires et admins peuvent modifier ces paramètres.');
-      return Promise.all([loadMembers(), loadGames()]);
-    }).catch(function (err) { if (seq === state.renderSeq) handleErr(err, { view: view }); });
-  }
-
-  function screenApiKeys(view, route, seq) {
-    view.innerHTML =
-      phead('Clés API', 'Créez, révoquez et faites tourner vos clés (plan Pro).', '<a class="btn btn--outline btn--sm" href="#/billing/plans">Voir les plans</a>') +
-      '<div id="ak-gate"></div><div id="ak-reveal"></div>' +
-      '<div class="card"><h3 class="card__title">Créer une clé</h3>' +
-      '<form id="ak-form" novalidate><div class="fgrid">' +
-      fieldHTML({ name: 'name', label: 'Nom', type: 'text', required: true, min: 2, max: 60, placeholder: 'ex. Intégration boutique' }) +
-      fieldHTML({ name: 'expiresAt', label: 'Expire le (optionnel)', type: 'date' }) +
-      '</div><fieldset class="field" style="border:0;padding:0;margin:0"><span class="field__label">Scopes</span>' +
-      '<div class="field--check" style="display:flex;gap:1.1rem;flex-wrap:wrap;margin-top:.4rem">' +
-      checkHTML('scope_READ', 'READ — lecture', true) + checkHTML('scope_WRITE', 'WRITE — écriture (inclut READ)') + checkHTML('scope_VERIFY_ONLY', 'VERIFY_ONLY — vérifications uniquement') +
-      '</div><span class="field__help">WRITE inclut READ et VERIFY_ONLY. VERIFY_ONLY ne se combine pas.</span></fieldset>' +
-      '<div class="form-foot"><button class="btn btn--secondary" type="submit">Créer la clé</button></div>' +
-      '<p class="msg" id="ak-msg" role="status" aria-live="polite"></p></form></div>' +
-      '<div class="card"><h3 class="card__title">Clés existantes</h3><div id="ak-table"><div class="skl"><i></i><i></i><i></i></div></div></div>';
-    var allowed = true;
-    function loadKeys() {
-      return api('GET', '/api-keys').then(function (res) {
-        if (seq !== state.renderSeq) return;
-        var rows = Array.isArray(res) ? res : (res && res.data) || [];
-        $('#ak-table').innerHTML = tableHTML([
-          { label: 'Nom' }, { label: 'Préfixe' }, { label: 'Scopes' }, { label: 'Statut' },
-          { label: 'Créée le' }, { label: 'Dernière utilisation' }, { label: 'Expire le' }, { label: 'Créée par' }, { label: '' }
-        ], rows, function (k) {
-          var active = !k.revokedAt && (!k.expiresAt || new Date(k.expiresAt) > new Date());
-          return '<tr><td>' + esc(k.name) + '</td><td><code class="code">' + esc(k.prefix) + '…</code></td>' +
-            '<td class="wrap">' + esc((k.scopes || []).join(', ') || '—') + '</td><td>' + badge(active ? 'active' : 'revoked', { active: ['success', 'Active'], revoked: ['neutral', 'Révoquée'], expired: ['danger', 'Expirée'] }) + '</td>' +
-            '<td>' + fmtDate(k.createdAt, false) + '</td><td>' + fmtDate(k.lastUsedAt) + '</td><td>' + fmtDate(k.expiresAt, false) + '</td>' +
-            '<td>' + esc(k.createdBy && k.createdBy.name || '—') + '</td>' +
-            '<td class="wrap"><a class="rowact" href="#/settings/api-keys/' + encodeURIComponent(k.id) + '/usage">Usage</a>' +
-            (active ? '<button type="button" class="rowact" data-rotate="' + esc(k.id) + '">Renouveler</button>' +
-              '<button type="button" class="rowact rowact--danger" data-revoke="' + esc(k.id) + '">Révoquer</button>' : '') + '</td></tr>';
-        });
-      }).catch(function (err) { if (seq === state.renderSeq) handleErr(err, { refetch: loadKeys }); });
-    }
-    function reveal(key) {
-      $('#ak-reveal').innerHTML = '<div class="card"><h3 class="card__title">Clé créée</h3>' +
-        '<p class="reveal-note">Ce secret n’est affiché qu’une seule fois et ne pourra plus être récupéré.</p>' +
-        '<div class="reveal">' + esc(key) + '</div>' +
-        '<button class="btn btn--secondary btn--sm" type="button" id="ak-ack">Je l’ai enregistrée</button></div>';
-      $('#ak-ack').addEventListener('click', function () { $('#ak-reveal').innerHTML = ''; });
-      $('#ak-reveal').scrollIntoView({ behavior: 'smooth', block: 'center' });
-    }
-    $('#ak-table').addEventListener('click', function (e) {
-      var rot = e.target.closest('[data-rotate]');
-      var rev = e.target.closest('[data-revoke]');
-      if (rot) {
-        confirmAction('L’ancienne clé cessera immédiatement de fonctionner. Continuer ?').then(function (ok) {
+      function loadSessions() {
+        $('#sess-table').innerHTML = '<div class="skl-rows"><i></i><i></i><i></i></div>';
+        return api('GET', '/auth/sessions').then(function (res) {
+          if (seq !== state.renderSeq) return;
+          var rows = Array.isArray(res) ? res : (res && res.data) || [];
+          $('#sess-table').innerHTML = rows.length
+            ? tableHTML([
+                { label: 'Ouverte le' }, { label: 'Dernière utilisation' }, { label: 'IP' },
+                { label: 'Navigateur' }, { label: 'Expire le' }, { label: '' }
+              ], rows, function (s) {
+                return '<tr><td>' + fmtDate(s.createdAt) + '</td><td>' + fmtDate(s.lastUsedAt) + '</td><td>' + esc(s.ip || '—') + '</td>' +
+                  '<td class="wrap" style="max-width:18rem">' + esc(s.userAgent || '—') + '</td><td>' + fmtDate(s.expiresAt) + '</td>' +
+                  '<td><button type="button" class="rowact" data-revoke-session="' + esc(s.id) + '">' + ki('log-out', 13) + ' Révoquer</button></td></tr>';
+              })
+            /* état vide illustré — Arc empty state (uiarc.dev/components/empty-state) */
+            : '<div class="es"><span class="es__ico">' + ki('clock', 24) + '</span>' +
+              '<b>Aucune session listée</b><p>Aucune session active n’est associée à ce compte pour le moment.</p></div>';
+        }).catch(function (err) { if (seq === state.renderSeq) handleErr(err, {}); });
+      }
+      $('#sess-table').addEventListener('click', function (e) {
+        var b = e.target.closest('[data-revoke-session]');
+        if (!b) return;
+        confirmAction('Révoquer cette session ?').then(function (ok) {
           if (!ok) return;
-          api('POST', '/api-keys/' + encodeURIComponent(rot.getAttribute('data-rotate')) + '/rotate')
-            .then(function (res) { toast('Clé renouvelée.', 'ok'); reveal(res.key); return loadKeys(); })
-            .catch(function (err) { handleErr(err, { refetch: loadKeys }); });
+          api('DELETE', '/auth/sessions/' + encodeURIComponent(b.getAttribute('data-revoke-session')))
+            .then(function () { toast('Session révoquée.', 'ok'); loadSessions(); })
+            .catch(function (err) { handleErr(err, { refetch: loadSessions }); });
         });
-      } else if (rev) {
-        confirmAction('Révoquer cette clé ? Les appels en cours échoueront dès l’appel suivant.').then(function (ok) {
-          if (!ok) return;
-          api('DELETE', '/api-keys/' + encodeURIComponent(rev.getAttribute('data-revoke')))
-            .then(function () { toast('Clé révoquée.', 'ok'); return loadKeys(); })
-            .catch(function (err) { handleErr(err, { refetch: loadKeys }); });
-        });
+      });
+      $('#prof-form').addEventListener('submit', function (e) {
+        e.preventDefault();
+        var body = { name: $('#f-name').value.trim(), avatarUrl: $('#f-avatarUrl').value.trim() || undefined };
+        if (!body.name || body.name.length < 2) { formMsg($('#prof-msg'), false, 'Nom : 2 caractères minimum.'); return; }
+        api('PATCH', '/auth/me', { body: body })
+          .then(function () { toast('Profil enregistré.', 'ok'); return refreshMe(); })
+          .then(function () { if (seq === state.renderSeq) fill(); })
+          .catch(function (err) { handleErr(err, { form: $('#prof-form') }); });
+      });
+      $('#pwd-form').addEventListener('submit', function (e) {
+        e.preventDefault();
+        var cur = $('#f-currentPassword').value, nw = $('#f-newPassword').value;
+        if (!cur || nw.length < 10) { formMsg($('#pwd-msg'), false, 'Renseignez le mot de passe actuel (10 car. min pour le nouveau).'); return; }
+        api('POST', '/auth/password/change', { body: { currentPassword: cur, newPassword: nw } })
+          .then(function () {
+            clearSession(); buildChrome();
+            toast('Toutes les sessions ont été révoquées, reconnectez-vous.');
+            go('#/login');
+          })
+          .catch(function (err) { handleErr(err, { form: $('#pwd-form') }); });
+      });
+      function fill() {
+        var me = state.me || {};
+        $('#f-name').value = me.name || '';
+        $('#f-avatarUrl').value = me.avatarUrl || '';
+        $('#f-email').value = me.email || '';
+        $('#f-email').readOnly = true;
+        paintPav();
       }
-    });
-    $('#ak-form').addEventListener('submit', function (e) {
-      e.preventDefault();
-      if (!allowed) { formMsg($('#ak-msg'), false, 'Création réservée au plan Pro avec e-mail vérifié.'); return; }
-      var scopes = [];
-      var scR = $('#ak-form [name=scope_READ]'), scW = $('#ak-form [name=scope_WRITE]'), scV = $('#ak-form [name=scope_VERIFY_ONLY]');
-      if (scW.checked) scopes = ['WRITE'];
-      else {
-        if (scR.checked) scopes.push('READ');
-        if (scV.checked) scopes.push('VERIFY_ONLY');
-      }
-      if (!scopes.length) { formMsg($('#ak-msg'), false, 'Choisissez au moins un scope.'); return; }
-      var body = { name: $('#f-name').value.trim(), scopes: scopes };
-      if ($('#f-expiresAt').value) body.expiresAt = $('#f-expiresAt').value;
-      api('POST', '/api-keys', { body: body })
-        .then(function (res) { toast('Clé créée.', 'ok'); reveal(res.key); return loadKeys(); })
-        .catch(function (err) { handleErr(err, { form: $('#ak-form'), refetch: loadKeys }); });
-    });
-    return api('GET', '/subscriptions/current').then(function (sub) {
-      if (seq !== state.renderSeq) return;
-      state._subCache = sub;
-      var c = caps(sub);
-      if (!c.canUseApiKeys) showBanner($('#ak-gate'), 'upsell', 'L’accès API nécessite le plan Pro et un rôle Owner/Admin.', '#/billing/plans', 'Passer au Pro');
-      if (!c.emailVerified) showBanner($('#ak-gate'), 'warning', 'Vérifiez votre e-mail pour créer des clés API.', '#/settings/profile', 'Profil');
-      allowed = c.canUseApiKeys && c.emailVerified;
-      return loadKeys();
-    }).catch(function (err) { if (seq === state.renderSeq) handleErr(err, { view: view }); });
-  }
-
-  function screenApiKeyUsage(view, route, seq) {
-    var id = route.params.id;
-    var ui = { days: parseInt(route.query.days, 10) || 30 };
-    view.innerHTML =
-      phead('Usage de la clé', 'Commandes et vérifications par jour.', '<a class="btn btn--outline btn--sm" href="#/settings/api-keys">Toutes les clés</a>') +
-      '<div class="qa">' + seg('days', [7, 30, 90], ui.days) + '</div>' +
-      '<div id="aku-stats"><div class="skl"><i></i><i></i><i></i></div></div>' +
-      '<div class="card" id="aku-chart"></div>';
-    view.addEventListener('click', function (e) {
-      var b = e.target.closest('[data-seg-val]');
-      if (!b) return;
-      ui.days = parseInt(b.getAttribute('data-seg-val'), 10);
-      $$('#panel-view [data-seg] button').forEach(function (x) { x.classList.toggle('on', x === b); });
-      load();
-    });
-    function load() {
-      return api('GET', '/api-keys/' + encodeURIComponent(id) + '/usage', { query: { days: ui.days } }).then(function (u) {
+      $('#f-name').addEventListener('input', paintPav);
+      $('#f-avatarUrl').addEventListener('input', paintPav);
+      $('#prof-resend').addEventListener('click', function () {
+        api('POST', '/auth/email/resend')
+          .then(function () { toast('E-mail de vérification envoyé (3 envois max / 10 min).', 'ok'); })
+          .catch(function (err) { handleErr(err, {}); });
+      });
+      return api('GET', '/auth/me').then(function (me) {
         if (seq !== state.renderSeq) return;
-        $('#aku-stats').innerHTML = statGrid([{ label: 'Dernière utilisation', value: fmtDate(u.lastUsedAt) }]);
-        $('#aku-chart').innerHTML = '<h3 class="card__title">Activité quotidienne</h3>' +
-          barChart(u.days || [], 'day', [
-            { field: 'orders', label: 'Commandes', cls: 'bar-ok', color: '#111113' },
-            { field: 'playerChecks', label: 'Vérifications', cls: 'bar-alt', color: '#2563eb' }
-          ], { label: 'Activité de la clé API' });
-      }).catch(function (err) { if (seq === state.renderSeq) handleErr(err, { view: view, listHash: '#/settings/api-keys', listLabel: 'Clés API' }); });
+        state.me = me;
+        fill();
+        return loadSessions();
+      }).catch(function (err) { if (seq === state.renderSeq) handleErr(err, { view: view }); });
     }
-    return load();
-  }
+
+    function screenOrganization(view, route, seq) {
+      view.innerHTML =
+        phead('Organisation', 'Nom, fuseau horaire, membres et jeux sélectionnés.') +
+        '<div id="org-gate"></div>' +
+        '<div class="card"><h3 class="card__title">Paramètres</h3>' +
+        '<form id="org-form" novalidate><div class="fgrid">' +
+        '<label class="field has-ico"><span class="field__label">Nom de l’organisation</span>' +
+        '<span class="field__wrap"><span class="field__ico">' + ki('users') + '</span>' +
+        '<input id="f-name" type="text" maxlength="80" aria-label="Nom de l’organisation"></span></label>' +
+        '<label class="field has-ico"><span class="field__label">Fuseau horaire</span>' +
+        '<span class="field__wrap"><span class="field__ico">' + ki('pin') + '</span>' +
+        '<input id="f-timezone" type="text" placeholder="Indian/Antananarivo" aria-label="Fuseau horaire"></span>' +
+        '<span class="field__help">Fuseau IANA — pilote l’affichage des dates et le reset des quotas.</span></label>' +
+        '</div><div class="form-foot"><button class="btn btn--secondary" type="submit">' + ki('check', 15) + ' Enregistrer</button></div>' +
+        '<p class="msg" id="org-msg" role="status" aria-live="polite"></p></form></div>' +
+        '<div class="card"><h3 class="card__title">Membres</h3><div id="mem-table"><div class="skl-rows"><i></i><i></i><i></i></div></div></div>' +
+        '<div class="card"><h3 class="card__title">Jeux du catalogue</h3>' +
+        /* jauge de sélection — Arc usage meter (uiarc.dev/components/usage-meter) :
+           la limite de jeux du plan se lit d’un coup d’œil, warning puis
+           dépassement en rose, bouton bloqué au-delà de la limite */
+        '<div class="pick-meter" id="org-games-meter"></div>' +
+        '<div id="games-table"><div class="skl-rows"><i></i><i></i><i></i></div></div>' +
+        '<div class="form-foot"><button class="btn btn--secondary" type="button" id="games-save">' + ki('gamepad', 15) + ' Enregistrer la sélection</button></div>' +
+        '<p class="msg" id="games-msg" role="status" aria-live="polite"></p></div>';
+      var canAdmin = false, isOwner = false, maxGames = null;
+      function loadMembers() {
+        return api('GET', '/organizations/current/members').then(function (res) {
+          if (seq !== state.renderSeq) return;
+          var rows = Array.isArray(res) ? res : (res && res.data) || [];
+          $('#mem-table').innerHTML = rows.length
+            ? '<div class="tmeta"><span><b>' + rows.length + '</b> membre' + (rows.length > 1 ? 's' : '') + '</span>' +
+              '<span>' + ki('users', 13) + ' Seul le propriétaire peut changer les rôles.</span></div>' +
+              tableHTML([
+                { label: 'Membre' }, { label: 'E-mail' }, { label: 'Rôle' }, { label: 'Membre depuis' }, { label: 'Dernière connexion' }, { label: '' }
+              ], rows, function (m) {
+                return '<tr><td>' + esc(m.user && m.user.name || '—') + '</td><td>' + esc(m.user && m.user.email || '—') + '</td>' +
+                  '<td>' + badge(m.role, ROLE_STATUS) + '</td><td>' + fmtDate(m.joinedAt, false) + '</td><td>' + fmtDate(m.user && m.user.lastLoginAt) + '</td>' +
+                  '<td>' + (isOwner && m.role !== 'OWNER'
+                    ? '<button type="button" class="rowact" data-role-user="' + esc(m.userId) + '" data-role-cur="' + esc(m.role) + '">Changer le rôle</button>' : '') + '</td></tr>';
+              })
+            : '<div class="es"><span class="es__ico">' + ki('users', 24) + '</span>' +
+              '<b>Aucun membre</b><p>Aucun membre n’est rattaché à cette organisation.</p></div>';
+        }).catch(function (err) { if (seq === state.renderSeq) handleErr(err, {}); });
+      }
+      $('#mem-table').addEventListener('click', function (e) {
+        var b = e.target.closest('[data-role-user]');
+        if (!b) return;
+        var uid = b.getAttribute('data-role-user');
+        /* modal() vide son DOM avant de résoudre la promesse : le <select> est
+           lu tant qu'il est encore affiché, via son propre événement « change »
+           posé juste après l'ouverture. Un écouteur « click once » sur la modale
+           serait consommé par le premier clic (ouverture du select) et ne
+           verrait jamais le choix. */
+        var newRole = 'ADMIN';
+        var asked = modal({
+          title: 'Changer le rôle',
+          bodyHTML: '<label class="field"><span class="field__label">Nouveau rôle</span>' +
+            '<select id="role-select"><option value="ADMIN">Admin</option><option value="MEMBER">Membre</option></select></label>',
+          confirmLabel: 'Appliquer'
+        });
+        var roleSel = document.getElementById('role-select');
+        if (roleSel) roleSel.addEventListener('change', function () { newRole = roleSel.value; });
+        asked.then(function (ok) {
+          if (!ok) return;
+          api('PATCH', '/organizations/current/members/' + encodeURIComponent(uid), { body: { role: newRole } })
+            .then(function () { toast('Rôle modifié.', 'ok'); loadMembers(); })
+            .catch(function (err) { handleErr(err, { refetch: loadMembers }); });
+        });
+      });
+      function loadGames(selectedCodes) {
+        return api('GET', '/organizations/current/games').then(function (res) {
+          if (seq !== state.renderSeq) return;
+          var rows = Array.isArray(res) ? res : (res && res.data) || [];
+          var sel = selectedCodes || rows.filter(function (g) { return g.selected; }).map(function (g) { return g.code; });
+          $('#games-table').innerHTML = rows.length
+            ? '<div class="tblwrap"><table class="tbl games-pick"><thead><tr><th></th><th>Jeu</th><th>Code</th><th>Autorisé à l’essai</th><th>Disponible</th><th>Sélectionné</th></tr></thead><tbody>' +
+              rows.map(function (g) {
+                return '<tr><td><input type="checkbox" aria-label="Sélectionner ' + esc(g.name) + '" data-game-code="' + esc(g.code) + '"' + (sel.indexOf(g.code) !== -1 ? ' checked' : '') + (g.available === false ? ' title="Indisponible pour votre plan"' : '') + '></td>' +
+                  '<td>' + esc(g.name) + '</td><td><code class="code">' + esc(g.code) + '</code></td>' +
+                  '<td>' + cell(g.trialAllowed, 'boolean') + '</td><td>' + cell(g.available, 'boolean') + '</td><td>' + cell(g.selected, 'boolean') + '</td></tr>';
+              }).join('') + '</tbody></table></div>'
+            : '<div class="es"><span class="es__ico">' + ki('gamepad', 24) + '</span>' +
+              '<b>Aucun jeu disponible</b><p>Aucun jeu du catalogue n’est proposé à votre organisation pour l’instant.</p></div>';
+          $$('#games-table [data-game-code]').forEach(function (cb) {
+            cb.addEventListener('change', checkLimit);
+          });
+          checkLimit();
+        }).catch(function (err) { if (seq === state.renderSeq) handleErr(err, {}); });
+      }
+      function selectedCodes() {
+        return $$('#games-table [data-game-code]').filter(function (c) { return c.checked; }).map(function (c) { return c.getAttribute('data-game-code'); });
+      }
+      function checkLimit() {
+        var n = selectedCodes().length;
+        var meter = $('#org-games-meter');
+        if (!meter) return;
+        if (maxGames != null) {
+          var pct = Math.min(100, Math.round(n / maxGames * 100));
+          var over = n > maxGames, warn = !over && pct >= 80;
+          meter.innerHTML = '<div class="qm-row"><span>' + (over ? 'Trop de jeux pour votre plan' : 'Limite du plan') + '</span>' +
+            '<span><b>' + n + '</b> / ' + maxGames + ' sélectionné(s)</span></div>' +
+            '<div class="qm' + (over ? ' qm--ko' : warn ? ' qm--warn' : '') + '"><i style="width:' + pct + '%"></i></div>';
+          $('#games-save').disabled = over;
+          $('#games-msg').className = 'msg' + (over ? ' is-err' : '');
+          if (over) $('#games-msg').textContent = 'Trop de jeux sélectionnés pour votre plan.';
+          else if ($('#games-msg').classList.contains('is-err')) $('#games-msg').textContent = '';
+        } else {
+          meter.innerHTML = '<div class="qm-row"><span>Aucune limite de plan</span><span><b>' + n + '</b> jeu(x) sélectionné(s)</span></div>';
+        }
+      }
+      $('#games-save').addEventListener('click', function () {
+        api('PUT', '/organizations/current/games', { body: { gameCodes: selectedCodes() } })
+          .then(function () {
+            toast('Catalogue de l’organisation enregistré.', 'ok');
+            state.games = null;
+            return loadGames();
+          })
+          .catch(function (err) { handleErr(err, {}); });
+      });
+      $('#org-form').addEventListener('submit', function (e) {
+        e.preventDefault();
+        if (!canAdmin) { formMsg($('#org-msg'), false, 'Réservé aux propriétaires et admins.'); return; }
+        var body = { name: $('#f-name').value.trim() };
+        var tz = $('#f-timezone').value.trim();
+        if (tz) body.timezone = tz;
+        api('PATCH', '/organizations/current', { body: body })
+          .then(function () { toast('Organisation enregistrée.', 'ok'); return refreshMe(); })
+          .catch(function (err) { handleErr(err, { form: $('#org-form') }); });
+      });
+      return Promise.all([
+        api('GET', '/organizations/current'),
+        api('GET', '/subscriptions/current')
+      ]).then(function (r) {
+        if (seq !== state.renderSeq) return;
+        var org = r[0], sub = r[1];
+        state._subCache = sub;
+        maxGames = (org.limits && org.limits.maxGames != null) ? org.limits.maxGames : (sub.limits && sub.limits.maxGames != null ? sub.limits.maxGames : null);
+        canAdmin = role() === 'OWNER' || role() === 'ADMIN';
+        isOwner = role() === 'OWNER';
+        $('#f-name').value = org.name || '';
+        $('#f-timezone').value = org.timezone || '';
+        if (!canAdmin) showBanner($('#org-gate'), 'warning', 'Seuls les propriétaires et admins peuvent modifier ces paramètres.');
+        return Promise.all([loadMembers(), loadGames()]);
+      }).catch(function (err) { if (seq === state.renderSeq) handleErr(err, { view: view }); });
+    }
+
+    function screenApiKeys(view, route, seq) {
+      view.innerHTML =
+        phead('Clés API', 'Créez, révoquez et faites tourner vos clés (plan Pro).',
+          '<a class="btn btn--outline btn--sm" href="#/billing/plans">' + ki('arrow-up-right', 15) + ' Voir les plans</a>') +
+        '<div id="ak-gate"></div><div id="ak-reveal"></div>' +
+        '<div class="card"><h3 class="card__title">Créer une clé</h3>' +
+        '<form id="ak-form" novalidate><div class="fgrid">' +
+        '<label class="field has-ico"><span class="field__label">Nom</span>' +
+        '<span class="field__wrap"><span class="field__ico">' + ki('key') + '</span>' +
+        '<input id="f-name" type="text" maxlength="60" placeholder="ex. Intégration boutique" aria-label="Nom de la clé"></span></label>' +
+        '<label class="field has-ico"><span class="field__label">Expire le (optionnel)</span>' +
+        '<span class="field__wrap"><span class="field__ico">' + ki('calendar') + '</span>' +
+        '<input id="f-expiresAt" type="date" aria-label="Date d’expiration"></span></label>' +
+        '</div><fieldset class="field" style="border:0;padding:0;margin:0"><span class="field__label">Scopes</span>' +
+        '<div class="field--check" style="display:flex;gap:1.1rem;flex-wrap:wrap;margin-top:.4rem">' +
+        checkHTML('scope_READ', 'READ — lecture', true) + checkHTML('scope_WRITE', 'WRITE — écriture (inclut READ)') + checkHTML('scope_VERIFY_ONLY', 'VERIFY_ONLY — vérifications uniquement') +
+        '</div><span class="field__help">WRITE inclut READ et VERIFY_ONLY. VERIFY_ONLY ne se combine pas.</span></fieldset>' +
+        '<div class="form-foot"><button class="btn btn--secondary" type="submit">' + ki('plus', 15) + ' Créer la clé</button></div>' +
+        '<p class="msg" id="ak-msg" role="status" aria-live="polite"></p></form></div>' +
+        '<div class="card"><h3 class="card__title">Clés existantes</h3><div id="ak-table"><div class="skl-rows"><i></i><i></i><i></i></div></div></div>';
+      var allowed = true;
+      /* Copie en un clic — Arc copy button (uiarc.dev/components/copy-button) :
+         l'icône morph en validation pendant 1,6 s puis retombe. */
+      view.addEventListener('click', function (e) {
+        var b = e.target.closest('[data-copy]');
+        if (!b) return;
+        var txt = b.getAttribute('data-copy');
+        function done() {
+          b.classList.add('is-ok');
+          b.innerHTML = ki('check', 13) + '<span> Copié</span>';
+          setTimeout(function () {
+            b.classList.remove('is-ok');
+            b.innerHTML = ki('copy', 13) + '<span> Copier</span>';
+          }, 1600);
+        }
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(txt).then(done, done);
+        } else {
+          var ta = document.createElement('textarea');
+          ta.value = txt; ta.style.position = 'fixed'; ta.style.opacity = '0';
+          document.body.appendChild(ta); ta.select();
+          try { document.execCommand('copy'); } catch (err2) {}
+          ta.remove(); done();
+        }
+      });
+      function loadKeys() {
+        $('#ak-table').innerHTML = '<div class="skl-rows"><i></i><i></i><i></i></div>';
+        return api('GET', '/api-keys').then(function (res) {
+          if (seq !== state.renderSeq) return;
+          var rows = Array.isArray(res) ? res : (res && res.data) || [];
+          $('#ak-table').innerHTML = rows.length
+            ? '<div class="tmeta"><span><b>' + rows.length + '</b> clé' + (rows.length > 1 ? 's' : '') + '</span>' +
+              '<span>' + ki('key', 13) + ' Le préfixe suffit à identifier une clé, le secret ne s’affiche qu’une fois.</span></div>' +
+              '<div class="tblwrap"><table class="tbl"><thead><tr>' +
+              '<th>Nom</th><th>Préfixe</th><th>Scopes</th><th>Statut</th><th>Créée le</th><th>Dernière utilisation</th><th>Expire le</th><th>Créée par</th><th></th>' +
+              '</tr></thead><tbody>' + rows.map(function (k) {
+                var active = !k.revokedAt && (!k.expiresAt || new Date(k.expiresAt) > new Date());
+                return '<tr><td>' + esc(k.name) + '</td>' +
+                  '<td><span style="display:inline-flex;align-items:center;gap:.4rem"><code class="code">' + esc(k.prefix) + '…</code>' +
+                  '<button type="button" class="copybtn" data-copy="' + esc(k.prefix) + '" aria-label="Copier le préfixe">' + ki('copy', 13) + '</button></span></td>' +
+                  '<td class="wrap">' + esc((k.scopes || []).join(', ') || '—') + '</td><td>' + badge(active ? 'active' : 'revoked', { active: ['success', 'Active'], revoked: ['neutral', 'Révoquée'], expired: ['danger', 'Expirée'] }) + '</td>' +
+                  '<td>' + fmtDate(k.createdAt, false) + '</td><td>' + fmtDate(k.lastUsedAt) + '</td><td>' + fmtDate(k.expiresAt, false) + '</td>' +
+                  '<td>' + esc(k.createdBy && k.createdBy.name || '—') + '</td>' +
+                  '<td class="wrap"><a class="rowact" href="#/settings/api-keys/' + encodeURIComponent(k.id) + '/usage">' + ki('arrow-up-right', 13) + ' Usage</a>' +
+                  (active ? '<button type="button" class="rowact" data-rotate="' + esc(k.id) + '">' + ki('refresh-cw', 13) + ' Renouveler</button>' +
+                    '<button type="button" class="rowact rowact--danger" data-revoke="' + esc(k.id) + '">' + ki('x', 13) + ' Révoquer</button>' : '') + '</td></tr>';
+              }).join('') + '</tbody></table></div>'
+            /* état vide illustré — Arc empty state (uiarc.dev/components/empty-state) */
+            : '<div class="es"><span class="es__ico">' + ki('key', 24) + '</span>' +
+              '<b>Aucune clé API</b><p>Créez votre première clé pour authentifier vos appels serveur à l’API Fondeo.</p></div>';
+        }).catch(function (err) { if (seq === state.renderSeq) handleErr(err, { refetch: loadKeys }); });
+      }
+      /* révélation unique du secret — Arc password-field : trait d'alerte,
+         secret monospace copiable, accusé de réception explicite */
+      function reveal(key) {
+        $('#ak-reveal').innerHTML = '<div class="sreveal">' +
+          '<div class="sreveal__title">' + ki('key', 19) + ' Nouvelle clé créée</div>' +
+          '<p class="sreveal__warn">' + ki('circle-alert', 15) + '<span>Ce secret n’est affiché qu’une seule fois et ne pourra plus être récupéré.</span></p>' +
+          '<div class="sreveal__key"><code>' + esc(key) + '</code>' +
+          '<button type="button" class="copybtn" data-copy="' + esc(key) + '" aria-label="Copier la clé secrète">' + ki('copy', 13) + '<span> Copier la clé</span></button></div>' +
+          '<div class="sreveal__foot"><button class="btn btn--secondary btn--sm" type="button" id="ak-ack">' + ki('check', 15) + ' Je l’ai enregistrée</button></div>' +
+          '</div>';
+        $('#ak-ack').addEventListener('click', function () { $('#ak-reveal').innerHTML = ''; });
+        $('#ak-reveal').scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
+      $('#ak-table').addEventListener('click', function (e) {
+        var rot = e.target.closest('[data-rotate]');
+        var rev = e.target.closest('[data-revoke]');
+        if (rot) {
+          confirmAction('L’ancienne clé cessera immédiatement de fonctionner. Continuer ?').then(function (ok) {
+            if (!ok) return;
+            api('POST', '/api-keys/' + encodeURIComponent(rot.getAttribute('data-rotate')) + '/rotate')
+              .then(function (res) { toast('Clé renouvelée.', 'ok'); reveal(res.key); return loadKeys(); })
+              .catch(function (err) { handleErr(err, { refetch: loadKeys }); });
+          });
+        } else if (rev) {
+          confirmAction('Révoquer cette clé ? Les appels en cours échoueront dès l’appel suivant.').then(function (ok) {
+            if (!ok) return;
+            api('DELETE', '/api-keys/' + encodeURIComponent(rev.getAttribute('data-revoke')))
+              .then(function () { toast('Clé révoquée.', 'ok'); return loadKeys(); })
+              .catch(function (err) { handleErr(err, { refetch: loadKeys }); });
+          });
+        }
+      });
+      $('#ak-form').addEventListener('submit', function (e) {
+        e.preventDefault();
+        if (!allowed) { formMsg($('#ak-msg'), false, 'Création réservée au plan Pro avec e-mail vérifié.'); return; }
+        var scopes = [];
+        var scR = $('#ak-form [name=scope_READ]'), scW = $('#ak-form [name=scope_WRITE]'), scV = $('#ak-form [name=scope_VERIFY_ONLY]');
+        if (scW.checked) scopes = ['WRITE'];
+        else {
+          if (scR.checked) scopes.push('READ');
+          if (scV.checked) scopes.push('VERIFY_ONLY');
+        }
+        if (!scopes.length) { formMsg($('#ak-msg'), false, 'Choisissez au moins un scope.'); return; }
+        var body = { name: $('#f-name').value.trim(), scopes: scopes };
+        if ($('#f-expiresAt').value) body.expiresAt = $('#f-expiresAt').value;
+        api('POST', '/api-keys', { body: body })
+          .then(function (res) { toast('Clé créée.', 'ok'); reveal(res.key); return loadKeys(); })
+          .catch(function (err) { handleErr(err, { form: $('#ak-form'), refetch: loadKeys }); });
+      });
+      return api('GET', '/subscriptions/current').then(function (sub) {
+        if (seq !== state.renderSeq) return;
+        state._subCache = sub;
+        var c = caps(sub);
+        if (!c.canUseApiKeys) showBanner($('#ak-gate'), 'upsell', 'L’accès API nécessite le plan Pro et un rôle Owner/Admin.', '#/billing/plans', 'Passer au Pro');
+        if (!c.emailVerified) showBanner($('#ak-gate'), 'warning', 'Vérifiez votre e-mail pour créer des clés API.', '#/settings/profile', 'Profil');
+        allowed = c.canUseApiKeys && c.emailVerified;
+        return loadKeys();
+      }).catch(function (err) { if (seq === state.renderSeq) handleErr(err, { view: view }); });
+    }
+
+    function screenApiKeyUsage(view, route, seq) {
+      var id = route.params.id;
+      var ui = { days: parseInt(route.query.days, 10) || 30 };
+      view.innerHTML =
+        phead('Usage de la clé', 'Commandes et vérifications par jour.',
+          '<a class="btn btn--ghost btn--sm" href="#/settings/api-keys">' + ki('arrow-left', 15) + ' Toutes les clés</a>') +
+        '<div class="qa">' + seg('days', [7, 30, 90], ui.days) + '</div>' +
+        '<div id="aku-stats"><div class="skl-rows"><i></i><i></i><i></i></div></div>' +
+        '<div class="card" id="aku-chart"><div class="skl-rows"><i></i><i></i></div></div>';
+      view.addEventListener('click', function (e) {
+        var b = e.target.closest('[data-seg-val]');
+        if (!b) return;
+        ui.days = parseInt(b.getAttribute('data-seg-val'), 10);
+        $$('#panel-view [data-seg] button').forEach(function (x) { x.classList.toggle('on', x === b); });
+        load();
+      });
+      function load() {
+        $('#aku-stats').innerHTML = '<div class="skl-rows"><i></i><i></i><i></i></div>';
+        $('#aku-chart').innerHTML = '<div class="skl-rows"><i></i><i></i></div>';
+        return api('GET', '/api-keys/' + encodeURIComponent(id) + '/usage', { query: { days: ui.days } }).then(function (u) {
+          if (seq !== state.renderSeq) return;
+          var days = (u && u.days) || [];
+          /* métriques dérivées de la série chargée — Arc metric card
+             (uiarc.dev/components/metric-card), chiffres à tabular-nums */
+          var totOrders = 0, totChecks = 0, activeDays = 0;
+          days.forEach(function (d) {
+            var o = +d.orders || 0, p = +d.playerChecks || 0;
+            totOrders += o; totChecks += p;
+            if (o || p) activeDays++;
+          });
+          var avg = activeDays ? Math.round((totOrders + totChecks) / activeDays * 10) / 10 : 0;
+          $('#aku-stats').innerHTML = '<div class="tstats tstats--page">' +
+            '<div class="tstat"><span class="tstat__ico">' + ki('clock', 19) + '</span><div><div class="tstat__value">' + (u && u.lastUsedAt ? esc(fmtDate(u.lastUsedAt)) : '—') + '</div><div class="tstat__label">Dernière utilisation</div></div></div>' +
+            '<div class="tstat tstat--info"><span class="tstat__ico">' + ki('shopping-cart', 19) + '</span><div><div class="tstat__value">' + totOrders + '</div><div class="tstat__label">Commandes · ' + ui.days + ' jours</div></div></div>' +
+            '<div class="tstat tstat--success"><span class="tstat__ico">' + ki('search', 19) + '</span><div><div class="tstat__value">' + totChecks + '</div><div class="tstat__label">Vérifications · ' + ui.days + ' jours</div></div></div>' +
+            '<div class="tstat tstat--warning"><span class="tstat__ico">' + ki('trending-up', 19) + '</span><div><div class="tstat__value">' + avg + '</div><div class="tstat__label">Appels/jour actif</div></div></div>' +
+            '</div>';
+          $('#aku-chart').innerHTML = '<div class="tmeta"><span>' + ki('trending-up', 13) + ' <b>Activité quotidienne</b> — commandes et vérifications authentifiées par cette clé</span></div>' +
+            barChart(days, 'day', [
+              { field: 'orders', label: 'Commandes', cls: 'bar-ok', color: '#111113' },
+              { field: 'playerChecks', label: 'Vérifications', cls: 'bar-alt', color: '#2563eb' }
+            ], { label: 'Activité de la clé API' });
+        }).catch(function (err) { if (seq === state.renderSeq) handleErr(err, { view: view, listHash: '#/settings/api-keys', listLabel: 'Clés API' }); });
+      }
+      return load();
+    }
 
   /* ========================================================= écrans : facturation === */
   function screenPlans(view, route, seq) {
