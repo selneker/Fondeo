@@ -29,10 +29,14 @@ var TOPUPS = __dirname;
 var REPO = path.join(TOPUPS, '..', '..');
 var TARGET = path.join(REPO, 'frontend', 'index.html');
 
-/* SHA-256 du fichier attendu après assemblage sur la base de référence
-   (main 830b5a6). Si la base a bougé depuis, l'assemblage réussit quand
-   même mais le résumé affiché diffère : relire le diff avant de commit. */
-var EXPECTED_SHA256 = '31cb7e1bf205b436b5001b55e91c88750fd3e911406fe12e98e61dc7dcf18d54';
+/* SHA-256 du fichier attendu après assemblage sur la base de référence.
+   Base actuelle : main 0d33eed4 (7de3ed2 sur frontend/index.html, retour
+   Graphite du landing ; les écrans du panel sont inchangés). Référence :
+   8b225c10…, vérifiée par un passage Playwright des 9 écrans (zéro erreur
+   console, zéro débordement à 390 px). Ancienne base (main 830b5a6) :
+   31cb7e1b…. Si la base a bougé depuis, l'assemblage réussit quand même
+   mais le résumé affiché diffère : relire le diff avant de commit. */
+var EXPECTED_SHA256 = '8b225c1062236ca55b49c8c26138233c35d47ab58ca3a5c949fd0ecbf033e6fb';
 
 /* Icônes réellement utilisées : sidebar + les 5 écrans Topups + les 4 écrans
    Réglages (toutes dans l'ensemble keyline-icons d'Iconify). */
@@ -70,7 +74,7 @@ function keylineBlock(bodies) {
   });
   lines.push('  };');
   lines.push('  function ki(n, size) {');
-  lines.push('    return \'<svg class="ki" viewBox="0 0 24 24" width="\' + (size || 18) + '\" height="\' + (size || 18) + '\" aria-hidden="true" focusable="false">\' + (KEYLINE[n] || \'\') + \'</svg>\';');
+  lines.push('    return \'<svg class="ki" viewBox="0 0 24 24" width="\' + (size || 18) + \'" height="\' + (size || 18) + \'" aria-hidden="true" focusable="false">\' + (KEYLINE[n] || \'\') + \'</svg>\';');
   lines.push('  }');
   return lines.join('\n');
 }
