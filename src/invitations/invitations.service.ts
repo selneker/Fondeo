@@ -1,13 +1,50 @@
-import { Injectable } from '@nestjs/common';
+import { Inject, Injectable, Logger, OnModuleInit } from '@nestjs/common';
+import { createHmac, timingSafeEqual } from 'node:crypto';
 import { Cohort, Invitation, Prisma, WaitlistStatus } from '@prisma/client';
+import { APP_CONFIG } from '../config/app-config.module';
+import type { AppConfig } from '../config/app-config';
 import { PrismaService } from '../prisma/prisma.module';
 import { AuditService } from '../audit/audit.module';
 import { AppError, ERROR_CODES } from '../common/errors';
 import { paginated, paginationArgs } from '../common/pagination';
 import { randomToken } from '../common/utils';
 import { sha256 } from '../auth/token';
+import { InjectMail } from '../mail/mail.module';
+import type { MailMessage, MailPort } from '../mail/mail.port';
+import { InjectQueue } from '../queue/queue.module';
+import type { QueuePort } from '../queue/queue.port';
 
 export const DEFAULT_INVITATION_DAYS = 14;
+
+/** Day offsets (from signup) of the automated prospection emails. Five emails max. */
+export const PROSPECTION_SCHEDULE_DAYS = [0, 2, 5, 9, 13] as const;
+const PROSPECTION_MAX_PER_RUN = 100;
+const UNSUBSCRIBE_TTL_SECONDS = 90 * 86_400;
+const DAY_MS = 86_400_000;
+
+/** Subject + text of each prospection step, in order. */
+const PROSPECTION_MESSAGES: ReadonlyArray<readonly [string, string]> = [
+  [
+    'Fondeo ouvre le 21 décembre',
+    'Bonjour,\n\nLa bêta Fondeo ouvre le 21 décembre : un panel et une API pour revendre des top-ups gaming à Madagascar. Trois places sont réservées à cette première vague.\n\nL’essai gratuit dure 7 jours, sans carte et sans engagement. Répondez à cet e-mail pour réserver votre place.',
+  ],
+  [
+    'Plus que quelques jours',
+    'Bonjour,\n\nL’ouverture de la bêta Fondeo approche : le 21 décembre. Le panel, le portefeuille et la vérification des joueurs sont prêts ; il reste trois places pour cette première vague.\n\nRépondez à cet e-mail si vous voulez en faire partie.',
+  ],
+  [
+    'Dernière ligne droite',
+    'Bonjour,\n\nNous ouvrons lundi 21 décembre. Après cette première vague, les places suivantes seront distribuées au compte-gouttes pour garder un suivi sérieux.\n\nRépondez maintenant si vous souhaitez être dans les trois premiers.',
+  ],
+  [
+    'C’est ouvert',
+    'Bonjour,\n\nLa bêta Fondeo est ouverte. L’essai gratuit de 7 jours donne accès au panel, au catalogue et à la vérification des joueurs, sans carte.\n\nRépondez à cet e-mail pour recevoir votre code d’inscription.',
+  ],
+  [
+    'Dernier rappel',
+    'Bonjour,\n\nDernier rappel : les places de la première vague sont presque toutes prises. Si vous voulez tester Fondeo, répondez à cet e-mail et nous vous envoyons un code.\n\nÀ bientôt.',
+  ],
+];
 
 export interface CreateInvitationInput {
   email?: string;
@@ -25,11 +62,98 @@ export interface WaitlistInput {
 }
 
 @Injectable()
-export class InvitationsService {
+export class InvitationsService implements OnModuleInit {
+  private readonly logger = new Logger(InvitationsService.name);
+
   constructor(
     private readonly prisma: PrismaService,
     private readonly audit: AuditService,
+    @Inject(APP_CONFIG) private readonly config: AppConfig,
+    @InjectQueue() private readonly queue: QueuePort,
+    @InjectMail() private readonly mail: MailPort,
   ) {}
+
+  onModuleInit(): void {
+    if (!this.config.prospectionEnabled) return;
+    this.queue.process('waitlist.prospection', async () => {
+      await this.runProspection();
+    });
+    this.queue.schedule('waitlist.prospection', DAY_MS);
+  }
+
+  /**
+   * Sends the next due prospection email to every pending, consented entry.
+   * The step is claimed before the send so two instances cannot both send it;
+   * a failed send releases the claim and is retried by the next run.
+   */
+  async runProspection(now = new Date()): Promise<{ sent: number }> {
+    // A localhost link in a production email is useless: refuse to send instead.
+    if (this.config.isProduction && !/^https:\/\//.test(this.config.appUrl)) {
+      this.logger.error('Prospection skipped: APP_URL must be an https URL in production');
+      return { sent: 0 };
+    }
+
+    const entries = await this.prisma.waitlistEntry.findMany({
+      where: {
+        status: 'PENDING',
+        unsubscribedAt: null,
+        prospectionStep: { lt: PROSPECTION_SCHEDULE_DAYS.length },
+      },
+      orderBy: { createdAt: 'asc' },
+      take: PROSPECTION_MAX_PER_RUN,
+    });
+
+    let sent = 0;
+    for (const entry of entries) {
+      const step = entry.prospectionStep;
+      const elapsedDays = Math.floor((now.getTime() - entry.createdAt.getTime()) / DAY_MS);
+      if (elapsedDays < PROSPECTION_SCHEDULE_DAYS[step]) continue;
+
+      const claimed = await this.prisma.waitlistEntry.updateMany({
+        where: { id: entry.id, prospectionStep: step, unsubscribedAt: null },
+        data: { prospectionStep: step + 1, lastProspectionAt: now },
+      });
+      if (claimed.count !== 1) continue;
+
+      try {
+        await this.mail.send(this.prospectionMessage(entry, step));
+        sent += 1;
+      } catch (error) {
+        await this.prisma.waitlistEntry.updateMany({
+          where: { id: entry.id, prospectionStep: step + 1 },
+          data: { prospectionStep: step },
+        });
+        this.logger.error(
+          `Prospection email ${step + 1} failed for entry ${entry.id}: ${
+            error instanceof Error ? error.message : String(error)
+          }`,
+        );
+      }
+    }
+
+    if (sent > 0) this.logger.log(`Prospection: ${sent} email(s) sent`);
+    return { sent };
+  }
+
+  /** Idempotent opt-out. Returns false only for an invalid or expired token. */
+  async unsubscribe(token: string): Promise<boolean> {
+    const id = this.verifyUnsubscribeToken(token);
+    if (!id) return false;
+    await this.prisma.waitlistEntry.updateMany({
+      where: { id, unsubscribedAt: null },
+      data: { unsubscribedAt: new Date() },
+    });
+    return (await this.prisma.waitlistEntry.count({ where: { id } })) > 0;
+  }
+
+  /** Static, no user input: safe to return as HTML. */
+  unsubscribePage(ok: boolean): string {
+    const title = ok ? 'Désinscription confirmée' : 'Lien invalide';
+    const message = ok
+      ? 'Vous ne recevrez plus les e-mails de prospection Fondeo.'
+      : 'Ce lien de désinscription est invalide ou a expiré.';
+    return `<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title}</title></head><body style="font-family:system-ui,sans-serif;max-width:32rem;margin:4rem auto;padding:0 1rem"><h1>${title}</h1><p>${message}</p><p><a href="${this.config.panelUrl}">Retour à Fondeo</a></p></body></html>`;
+  }
 
   /**
    * Validates and consumes a single-use code inside the caller's transaction.
@@ -208,6 +332,37 @@ export class InvitationsService {
       targetType: 'waitlist_entry',
       targetId: id,
     });
+  }
+
+  private prospectionMessage(entry: { id: string; email: string }, step: number): MailMessage {
+    const [subject, body] = PROSPECTION_MESSAGES[step];
+    return {
+      to: entry.email,
+      subject,
+      text: `${body}\n\n—\nSe désinscrire : ${this.unsubscribeUrl(entry.id)}`,
+    };
+  }
+
+  private unsubscribeUrl(entryId: string, now = new Date()): string {
+    const expiresAt = Math.floor(now.getTime() / 1000) + UNSUBSCRIBE_TTL_SECONDS;
+    const payload = Buffer.from(`${entryId}.${expiresAt}`).toString('base64url');
+    const signature = createHmac('sha256', this.config.apiKeyPepper).update(payload).digest('base64url');
+    return `${this.config.appUrl.replace(/\/+$/, '')}/v1/waitlist/unsubscribe?token=${encodeURIComponent(
+      `${payload}.${signature}`,
+    )}`;
+  }
+
+  private verifyUnsubscribeToken(token: string): string | null {
+    const [payload, signature] = token.split('.');
+    if (!payload || !signature) return null;
+    const expected = createHmac('sha256', this.config.apiKeyPepper).update(payload).digest('base64url');
+    const given = Buffer.from(signature);
+    const wanted = Buffer.from(expected);
+    if (given.length !== wanted.length || !timingSafeEqual(given, wanted)) return null;
+    const [id, expiresAtRaw] = Buffer.from(payload, 'base64url').toString('utf8').split('.');
+    const expiresAt = Number(expiresAtRaw);
+    if (!id || !Number.isInteger(expiresAt) || expiresAt * 1000 < Date.now()) return null;
+    return id;
   }
 
   /** The code hash never leaves the database. */

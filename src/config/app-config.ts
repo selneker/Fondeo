@@ -98,6 +98,8 @@ const envSchema = z
     MAIL_PROVIDER: z.enum(['console', 'resend']).default('console'),
     RESEND_API_KEY: optionalString,
     MAIL_FROM: z.string().default('Fondeo <no-reply@fondeo.app>'),
+    // Off by default: automated waitlist prospection starts only once Resend is verified.
+    PROSPECTION_ENABLED: optionalBoolean,
     ENABLE_API_DOCS: optionalBoolean,
   })
   .superRefine((env, ctx) => {
@@ -258,6 +260,7 @@ export type AppConfig = Readonly<{
   mailProvider: 'console' | 'resend';
   resendApiKey: string | undefined;
   mailFrom: string;
+  prospectionEnabled: boolean;
   docsEnabled: boolean;
 }>;
 
@@ -344,6 +347,7 @@ export function loadConfig(source: NodeJS.ProcessEnv = process.env): AppConfig {
     mailProvider: env.MAIL_PROVIDER,
     resendApiKey: env.RESEND_API_KEY,
     mailFrom: env.MAIL_FROM,
+    prospectionEnabled: env.PROSPECTION_ENABLED ?? false,
     // Production defaults to no public schema; opt in explicitly with ENABLE_API_DOCS=true.
     docsEnabled: env.ENABLE_API_DOCS ?? env.NODE_ENV !== 'production',
   });

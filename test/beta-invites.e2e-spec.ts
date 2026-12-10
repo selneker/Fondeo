@@ -4,6 +4,7 @@ import { createTestApp, prismaOf } from './helpers/app';
 import { resetDatabase } from './helpers/db';
 import { seedTenants, TenantFixture } from './helpers/fixtures';
 import { InvitationsService } from '../src/invitations/invitations.service';
+import { MAIL_PORT, type MailPort } from '../src/mail/mail.port';
 
 const session = (token: string, orgId?: string) => ({
   Authorization: `Bearer ${token}`,
@@ -183,6 +184,55 @@ describe('Beta invites (e2e)', () => {
     const left = await prismaOf(app).waitlistEntry.count();
     await request(app.getHttpServer()).delete(`/v1/admin/waitlist/${entryId}`).set(superSession()).expect(204);
     expect(await prismaOf(app).waitlistEntry.count()).toBe(left - 1);
+  });
+
+  it('automates waitlist prospection, skips unsubscribed and decided entries', async () => {
+    const mail = app.get<MailPort>(MAIL_PORT);
+    const send = jest.spyOn(mail, 'send').mockResolvedValue(undefined);
+    const post = (email: string) =>
+      request(app.getHttpServer()).post('/v1/waitlist').send({ email, consent: true }).expect(202);
+
+    await post('prospect-a@example.test');
+    await post('prospect-b@example.test');
+
+    // D0: both get the first email exactly once, then the step waits for D+2.
+    expect(await invitations.runProspection()).toEqual({ sent: 2 });
+    expect(send).toHaveBeenCalledTimes(2);
+    expect(await invitations.runProspection()).toEqual({ sent: 0 });
+
+    // The signed unsubscribe link works and is idempotent; a bad token is refused.
+    const first = send.mock.calls.find(([message]) => message.to === 'prospect-b@example.test')![0];
+    const token = /unsubscribe\?token=([^\s]+)/.exec(first.text)![1];
+    await request(app.getHttpServer())
+      .get(`/v1/waitlist/unsubscribe?token=${encodeURIComponent(token)}`)
+      .expect(200);
+    await request(app.getHttpServer())
+      .get(`/v1/waitlist/unsubscribe?token=${encodeURIComponent(token)}`)
+      .expect(200);
+    await request(app.getHttpServer()).get('/v1/waitlist/unsubscribe?token=bad').expect(400);
+    const entryB = await prismaOf(app).waitlistEntry.findFirstOrThrow({
+      where: { email: 'prospect-b@example.test' },
+    });
+    expect(entryB.unsubscribedAt).not.toBeNull();
+
+    // D+3: only A advances; B is unsubscribed.
+    await prismaOf(app).waitlistEntry.updateMany({ data: { createdAt: new Date(Date.now() - 3 * 86_400_000) } });
+    send.mockClear();
+    expect(await invitations.runProspection()).toEqual({ sent: 1 });
+    expect(send.mock.calls[0][0].to).toBe('prospect-a@example.test');
+
+    // An approved entry leaves the sequence.
+    const entryA = await prismaOf(app).waitlistEntry.findFirstOrThrow({
+      where: { email: 'prospect-a@example.test' },
+    });
+    await prismaOf(app).waitlistEntry.update({
+      where: { id: entryA.id },
+      data: { status: 'APPROVED', createdAt: new Date(Date.now() - 10 * 86_400_000) },
+    });
+    send.mockClear();
+    expect(await invitations.runProspection()).toEqual({ sent: 0 });
+
+    send.mockRestore();
   });
 
   it('issues one invitation when two approvals race, and refuses to reject an approved entry', async () => {

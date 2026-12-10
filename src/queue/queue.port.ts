@@ -1,6 +1,6 @@
 export const QUEUE_PORT = Symbol('QUEUE_PORT');
 
-export type JobName = 'order.execute' | 'order.poll' | 'order.reconcile' | 'sms.retention';
+export type JobName = 'order.execute' | 'order.poll' | 'order.reconcile' | 'sms.retention' | 'waitlist.prospection';
 
 export interface EnqueueOptions {
   delayMs?: number;

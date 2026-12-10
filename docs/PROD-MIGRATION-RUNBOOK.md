@@ -13,7 +13,7 @@ supprimée. Ce runbook fixe la seule manière d'écrire **volontairement** en pr
 
 ## 1. État attendu
 
-Dépôt (`prisma/migrations/`) — **12 migrations** :
+Dépôt (`prisma/migrations/`) — **13 migrations** :
 
 ```
 0_init
@@ -28,9 +28,10 @@ Dépôt (`prisma/migrations/`) — **12 migrations** :
 9_sms_deposit_events
 90_email_only_waitlist
 91_sms_match_unique
+92_waitlist_prospection
 ```
 
-> Les préfixes `90_`/`91_` sont volontaires : Prisma compare le numéro de tête
+> Les préfixes `90_`/`91_`/`92_` sont volontaires : Prisma compare le numéro de tête
 > **comme une chaîne**, donc `10_` se rangeait avant `4_` (incident réparé par #66).
 
 État de la production (constaté) :
@@ -38,8 +39,9 @@ Dépôt (`prisma/migrations/`) — **12 migrations** :
 - migrations **0 → 9** appliquées ;
 - **`10_email_only_waitlist`** : ancien nom enregistré (incident) — **ignoré** par
   Prisma, aucune action ;
-- **`90_email_only_waitlist`** et **`91_sms_match_unique`** : **en attente**.
-- Après application : **12 migrations**, `migrate status` = *up to date*.
+- **`90_email_only_waitlist`**, **`91_sms_match_unique`** et
+  **`92_waitlist_prospection`** : **en attente**.
+- Après application : **13 migrations**, `migrate status` = *up to date*.
 
 ## 2. Règle d'or
 
@@ -61,7 +63,7 @@ Pourquoi les deux : `prisma/schema.prisma` déclare `url = DATABASE_URL` et
      npx prisma migrate status
    ```
 
-   Attendu : *2 migrations en attente* (`90_`, `91_`), aucune autre.
+   Attendu : *3 migrations en attente* (`90_`, `91_`, `92_`), aucune autre.
 3. **Vérifier la cible** : la sortie de `status` doit nommer la base de production
    (`neondb` sur la branche `production`). Si le nom d'hôte n'est pas celui attendu,
    **arrêter**.
