@@ -1218,6 +1218,13 @@ input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="
 }
 @media(prefers-reduced-motion:reduce){body:not(.mode-panel) .menu .tog i{transition:none}}
 
+/* Fondeo UI field component radii — radius only; preserve each field's existing layout and colors. */
+input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):not([type="submit"]):not([type="button"]):not([type="reset"]):not([type="hidden"]),
+select,
+textarea { border-radius: var(--r-md); }
+/* OTP inputs keep the dedicated six-digit control radius from Fondeo UI. */
+.otp input { border-radius: var(--r-control); }
+
 </style>
 <script src="config.js"></script>
 </head>
