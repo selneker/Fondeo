@@ -69,16 +69,21 @@ fusionnée ni resynchronisée.
 
 - Projet `Fondeo` (`cool-cherry-73683581`), org `org-divine-flower-49030956`.
 - Région : `aws-us-east-1`, PostgreSQL 18.
-- Une seule branche : `production` (défaut, primaire), base `neondb`.
-- Migrations appliquées : 10, dernière le 2026-12-09T11:12:36Z.
-- Comptages : 2 `users`, 1 `organizations`, 1 `subscriptions`, **0 `wallets`,
+- Deux branches : `production` (`br-curly-block-avozvi07`, défaut, primaire) et `dev`
+  (`br-dawn-salad-avz7l8cb`, créée le 2026-12-10 depuis `production`), base `neondb`.
+- `dev` : endpoint `ep-spring-flower-av88uwge.c-11.us-east-1.aws.neon.tech`. Créée en
+  `init_source: parent-data` : elle **contient une copie des données de production**.
+- Migrations : 11 enregistrées sur `production` (la 11ᵉ, `10_email_only_waitlist`, a été
+  appliquée par erreur le 2026-12-10 et renommée `90_email_only_waitlist` dans la PR #66).
+- Comptages (`production`) : 2 `users`, 1 `organizations`, 1 `subscriptions`, **0 `wallets`,
   0 `wallet_entries`, 0 `orders`**, 1 super-admin (e-mail masqué `a***`).
 - Aucun mot de passe par défaut dans `prisma/seed.ts` : le mot de passe du
   super-admin vient de `SEED_SUPER_ADMIN_PASSWORD` (≥ 10 caractères), sinon le
   seed échoue.
 
-Une branche de développement Neon sera utilisée pour tout test distant ; la
-branche `production` ne doit jamais servir de bac à sable.
+Tout test distant et toute commande `prisma` locale doivent cibler la branche `dev` en
+surchargeant `DATABASE_URL` **et** `DATABASE_URL_UNPOOLED` (le CLI lit `.env` sinon).
+La branche `production` ne doit jamais servir de bac à sable.
 
 ## 4. GitHub
 
