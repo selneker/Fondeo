@@ -2192,20 +2192,18 @@ textarea { border-radius: var(--r-md); }
   var DEFAULT_CURRENCY = 'USD';
   var DEFAULT_TZ = 'Indian/Antananarivo';
 
-  var LS_TOKEN = 'fondeo.sessionToken';
   var LS_ORG = 'fondeo.orgId';
   var LS_INTENT = 'fondeo.intentRoute';
 
   /* ------------------------------------------------------------ état global --- */
   var state = {
-    token: null, me: null, membership: null, orgId: null, games: null,
+    me: null, membership: null, orgId: null, games: null,
     route: { screen: null, path: '', params: {}, query: {} },
     renderSeq: 0, poller: null, dashTimer: null
   };
-  try {
-    state.token = localStorage.getItem(LS_TOKEN) || null;
-    state.orgId = localStorage.getItem(LS_ORG) || null;
-  } catch (e) { /* stockage indisponible : cookie de session uniquement */ }
+  /* La session vit uniquement dans le cookie httpOnly : aucun jeton n'est lu ni
+     stocké ici. Seule l'organisation choisie est mémorisée. */
+  try { state.orgId = localStorage.getItem(LS_ORG) || null; } catch (e) { /* stockage indisponible */ }
 
   /* ------------------------------------------------------------------- utils --- */
   function esc(v) {
@@ -2311,7 +2309,6 @@ textarea { border-radius: var(--r-md); }
     var headers = { 'Accept': 'application/json' };
     if (opts.body !== undefined) headers['Content-Type'] = 'application/json';
     for (var h in (opts.headers || {})) if (Object.prototype.hasOwnProperty.call(opts.headers, h)) headers[h] = opts.headers[h];
-    if (state.token) headers['Authorization'] = 'Bearer ' + state.token;
     if (state.orgId) headers['x-organization-id'] = state.orgId;
     var url = API_BASE + path + toQuery(opts.query);
     var init = {
@@ -2353,19 +2350,16 @@ textarea { border-radius: var(--r-md); }
   }
 
   /* ------------------------------------------------------------------ session --- */
-  function saveSession(sessionToken) {
-    state.token = sessionToken || null;
-    try { sessionToken ? localStorage.setItem(LS_TOKEN, sessionToken) : localStorage.removeItem(LS_TOKEN); } catch (e) {}
-  }
+  /* Aucun jeton en mémoire : l'état de connexion se déduit de /auth/me et le
+     cookie httpOnly porte la session, donc clearSession() ne touche qu'à l'UI. */
   function clearSession() {
-    saveSession(null);
     state.me = null; state.membership = null; state.games = null;
     try { localStorage.removeItem(LS_ORG); } catch (e) {}
     state.orgId = null;
   }
   function logout() {
-    var p = state.token ? api('POST', '/auth/logout').catch(function () {}) : Promise.resolve();
-    return p.then(function () {
+    /* On révoque toujours le cookie côté serveur, même sans état local. */
+    return api('POST', '/auth/logout').catch(function () {}).then(function () {
       clearSession(); buildChrome(); toast('Déconnecté.'); go('#/login');
     });
   }
@@ -2833,7 +2827,7 @@ textarea { border-radius: var(--r-md); }
     old.parentNode.replaceChild(view, old);
     view.innerHTML = '<div class="loading">Chargement…</div>';
 
-    var ready = (sc && sc.auth === 'session' && !state.me && state.token)
+    var ready = (sc && sc.auth === 'session' && !state.me)
       ? refreshMe().catch(function (err) {
           if (err && (err.status === 401 || err.code === 'UNAUTHENTICATED')) clearSession();
         })
@@ -2842,11 +2836,7 @@ textarea { border-radius: var(--r-md); }
     ready.then(function () {
       if (seq !== state.renderSeq) return;
       if (!sc) { go('#/dashboard'); return; }
-      if (sc.auth === 'session' && (!state.me || !state.token)) {
-        if (state.token) {
-          /* jeton stocké mais session morte */
-          clearSession(); buildChrome();
-        }
+      if (sc.auth === 'session' && !state.me) {
         try { localStorage.setItem(LS_INTENT, '#/' + r.path); } catch (e) {}
         toast('Session expirée.');
         go('#/login');
@@ -3007,14 +2997,14 @@ textarea { border-radius: var(--r-md); }
       side.__itemsKey = itemsKey;
       var list = $('#side-list');
       list.querySelectorAll('.it').forEach(function (el) { if (el.id !== 'side-logout') el.remove(); });
-      var logout = $('#side-logout');
+      var logoutItem = $('#side-logout');
       items.forEach(function (it, i) {
         var a = document.createElement('a');
         a.className = 'it';
         a.href = it.href;
         a.dataset.i = i;
         a.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true">' + SIDE_ICONS[it.icon] + '</svg><span class="lb">' + esc(it.label) + '</span>';
-        list.insertBefore(a, logout);
+        list.insertBefore(a, logoutItem);
       });
       /* recolle les ressorts d'opacité aux nouveaux libellés */
       if (side.__refreshLabels) side.__refreshLabels();
@@ -3309,10 +3299,8 @@ textarea { border-radius: var(--r-md); }
         var btn = $('#login-submit');
         btnLoading(btn, true);
         api('POST', '/auth/login', { body: { email: email, password: input.value } })
-          .then(function (res) {
-            saveSession(res.session && res.session.sessionToken);
-            return refreshMe().then(function () { return res; });
-          })
+          /* Le serveur a posé le cookie httpOnly : /auth/me confirme la session. */
+          .then(refreshMe)
           .then(function () {
             buildChrome();
             var intent = null;
@@ -3374,10 +3362,7 @@ textarea { border-radius: var(--r-md); }
         organizationName: org.value.trim(),
         invitationCode: code.value.trim()
       } })
-        .then(function (res) {
-          saveSession(res.session && res.session.sessionToken);
-          return refreshMe().then(function () { return res; });
-        })
+        .then(refreshMe)
         .then(function () {
           buildChrome();
           try { sessionStorage.setItem('fondeo.banner', '1'); } catch (err) {}
@@ -3413,7 +3398,7 @@ textarea { border-radius: var(--r-md); }
 
     function verified() {
       toast('E-mail vérifié.', 'ok');
-      go(state.token ? '#/dashboard' : '#/login');
+      go(state.me ? '#/dashboard' : '#/login');
     }
 
     function submitCode(code) {
@@ -3455,7 +3440,7 @@ textarea { border-radius: var(--r-md); }
       /* renvoi : l'API /auth/email/resend exige une session. Sans session, on
          l'indique honnêtement plutôt que de simuler un envoi. */
       var wrap = $('#verify-resend-wrap');
-      if (state.token) {
+      if (state.me) {
         wrap.innerHTML = '<button type="button" class="btn btn--outline btn--sm" id="verify-resend">' + icon('refresh') + '<span>Renvoyer le code</span></button>';
         $('#verify-resend').addEventListener('click', function () {
           var rb = $('#verify-resend');
@@ -5443,17 +5428,14 @@ textarea { border-radius: var(--r-md); }
 
   /* ======================================================================= boot === */
   window.addEventListener('hashchange', function () { onRoute(); });
-  if (state.token) {
-    refreshMe().catch(function () { clearSession(); }).then(function () {
-      buildChrome();
-      onRoute();
-    });
-  } else {
-    /* Wake the free API instance while the visitor reads the page, so the first
-       login does not have to wait for the whole cold start. */
-    fetch(API_BASE.replace(/\/v1\/?$/, '') + '/health', { method: 'GET' }).catch(function () {});
+  /* Le cookie httpOnly est la seule source de vérité : /auth/me détermine l'état
+     de connexion (401 = déconnecté) et réveille l'API gratuite au passage. */
+  refreshMe().catch(function (err) {
+    if (err && (err.status === 401 || err.code === 'UNAUTHENTICATED')) clearSession();
+  }).then(function () {
+    buildChrome();
     onRoute();
-  }
+  });
 })();
 
 </script>
