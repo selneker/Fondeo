@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { OrderStatus, Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.module';
+import { safeTimezone } from '../common/timezone';
 
 export type DashboardRange = 'today' | '7d' | '30d';
 
@@ -19,7 +20,7 @@ export class DashboardService {
       where: { id: orgId },
       select: { timezone: true },
     });
-    const timezone = org?.timezone ?? 'UTC';
+    const timezone = safeTimezone(org?.timezone);
     const since = this.rangeStart(range, timezone);
     const where: Prisma.OrderWhereInput = {
       orgId,
