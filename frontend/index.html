@@ -1026,6 +1026,13 @@ html,body{background:var(--g-900);color:var(--g-50)}
 .foot__bar{border-color:var(--g-700);color:var(--g-400)}.foot__bar a{color:var(--g-300)}
 @media(max-width:640px){.beta-cta{width:100%}.cta__in{align-items:flex-start}}
 
+/* Fondeo UI field component radii — radius only; preserve each field's existing layout and colors. */
+input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):not([type="submit"]):not([type="button"]):not([type="reset"]):not([type="hidden"]),
+select,
+textarea { border-radius: var(--r-md); }
+/* OTP inputs keep the dedicated six-digit control radius from Fondeo UI. */
+.otp input { border-radius: var(--r-control); }
+
 </style>
 <script src="config.js"></script>
 </head>
@@ -1305,9 +1312,9 @@ html,body{background:var(--g-900);color:var(--g-50)}
     <div class="wrap cta__in">
       <h2 class="display rv" id="cta-h">Enchaînez vos top-ups. Gardez votre marge.</h2>
       <div class="cta__side rv">
-        <a class="beta-cta" href="/waitlist.html">
+        <a class="btn btn--primary btn--lg cta-beta-btn" href="/waitlist.html">
           <span>Entrer dans la version BETA</span>
-          <span class="beta-cta__button" aria-hidden="true"><svg viewBox="0 0 20 20" fill="none"><path d="M4 10h11m-4-4 4 4-4 4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+          <svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M4 10h11m-4-4 4 4-4 4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
         </a>
       </div>
     </div>
@@ -2027,6 +2034,15 @@ input:focus, select:focus, textarea:focus {
   .hero__cta .btn { width: 100%; }
 }
 
+
+/* Fondeo UI field component: standard form controls share the 14px radius. */
+input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="hidden"]):not([type="submit"]):not([type="button"]),
+select,
+textarea { border-radius: var(--r-md); }
+/* Keep the dedicated OTP component's own control radius. */
+.otp input { border-radius: var(--r-control); }
+/* The final CTA uses the shared Fondeo button component; only its layout is custom. */
+.cta .cta-beta-btn { width: 100%; justify-content: space-between; }
 </style>
 <div id="panel-root" hidden>
   <div class="pshell">
@@ -2040,8 +2056,8 @@ input:focus, select:focus, textarea:focus {
 <div id="panel-modal"></div>
 <script>
 /* ============================================================================
-   Fondeo Panel · application revendeur (fondeo.sdui/v1)
-   Données, actions, gating et erreurs définis par panel.v1.json, ENDPOINTS.md
+   Fondeo Panel · application revendeur (fondeo.sdui/v2)
+   Données, actions, gating et erreurs définis par panel.v2.json, ENDPOINTS.md
    et FLOWS.md. Tout ce qui n'est pas décrit dans ces documents reste statique
    (page d'accueil, démonstrations) sans être retiré.
    ========================================================================== */
@@ -2053,20 +2069,18 @@ input:focus, select:focus, textarea:focus {
   var DEFAULT_CURRENCY = 'USD';
   var DEFAULT_TZ = 'Indian/Antananarivo';
 
-  var LS_TOKEN = 'fondeo.sessionToken';
   var LS_ORG = 'fondeo.orgId';
   var LS_INTENT = 'fondeo.intentRoute';
 
   /* ------------------------------------------------------------ état global --- */
   var state = {
-    token: null, me: null, membership: null, orgId: null, games: null,
+    me: null, membership: null, orgId: null, games: null,
     route: { screen: null, path: '', params: {}, query: {} },
     renderSeq: 0, poller: null, dashTimer: null
   };
-  try {
-    state.token = localStorage.getItem(LS_TOKEN) || null;
-    state.orgId = localStorage.getItem(LS_ORG) || null;
-  } catch (e) { /* stockage indisponible : cookie de session uniquement */ }
+  /* La session vit uniquement dans le cookie httpOnly : aucun jeton n'est lu ni
+     stocké ici. Seule l'organisation choisie est mémorisée. */
+  try { state.orgId = localStorage.getItem(LS_ORG) || null; } catch (e) { /* stockage indisponible */ }
 
   /* ------------------------------------------------------------------- utils --- */
   function esc(v) {
@@ -2136,7 +2150,7 @@ input:focus, select:focus, textarea:focus {
     return parts.length ? parts.join(' · ') : '—';
   }
 
-  /* Statuts (panel.v1.json statusStyles, libellés français) */
+  /* Statuts (panel.v2.json statusStyles, libellés français) */
   var ORDER_STATUS = { PENDING: ['neutral', 'En attente'], PROCESSING: ['info', 'En cours'], SUCCESS: ['success', 'Livré'], FAILED: ['danger', 'Échoué'] };
   var SUB_STATUS = { TRIALING: ['info', 'Essai'], ACTIVE: ['success', 'Actif'], PAST_DUE: ['warning', 'Paiement échoué'], CANCELED: ['neutral', 'Annulé'], EXPIRED: ['danger', 'Expiré'] };
   var ROLE_STATUS = { OWNER: ['info', 'Propriétaire'], ADMIN: ['neutral', 'Admin'], MEMBER: ['neutral', 'Membre'] };
@@ -2172,7 +2186,6 @@ input:focus, select:focus, textarea:focus {
     var headers = { 'Accept': 'application/json' };
     if (opts.body !== undefined) headers['Content-Type'] = 'application/json';
     for (var h in (opts.headers || {})) if (Object.prototype.hasOwnProperty.call(opts.headers, h)) headers[h] = opts.headers[h];
-    if (state.token) headers['Authorization'] = 'Bearer ' + state.token;
     if (state.orgId) headers['x-organization-id'] = state.orgId;
     var url = API_BASE + path + toQuery(opts.query);
     var init = {
@@ -2214,19 +2227,16 @@ input:focus, select:focus, textarea:focus {
   }
 
   /* ------------------------------------------------------------------ session --- */
-  function saveSession(sessionToken) {
-    state.token = sessionToken || null;
-    try { sessionToken ? localStorage.setItem(LS_TOKEN, sessionToken) : localStorage.removeItem(LS_TOKEN); } catch (e) {}
-  }
+  /* Aucun jeton en mémoire : l'état de connexion se déduit de /auth/me et le
+     cookie httpOnly porte la session, donc clearSession() ne touche qu'à l'UI. */
   function clearSession() {
-    saveSession(null);
     state.me = null; state.membership = null; state.games = null;
     try { localStorage.removeItem(LS_ORG); } catch (e) {}
     state.orgId = null;
   }
   function logout() {
-    var p = state.token ? api('POST', '/auth/logout').catch(function () {}) : Promise.resolve();
-    return p.then(function () {
+    /* On révoque toujours le cookie côté serveur, même sans état local. */
+    return api('POST', '/auth/logout').catch(function () {}).then(function () {
       clearSession(); buildChrome(); toast('Déconnecté.'); go('#/login');
     });
   }
@@ -2321,7 +2331,7 @@ input:focus, select:focus, textarea:focus {
     });
   }
 
-  /* ------------------------------------------------- erreurs (codes panel.v1.json) --- */
+  /* ------------------------------------------------- erreurs (codes panel.v2.json) --- */
   function handleErr(err, ctx) {
     ctx = ctx || {};
     var code = err && err.code;
@@ -2372,7 +2382,7 @@ input:focus, select:focus, textarea:focus {
         toast('Une autre requête a déjà utilisé cette clé d’idempotence. Nouvelle tentative avec une nouvelle clé.');
         return;
       case 'ORDER_NOT_RETRYABLE':
-        toast('Seules les commandes échouées peuvent être relancées.');
+        toast('Cette commande est déjà remboursée. Créez une nouvelle commande.');
         if (ctx.refetch) ctx.refetch();
         return;
       case 'NOT_FOUND':
@@ -2694,7 +2704,7 @@ input:focus, select:focus, textarea:focus {
     old.parentNode.replaceChild(view, old);
     view.innerHTML = '<div class="loading">Chargement…</div>';
 
-    var ready = (sc && sc.auth === 'session' && !state.me && state.token)
+    var ready = (sc && sc.auth === 'session' && !state.me)
       ? refreshMe().catch(function (err) {
           if (err && (err.status === 401 || err.code === 'UNAUTHENTICATED')) clearSession();
         })
@@ -2703,11 +2713,7 @@ input:focus, select:focus, textarea:focus {
     ready.then(function () {
       if (seq !== state.renderSeq) return;
       if (!sc) { go('#/dashboard'); return; }
-      if (sc.auth === 'session' && (!state.me || !state.token)) {
-        if (state.token) {
-          /* jeton stocké mais session morte */
-          clearSession(); buildChrome();
-        }
+      if (sc.auth === 'session' && !state.me) {
         try { localStorage.setItem(LS_INTENT, '#/' + r.path); } catch (e) {}
         toast('Session expirée.');
         go('#/login');
@@ -2868,14 +2874,14 @@ input:focus, select:focus, textarea:focus {
       side.__itemsKey = itemsKey;
       var list = $('#side-list');
       list.querySelectorAll('.it').forEach(function (el) { if (el.id !== 'side-logout') el.remove(); });
-      var logout = $('#side-logout');
+      var logoutItem = $('#side-logout');
       items.forEach(function (it, i) {
         var a = document.createElement('a');
         a.className = 'it';
         a.href = it.href;
         a.dataset.i = i;
         a.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true">' + SIDE_ICONS[it.icon] + '</svg><span class="lb">' + esc(it.label) + '</span>';
-        list.insertBefore(a, logout);
+        list.insertBefore(a, logoutItem);
       });
       /* recolle les ressorts d'opacité aux nouveaux libellés */
       if (side.__refreshLabels) side.__refreshLabels();
@@ -3170,10 +3176,8 @@ input:focus, select:focus, textarea:focus {
         var btn = $('#login-submit');
         btnLoading(btn, true);
         api('POST', '/auth/login', { body: { email: email, password: input.value } })
-          .then(function (res) {
-            saveSession(res.session && res.session.sessionToken);
-            return refreshMe().then(function () { return res; });
-          })
+          /* Le serveur a posé le cookie httpOnly : /auth/me confirme la session. */
+          .then(refreshMe)
           .then(function () {
             buildChrome();
             var intent = null;
@@ -3235,10 +3239,7 @@ input:focus, select:focus, textarea:focus {
         organizationName: org.value.trim(),
         invitationCode: code.value.trim()
       } })
-        .then(function (res) {
-          saveSession(res.session && res.session.sessionToken);
-          return refreshMe().then(function () { return res; });
-        })
+        .then(refreshMe)
         .then(function () {
           buildChrome();
           try { sessionStorage.setItem('fondeo.banner', '1'); } catch (err) {}
@@ -3274,7 +3275,7 @@ input:focus, select:focus, textarea:focus {
 
     function verified() {
       toast('E-mail vérifié.', 'ok');
-      go(state.token ? '#/dashboard' : '#/login');
+      go(state.me ? '#/dashboard' : '#/login');
     }
 
     function submitCode(code) {
@@ -3316,7 +3317,7 @@ input:focus, select:focus, textarea:focus {
       /* renvoi : l'API /auth/email/resend exige une session. Sans session, on
          l'indique honnêtement plutôt que de simuler un envoi. */
       var wrap = $('#verify-resend-wrap');
-      if (state.token) {
+      if (state.me) {
         wrap.innerHTML = '<button type="button" class="btn btn--outline btn--sm" id="verify-resend">' + icon('refresh') + '<span>Renvoyer le code</span></button>';
         $('#verify-resend').addEventListener('click', function () {
           var rb = $('#verify-resend');
@@ -3889,7 +3890,7 @@ input:focus, select:focus, textarea:focus {
   function screenOrders(view, route, seq) {
     var ui = { status: '', gameCode: '', search: '', from: '', to: '', page: 1, pageSize: 20 };
     view.innerHTML =
-      phead('Commandes', 'Historique complet avec filtres et relance des commandes échouées.', '<a class="btn btn--secondary btn--sm" href="#/orders/new">Nouvelle commande</a>') +
+      phead('Commandes', 'Historique complet de vos commandes.', '<a class="btn btn--secondary btn--sm" href="#/orders/new">Nouvelle commande</a>') +
       '<div class="filters">' +
       '<label class="field"><span class="field__label">Statut</span><select id="of-status"><option value="">Tous</option>' +
       ['PENDING', 'PROCESSING', 'SUCCESS', 'FAILED'].map(function (s) { return '<option value="' + s + '">' + ORDER_STATUS[s][1] + '</option>'; }).join('') +
@@ -3917,24 +3918,13 @@ input:focus, select:focus, textarea:focus {
               return '<tr><td>' + fmtDate(o.createdAt) + '</td><td><a href="#/orders/' + encodeURIComponent(o.id) + '"><code class="code">' + esc(o.id) + '</code></a></td>' +
                 '<td>' + esc(o.gameCode) + '</td><td>' + esc(o.playerId) + '</td><td>' + esc(o.playerNickname || '—') + '</td>' +
                 '<td class="num">' + fmtMoney(o.totalPrice, o.currency) + '</td><td>' + orderBadge(o.status) + '</td><td>' + esc(o.source || '—') + '</td>' +
-                '<td>' + (o.status === 'FAILED' ? '<button type="button" class="rowact" data-retry="' + esc(o.id) + '">Relancer</button>' : '') +
+                '<td>' + (o.status === 'FAILED' ? '<a class="rowact" href="#/orders/new?productExternalId=' + encodeURIComponent(o.productExternalId || '') + '&gameCode=' + encodeURIComponent(o.gameCode || '') + '">Nouvelle commande</a>' : '') +
                 '<a class="rowact" href="#/orders/' + encodeURIComponent(o.id) + '">Ouvrir</a></td></tr>';
             })
           : emptyBlock('Aucune commande', 'Aucune commande ne correspond aux filtres actuels.', { href: '#/orders/new', label: 'Créer une commande' });
         bindPagination($('#orders-pgn'), res && res.meta, function (p) { ui.page = p; load(); });
       }).catch(function (err) { if (seq === state.renderSeq) handleErr(err, { view: view }); });
     }
-    $('#orders-table').addEventListener('click', function (e) {
-      var b = e.target.closest('[data-retry]');
-      if (!b) return;
-      var id = b.getAttribute('data-retry');
-      confirmAction('Remettre cette commande échouée en file ?').then(function (ok) {
-        if (!ok) return;
-        api('POST', '/orders/' + encodeURIComponent(id) + '/retry')
-          .then(function () { toast('Commande remise en file.', 'ok'); load(); })
-          .catch(function (err) { handleErr(err, { refetch: load }); });
-      });
-    });
     var deb = null;
     $('#of-status').addEventListener('change', function () { ui.status = this.value; ui.page = 1; load(); });
     $('#of-search').addEventListener('input', function () {
@@ -4082,18 +4072,9 @@ input:focus, select:focus, textarea:focus {
       var div = document.createElement('div');
       div.innerHTML = phead('Commande <code class="code">' + esc(o.id) + '</code>',
         esc(o.gameCode || '—') + ' · ' + esc(o.playerId || '—') + (o.playerNickname ? ' · ' + esc(o.playerNickname) : ''),
-        (o.status === 'FAILED' ? '<button type="button" class="btn btn--secondary btn--sm" id="od-retry">Relancer</button>' : '') +
+        (o.status === 'FAILED' ? '<a class="btn btn--secondary btn--sm" href="#/orders/new?productExternalId=' + encodeURIComponent(o.productExternalId || '') + '&gameCode=' + encodeURIComponent(o.gameCode || '') + '">Nouvelle commande</a>' : '') +
         '<a class="btn btn--outline btn--sm" href="#/orders">Toutes les commandes</a>');
       view.insertBefore(div.firstChild, view.firstChild);
-      var rb = $('#od-retry');
-      if (rb) rb.addEventListener('click', function () {
-        confirmAction('Remettre cette commande en file ?').then(function (ok) {
-          if (!ok) return;
-          api('POST', '/orders/' + encodeURIComponent(id) + '/retry')
-            .then(function () { toast('Commande remise en file.', 'ok'); load(true); })
-            .catch(function (err) { handleErr(err, { refetch: function () { load(); } }); });
-        });
-      });
     }
     function load(restartPoll) {
       return api('GET', '/orders/' + encodeURIComponent(id)).then(function (o) {
@@ -5324,17 +5305,14 @@ input:focus, select:focus, textarea:focus {
 
   /* ======================================================================= boot === */
   window.addEventListener('hashchange', function () { onRoute(); });
-  if (state.token) {
-    refreshMe().catch(function () { clearSession(); }).then(function () {
-      buildChrome();
-      onRoute();
-    });
-  } else {
-    /* Wake the free API instance while the visitor reads the page, so the first
-       login does not have to wait for the whole cold start. */
-    fetch(API_BASE.replace(/\/v1\/?$/, '') + '/health', { method: 'GET' }).catch(function () {});
+  /* Le cookie httpOnly est la seule source de vérité : /auth/me détermine l'état
+     de connexion (401 = déconnecté) et réveille l'API gratuite au passage. */
+  refreshMe().catch(function (err) {
+    if (err && (err.status === 401 || err.code === 'UNAUTHENTICATED')) clearSession();
+  }).then(function () {
+    buildChrome();
     onRoute();
-  }
+  });
 })();
 
 </script>

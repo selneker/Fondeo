@@ -56,6 +56,8 @@ const envSchema = z
     // deposit webhook. Optional comma-separated source IP allowlist (empty = any IP).
     SMS_GATEWAY_SECRET: optionalString,
     SMS_GATEWAY_IP_ALLOWLIST: optionalString,
+    // Raw SMS (numbers, names) is kept only this long, then its payload is redacted.
+    SMS_RETENTION_DAYS: envInt(30),
     // Deposit destinations shown in the panel. No address is ever hard-coded in the HTML.
     DEPOSIT_USDT_BEP20_ADDRESS: optionalString,
     DEPOSIT_MVOLA_NUMBER: optionalString,
@@ -228,6 +230,7 @@ export type AppConfig = Readonly<{
   playerCheckCacheTtlSeconds: number;
   smsGatewaySecret: string | undefined;
   smsGatewayIpAllowlist: string[];
+  smsRetentionDays: number;
   depositUsdtBep20Address: string | undefined;
   depositMvolaNumber: string | undefined;
   depositOrangeNumber: string | undefined;
@@ -303,6 +306,7 @@ export function loadConfig(source: NodeJS.ProcessEnv = process.env): AppConfig {
       .split(',')
       .map((ip) => ip.trim())
       .filter(Boolean),
+    smsRetentionDays: env.SMS_RETENTION_DAYS,
     depositUsdtBep20Address: env.DEPOSIT_USDT_BEP20_ADDRESS,
     depositMvolaNumber: env.DEPOSIT_MVOLA_NUMBER,
     depositOrangeNumber: env.DEPOSIT_ORANGE_NUMBER,

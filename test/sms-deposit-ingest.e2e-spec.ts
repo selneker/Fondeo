@@ -3,6 +3,7 @@ import request from 'supertest';
 import { createTestApp, prismaOf } from './helpers/app';
 import { resetDatabase } from './helpers/db';
 import { seedTenants, TenantFixture } from './helpers/fixtures';
+import { SmsDepositService } from '../src/deposits/sms-deposit.service';
 
 const GATEWAY_SECRET = 'test-sms-gateway-secret';
 const session = (token: string, orgId?: string) => ({
@@ -195,6 +196,37 @@ describe('SMS deposit ingest (e2e)', () => {
     expect(event.request?.orgId).toBe(fixture.orgA);
   });
 
+  it('enforces at most one MATCHED event per deposit request', async () => {
+    const prisma = prismaOf(app);
+    const deposit = await openRequest();
+    const base = {
+      provider: 'sms-gateway',
+      bodyHash: 'b'.repeat(64),
+      sender: 'Mvola',
+      status: 'MATCHED' as const,
+      receivedAt: new Date(),
+      requestId: deposit.body.id,
+      payload: {},
+    };
+    await prisma.smsDepositEvent.create({ data: { ...base, externalId: 'tx:MVOLA:RACE1' } });
+    await expect(
+      prisma.smsDepositEvent.create({ data: { ...base, externalId: 'tx:MVOLA:RACE2' } }),
+    ).rejects.toMatchObject({ code: 'P2002' });
+  });
+
+  it('files the loser of two simultaneous matches as REVIEW', async () => {
+    await openRequest();
+    const second =
+      '65 900 Ar recu de Rina 0340000001 le 06/12/26 a 18:50. Raison: H. Solde: 100 000 Ar. Ref 1217721099';
+    const [a, b] = await Promise.all([
+      post({ sender: 'Mvola', message: MVOLA_SMS }).expect(200),
+      post({ sender: 'Mvola', message: second }).expect(200),
+    ]);
+
+    expect([a.body.status, b.body.status].sort()).toEqual(['MATCHED', 'REVIEW']);
+    expect(await prismaOf(app).smsDepositEvent.count({ where: { status: 'MATCHED' } })).toBe(1);
+  });
+
   it('exposes the SMS review queue to a super admin only', async () => {
     await openRequest();
     await post({ sender: 'Mvola', message: MVOLA_SMS }).expect(200);
@@ -218,5 +250,37 @@ describe('SMS deposit ingest (e2e)', () => {
       .get('/v1/admin/sms-events')
       .set(session(fixture.tokens.ownerA))
       .expect(403);
+  });
+
+  it('redacts the raw SMS of expired events and keeps the row', async () => {
+    const prisma = prismaOf(app);
+    const old = new Date(Date.now() - 31 * 86_400_000);
+    const expired = await prisma.smsDepositEvent.create({
+      data: {
+        provider: 'sms-gateway',
+        externalId: 'tx:MVOLA:OLD',
+        bodyHash: 'a'.repeat(64),
+        sender: 'Mvola',
+        status: 'REVIEW',
+        receivedAt: old,
+        createdAt: old,
+        payload: { sender: 'Mvola', message: MVOLA_SMS, receivedAt: old.toISOString() },
+      },
+    });
+    await post({ sender: 'Mvola', message: MVOLA_SMS }).expect(200);
+
+    const service = app.get(SmsDepositService);
+    expect(await service.purgeExpiredPayloads()).toBe(1);
+    // Idempotent: an already-redacted row is not written again.
+    expect(await service.purgeExpiredPayloads()).toBe(0);
+
+    const kept = await prisma.smsDepositEvent.findUniqueOrThrow({ where: { id: expired.id } });
+    expect(kept.payload).toEqual({ redacted: true });
+    expect(kept.status).toBe('REVIEW');
+
+    const fresh = await prisma.smsDepositEvent.findFirstOrThrow({
+      where: { externalId: { not: 'tx:MVOLA:OLD' } },
+    });
+    expect((fresh.payload as Record<string, unknown>).message).toBe(MVOLA_SMS);
   });
 });
