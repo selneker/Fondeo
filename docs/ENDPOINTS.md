@@ -43,7 +43,7 @@ require `isSuperAdmin`.
 
 | # | Method | Path | Auth | Scope / feature | Description |
 | --- | --- | --- | --- | --- | --- |
-| 1 | POST | `/auth/register` | public | — | Create user + organization + 14-day trial, open a session |
+| 1 | POST | `/auth/register` | public | — | Create user + organization + 7-day trial, open a session |
 | 2 | POST | `/auth/login` | public | — | Email/password login, set session cookie |
 | 3 | POST | `/auth/logout` | session | — | Revoke current session and clear cookie |
 | 4 | GET | `/auth/me` | session | — | Current user, memberships, verification state |

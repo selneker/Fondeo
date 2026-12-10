@@ -190,7 +190,7 @@
         ] }
       ],
       "actions": [
-        { "id": "register", "label": "Start 14-day trial", "method": "POST", "path": "/auth/register", "body": { "email": "$form.email", "password": "$form.password", "name": "$form.name", "organizationName": "$form.organizationName", "invitationCode": "$form.invitationCode" }, "onError": { "INVALID_TOKEN": { "field": "invitationCode", "message": "Invalid or expired invitation code" } }, "onSuccess": [{ "navigate": "/dashboard", "banner": { "tone": "info", "message": "Trial started: verify your email to unlock billing and API keys" } }] }
+        { "id": "register", "label": "Start 7-day trial", "method": "POST", "path": "/auth/register", "body": { "email": "$form.email", "password": "$form.password", "name": "$form.name", "organizationName": "$form.organizationName", "invitationCode": "$form.invitationCode" }, "onError": { "INVALID_TOKEN": { "field": "invitationCode", "message": "Invalid or expired invitation code" } }, "onSuccess": [{ "navigate": "/dashboard", "banner": { "tone": "info", "message": "Trial started: verify your email to unlock billing and API keys" } }] }
       ]
     },
     {

@@ -93,7 +93,7 @@ export class AuthService {
 
     const passwordHash = await hashPassword(input.password);
     const now = new Date();
-    const trialDays = trialPlan.trialDays > 0 ? trialPlan.trialDays : 14;
+    const trialDays = trialPlan.trialDays > 0 ? trialPlan.trialDays : 7;
     const trialEndsAt = new Date(now.getTime() + trialDays * 86_400_000);
     const slug = await this.uniqueSlug(input.organizationName);
 

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Fondeo · Panel et API de revente de top-ups, zéro commission</title>
-<meta name="description" content="Fondeo donne aux revendeurs de top-ups gaming un panel et une API. Abonnement fixe, aucune commission sur vos ventes. Essai de 14 jours, sans carte.">
+<meta name="description" content="Fondeo donne aux revendeurs de top-ups gaming un panel et une API. Abonnement fixe, aucune commission sur vos ventes. Essai de 7 jours, sans carte.">
 <meta name="theme-color" content="#1f1e1c">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -1077,7 +1077,7 @@ textarea { border-radius: var(--r-md); }
         </p>
         <dl class="stats">
           <div class="stat"><dt>de commission sur vos ventes</dt><dd><b>0</b></dd></div>
-          <div class="stat"><dt>jours d'essai complet</dt><dd><b>14</b></dd></div>
+          <div class="stat"><dt>jours d'essai complet</dt><dd><b>7</b></dd></div>
           <div class="stat"><dt>plans, dont un avec API</dt><dd><b>3</b></dd></div>
           <div class="stat"><dt>carte demandée pour l'essai</dt><dd><b>0</b></dd></div>
         </dl>
@@ -1194,7 +1194,7 @@ textarea { border-radius: var(--r-md); }
           <span class="step__n" aria-hidden="true">1</span>
           <div>
             <h3>Créez votre compte</h3>
-            <p>L'essai de 14 jours s'ouvre tout de suite, sans carte et sans engagement.</p>
+            <p>L'essai de 7 jours s'ouvre tout de suite, sans carte et sans engagement.</p>
           </div>
         </li>
         <li class="step rv">
@@ -1225,7 +1225,7 @@ textarea { border-radius: var(--r-md); }
       <div class="plans">
         <article class="plan rv">
           <h3 class="plan__name">Essai</h3>
-          <p class="plan__price"><span class="cur">$</span>0 <small>/ 14 jours</small></p>
+          <p class="plan__price"><span class="cur">$</span>0 <small>/ 7 jours</small></p>
           <p class="plan__note">Gratuit, sans carte. Facturation mensuelle si vous passez à un plan payant.</p>
           <ul class="plan__list">
             <li><span class="tick"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 6.2 4.8 9 10 3.2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>Quelques jeux</li>
@@ -1281,7 +1281,7 @@ textarea { border-radius: var(--r-md); }
       <div class="faq__list rv">
         <details open>
           <summary>L'essai est-il vraiment gratuit ?<span class="faq__icon" aria-hidden="true"><svg class="i-plus" viewBox="0 0 16 16"><path d="M8 2.5v11M2.5 8h11" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg><svg class="i-chev" viewBox="0 0 16 16"><path d="M3 5.5 8 10.5 13 5.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span></summary>
-          <p>Oui. 14 jours, accès limité : quelques jeux, volume restreint, sans API. Aucune carte n'est demandée.</p>
+          <p>Oui. 7 jours, accès limité : quelques jeux, volume restreint, sans API. Aucune carte n'est demandée.</p>
         </details>
         <details>
           <summary>Prenez-vous une commission sur mes top-ups ?<span class="faq__icon" aria-hidden="true"><svg class="i-plus" viewBox="0 0 16 16"><path d="M8 2.5v11M2.5 8h11" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg><svg class="i-chev" viewBox="0 0 16 16"><path d="M3 5.5 8 10.5 13 5.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span></summary>
@@ -3546,14 +3546,14 @@ textarea { border-radius: var(--r-md); }
     } catch (e) {}
     view.innerHTML = authShell({
       title: 'Créer un compte',
-      sub: '14 jours d’essai complet, sans carte, sans engagement.',
+      sub: '7 jours d’essai complet, sans carte, sans engagement.',
       body: '<form id="register-form" novalidate>' +
         fieldHTML({ name: 'email', label: 'E-mail', type: 'email', required: true, placeholder: 'vous@boutique.mg', autocomplete: 'username' }) +
         pwFieldHTML({ name: 'password', label: 'Mot de passe', required: true, autocomplete: 'new-password', placeholder: 'Choisir un mot de passe', help: '10 caractères minimum' }) +
         fieldHTML({ name: 'name', label: 'Votre nom', type: 'text', required: true, placeholder: 'Rina', autocomplete: 'name' }) +
         fieldHTML({ name: 'organizationName', label: 'Nom de la boutique', type: 'text', required: true, placeholder: 'Rina Games', autocomplete: 'organization' }) +
         fieldHTML({ name: 'invitationCode', label: 'Code d’invitation', type: 'text', required: true, value: invitationCode, placeholder: 'Code reçu', help: 'La bêta est sur invitation : demandez un code à Fondeo.' }) +
-        '<button class="btn btn--primary btn--block" type="submit" id="register-submit">Démarrer l’essai de 14 jours</button>' +
+        '<button class="btn btn--primary btn--block" type="submit" id="register-submit">Démarrer l’essai de 7 jours</button>' +
         '<p class="msg" id="register-msg" role="status" aria-live="polite"></p></form>',
       foot: 'J’ai déjà un compte ? <a href="#/login">Se connecter</a>'
     });

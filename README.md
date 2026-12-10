@@ -4,7 +4,7 @@ Production-oriented backend for **Fondeo**, a B2B gaming top-up platform for res
 Resellers subscribe monthly or yearly to a plan; Fondeo does not take a commission on top-ups.
 
 - Multi-tenant (Organization → members with Owner / Admin / Member roles)
-- 14-day trial, Starter and Pro plans
+- 7-day trial, Starter and Pro plans
 - Panel endpoints (dashboard, catalog, manual orders, history)
 - API keys on Pro with scopes, rotation and usage logs
 - Player-ID verification with Redis cache and daily quotas

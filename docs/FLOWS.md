@@ -13,7 +13,7 @@ same flows run with deterministic fake providers.
    - create `User` (scrypt password hash),
    - create `Organization` (unique slug derived from the name),
    - create `Membership(role=OWNER)`,
-   - create `Subscription(plan=TRIAL, status=TRIALING, provider=MANUAL, trialEndsAt=now+14d)` and the first
+   - create `Subscription(plan=TRIAL, status=TRIALING, provider=MANUAL, trialEndsAt=now+7d)` and the first
      `SubscriptionEvent(type=trial.started)`.
 4. Issue an `EMAIL_VERIFY` token (only the SHA-256 hash is stored), send the email through `MailPort`, create a
    session and set the httpOnly cookie.
