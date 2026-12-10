@@ -10,6 +10,7 @@ export const REQUIRED_FEATURE_KEY = 'fondeo:requiredFeature';
 export const MIN_ROLE_KEY = 'fondeo:minRole';
 export const RATE_LIMIT_KEY = 'fondeo:rateLimit';
 export const IS_SUPER_ADMIN_KEY = 'fondeo:superAdmin';
+export const NO_ORG_REQUIRED_KEY = 'fondeo:noOrgRequired';
 
 export type RequiredFeature = 'write' | 'apiAccess' | 'nameVerification';
 export type RateLimitBy = 'ip' | 'principal';
@@ -28,6 +29,12 @@ export const SessionOnly = (): MethodDecorator & ClassDecorator => SetMetadata(S
 
 /** Platform super admin only. */
 export const SuperAdmin = (): MethodDecorator & ClassDecorator => SetMetadata(IS_SUPER_ADMIN_KEY, true);
+
+/**
+ * A session route that works without an organization (profile, own sessions, admin).
+ * Every other session route needs one: it scopes its queries on `auth.orgId`.
+ */
+export const NoOrgRequired = (): MethodDecorator & ClassDecorator => SetMetadata(NO_ORG_REQUIRED_KEY, true);
 
 /** Requires an API key scope when the caller authenticates with an API key. */
 export const Scopes = (...scopes: ApiKeyScope[]): MethodDecorator & ClassDecorator =>
