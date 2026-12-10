@@ -316,6 +316,10 @@ model WaitlistEntry {
   invitationId String?        @unique
   note         String?
   createdAt    DateTime       @default(now())
+  // Automated prospection: 0 = nothing sent, 5 = sequence finished.
+  prospectionStep   Int       @default(0)
+  lastProspectionAt DateTime?
+  unsubscribedAt    DateTime?
 
   decidedBy  User?       @relation("WaitlistDecidedBy", fields: [decidedById], references: [id])
   invitation Invitation? @relation(fields: [invitationId], references: [id])
