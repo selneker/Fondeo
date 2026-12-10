@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Fondeo · Panel et API de revente de top-ups, zéro commission</title>
 <meta name="description" content="Fondeo donne aux revendeurs de top-ups gaming un panel et une API. Abonnement fixe, aucune commission sur vos ventes. Essai de 14 jours, sans carte.">
-<meta name="theme-color" content="#1f1e1c">
+<meta name="theme-color" content="#FFFFFF">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
@@ -1026,6 +1026,93 @@ html,body{background:var(--g-900);color:var(--g-50)}
 .foot__bar{border-color:var(--g-700);color:var(--g-400)}.foot__bar a{color:var(--g-300)}
 @media(max-width:640px){.beta-cta{width:100%}.cta__in{align-items:flex-start}}
 
+
+/* Duna adaptation — homepage only. Existing Fondeo components and behaviors remain. */
+:root {
+  color-scheme: light;
+  --canvas:#fff; --surface:#f8f6f6; --ink:#342f2c; --ink-soft:#4c4744; --ink-faint:#67625f;
+  --status:#4c4744; --status-soft:rgba(76,71,68,.10); --error:#b54754;
+  --btn:#292421; --btn-ink:#fff; --card:#f8f6f6; --line:rgba(52,47,44,.16); --line-soft:#e0dddc;
+  --g-50:#fff; --g-100:#f8f6f6; --g-200:#e0dddc; --g-300:#c8c2bf; --g-400:#9b9490;
+  --g-500:#817a76; --g-600:#67625f; --g-700:#4c4744; --g-800:#4c4744; --g-900:#292421;
+  --rose-ink:#b54754; --rose-border:#b54754; --focus-ink:#342f2c;
+  --sec-top:clamp(4.5rem,8vw,7.25rem); --sec-bot:clamp(3rem,6vw,5rem);
+  --shadow:0 18px 48px -30px rgba(41,36,33,.28);
+}
+html,body{background:#fff;color:#342f2c}
+::selection{background:#e0dddc;color:#292421}
+:root{caret-color:#292421;accent-color:#292421}
+:focus-visible{outline-color:#342f2c}
+body{background:#fff;color:#342f2c}
+.hero,.sec,.faq,.foot{background-color:#fff;color:#342f2c}
+.hero{padding:clamp(3.75rem,7vw,6.75rem) 0 clamp(3.75rem,7vw,6rem)}
+.hero__grid{grid-template-columns:minmax(0,.92fr) minmax(0,1.08fr);gap:clamp(2.5rem,6vw,6rem)}
+.hero__copy{max-width:39rem}
+.hero h1{max-width:10ch;color:#292421;line-height:1.02;margin-bottom:1.4rem}
+.hero__lede{max-width:36ch;color:#4c4744}
+.trust,.hero__lede,.sec__sub,.feat__copy p,.how__intro p,.foot__brand p{color:#4c4744}
+.trust__gems span{color:#fff;background:#4c4744!important;border-color:#fff}
+.stats{border-color:#e0dddc;gap:.85rem}.stats dt{color:#67625f}.stats dd b{color:#292421}
+.menu{--ms-text:#fff;--ms-muted:#e0dddc;--ms-surface:#292421;--ms-fill-2:rgba(255,255,255,.12);--ms-chip-text:#e0dddc}
+.menu .links a{color:#fff}.menu .links li:hover{background:rgba(255,255,255,.08)}
+.browser{background:#f8f6f6;border-color:#e0dddc;box-shadow:var(--shadow)}
+.browser__bar,.app__bar{background:#f8f6f6;color:#67625f;border-color:#e0dddc}
+.url{background:#e0dddc;color:#4c4744}.browser__body,.app__body{background:#e0dddc}
+.dots i{background:#c8c2bf}.pill-dark{background:#292421;color:#fff}
+.float,.chip{background:#fff;color:#342f2c;border:1px solid #e0dddc;box-shadow:var(--shadow)}
+.status{background:rgba(76,71,68,.10);color:#4c4744}
+.games__cap{color:#67625f}
+.gamemark,.gm-ml,.gm-pubg,.gm-gen,.gm-ea,.gm-ea em{color:#4c4744}
+.games__more{color:#67625f}
+.sec__head{max-width:48rem;margin-bottom:clamp(2.5rem,5vw,4rem)}.sec__title{color:#292421}
+.feat{gap:clamp(2.5rem,6vw,5.5rem)}
+.feat__card{background:#f8f6f6;border:1px solid #e0dddc;box-shadow:none}
+.app{background:#fff}.app__body{background:#f8f6f6}
+.feat h3,.how__intro h2,.faq__intro h2{color:#292421}
+.field__label{color:#342f2c}
+.field input{background:#fff;border-color:#e0dddc;color:#342f2c}
+.field input::placeholder{color:#817a76}
+.field input:focus{border-color:#67625f;box-shadow:0 0 0 3px rgba(52,47,44,.10)}
+.check__status{color:#4c4744}.check__demo{color:#67625f}
+.step__n{background:#292421;color:#fff}.step::before{background:#e0dddc}
+.step h3{color:#342f2c}.step p{color:#4c4744}
+.qcard{background:#f8f6f6;border:1px solid #e0dddc}.qcard .qmark{color:#67625f}
+.avatar{background:#4c4744;color:#fff}.avatar--soft{background:#e0dddc;color:#342f2c}
+.person__who span,.reviews__note{color:#67625f}
+.plan{--pl-bg:#f8f6f6;--pl-fill:#e0dddc;--pl-fill-2:#e0dddc;--pl-text:#342f2c;--pl-text-soft:#4c4744;--pl-muted:#67625f;background:var(--pl-bg);border:1px solid #e0dddc;color:var(--pl-text)}
+.plan:nth-child(3){--pl-bg:#292421;--pl-fill:#4c4744;--pl-fill-2:#4c4744;--pl-text:#fff;--pl-text-soft:#e0dddc;--pl-muted:#c8c2bf;border-color:#292421}
+.plan__price{color:var(--pl-text)}
+.plan__badge{background:rgba(76,71,68,.10);color:#4c4744}
+.plan:nth-child(3) .plan__badge{background:rgba(255,255,255,.12);color:#fff}
+.tick{background:var(--pl-fill-2);color:var(--pl-text)}
+.plans__foot{color:#67625f}
+.btn--primary{background:#292421;color:#fff}.btn--primary:hover{background:#4c4744;color:#fff}
+.btn--secondary{background:#f8f6f6;color:#292421;border-color:#e0dddc}
+.btn--secondary:hover{background:#e0dddc;border-color:#c8c2bf;color:#292421}
+.btn--outline{background:#fff;border-color:#e0dddc;color:#342f2c}
+.btn--outline:hover{background:#f8f6f6;border-color:#c8c2bf;color:#292421}
+.btn--ghost{color:#4c4744}.btn--ghost:hover{background:#f8f6f6;color:#292421}
+.link-more{color:#292421;border-bottom-color:#292421}
+.link-more--light{color:#fff;border-bottom-color:#fff}
+.faq__list,.faq__list details{border-color:#e0dddc}
+.faq__list summary{color:#342f2c}.faq__icon{border-color:#e0dddc}
+.faq__list summary:hover .faq__icon{border-color:#67625f}
+.faq__list details p,.faq__intro p{color:#4c4744}
+.cta{background:#f8f6f6;color:#342f2c}.cta h2{color:#292421}
+.cta .check__status{color:#4c4744}.cta .check__status.is-ok{color:#342f2c}.cta .check__status.is-err{color:#b54754}
+.beta-cta{background:#fff;border-color:#e0dddc;color:#342f2c}
+.beta-cta:hover{background:#f8f6f6;border-color:#67625f;color:#292421}
+.beta-cta__button{background:#292421;color:#fff}.beta-cta:hover .beta-cta__button{background:#4c4744}
+.check--dark .field__label{color:#342f2c}
+.check--dark .field input{background:#fff;border-color:#c8c2bf;color:#342f2c}
+.check--dark .field input::placeholder{color:#817a76}
+.check--dark .field input:focus{border-color:#67625f;box-shadow:0 0 0 3px rgba(52,47,44,.10)}
+.check--dark .field input[aria-invalid="true"]{border-color:#b54754}
+.foot{background:#fff}.foot__grid ul a{color:#4c4744}.foot__grid ul a:hover{color:#292421}
+.foot__bar{border-color:#e0dddc;color:#67625f}.foot__bar a{color:#4c4744}
+@media(max-width:900px){.hero{padding-top:3.25rem}.hero__grid{grid-template-columns:minmax(0,1fr);gap:2.75rem}.hero__copy{max-width:48rem}.hero h1{max-width:12ch}.hero__media{width:100%}}
+@media(max-width:640px){.hero{padding-top:2.5rem}.hero__grid{gap:2rem}.stats{gap:1.25rem .9rem}.sec{padding-top:4rem}.feat+.feat{margin-top:3.5rem}.feat__card{padding:.65rem}.plans{gap:.9rem}.cta__in{padding:3rem 0}}
+
 </style>
 <script src="config.js"></script>
 </head>
@@ -1056,7 +1143,7 @@ html,body{background:var(--g-900);color:var(--g-50)}
     <div class="wrap hero__grid">
       <div class="hero__copy rv">
         <h1 class="display" id="hero-h">Vos top-ups. Votre marge.</h1>
-        <p class="hero__lede">Un panel et une API pour revendre des <span class="nw">top-ups</span> à Madagascar. Free Fire, Mobile Legends et PUBG Mobile. La liste complète est affichée dans le panel. Un abonnement fixe, zéro commission sur vos ventes.</p>
+        <p class="hero__lede">Revendez Free Fire, Mobile Legends et PUBG Mobile depuis un seul panel ou via API. Abonnement fixe, zéro commission sur vos ventes.</p>
         <div class="hero__cta">
           <a class="btn btn--primary btn--lg" href="/waitlist.html">Rejoindre la liste BETA</a>
         </div>
@@ -1168,7 +1255,7 @@ html,body{background:var(--g-900);color:var(--g-50)}
         </div>
         <div class="feat__copy">
           <h3 class="display">Zéro commission, panel ou API</h3>
-          <p>Chaque top-up passe au prix wholesale et votre marge reste. Vous payez l'abonnement, rien d'autre. Sur le plan Pro, branchez vos outils avec des API Keys que vous créez et révoquez vous-même.</p>
+          <p>Chaque top-up est acheté au prix de gros : votre marge reste intacte. Avec Pro, connectez vos outils via des clés API que vous créez et révoquez vous-même.</p>
           <a class="link-more" href="#tarifs">Voir les plans<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 8h11M8.5 3.5 13 8l-4.5 4.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
         </div>
       </article>
@@ -1180,7 +1267,7 @@ html,body{background:var(--g-900);color:var(--g-50)}
     <div class="wrap how">
       <div class="how__intro rv">
         <h2 class="display" id="how-h">Opérationnel en trois gestes.</h2>
-        <p>De l'ouverture du compte au premier top-up envoyé, il n'y a que trois étapes. Aucune carte n'est demandée pour commencer.</p>
+        <p>Créez votre compte, choisissez un package, puis envoyez votre premier top-up. Aucun moyen de paiement n'est demandé pour commencer.</p>
       </div>
       <ol class="steps">
         <li class="step rv">
@@ -1259,7 +1346,7 @@ html,body{background:var(--g-900);color:var(--g-50)}
           <a class="btn btn--primary btn--block plan__cta" href="/waitlist.html">Rejoindre la BETA</a>
         </article>
       </div>
-      <p class="plans__foot rv">L'essai se termine sans prélèvement : aucune carte n'a été demandée. Paiement en Ariary par MVola ou Orange Money, ou en USDT (BEP20). Le montant en Ariary est communiqué avant le paiement, au taux du jour. Activation manuelle après vérification du paiement.</p>
+      <p class="plans__foot rv">Aucun prélèvement à la fin de l'essai. Paiement en Ariary via MVola ou Orange Money, ou en USDT (BEP20). Le montant en Ariary est confirmé avant paiement ; activation après vérification.</p>
     </div>
   </section>
 
@@ -1278,7 +1365,7 @@ html,body{background:var(--g-900);color:var(--g-50)}
         </details>
         <details>
           <summary>Prenez-vous une commission sur mes top-ups ?<span class="faq__icon" aria-hidden="true"><svg class="i-plus" viewBox="0 0 16 16"><path d="M8 2.5v11M2.5 8h11" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg><svg class="i-chev" viewBox="0 0 16 16"><path d="M3 5.5 8 10.5 13 5.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span></summary>
-          <p>Non. Vous payez un abonnement fixe, et la commission reste à 0 quel que soit votre volume. Le panel et l'API passent vos commandes chez un fournisseur wholesale, au prix de gros. C'est le principe de Fondeo.</p>
+          <p>Non. Vous payez un abonnement fixe, quel que soit votre volume. Vos commandes passent au prix de gros : Fondeo ne prélève aucune commission.</p>
         </details>
         <details>
           <summary>Quels jeux et services puis-je revendre ?<span class="faq__icon" aria-hidden="true"><svg class="i-plus" viewBox="0 0 16 16"><path d="M8 2.5v11M2.5 8h11" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg><svg class="i-chev" viewBox="0 0 16 16"><path d="M3 5.5 8 10.5 13 5.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span></summary>
@@ -1286,7 +1373,7 @@ html,body{background:var(--g-900);color:var(--g-50)}
         </details>
         <details>
           <summary>Quelle est la différence entre Starter et Pro ?<span class="faq__icon" aria-hidden="true"><svg class="i-plus" viewBox="0 0 16 16"><path d="M8 2.5v11M2.5 8h11" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg><svg class="i-chev" viewBox="0 0 16 16"><path d="M3 5.5 8 10.5 13 5.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span></summary>
-          <p>Starter donne le panel complet, tout le catalogue, la vérification de nom et un volume limité, sans API Key. Pro ajoute jusqu'à 10 clés API, leur révocation et des quotas plus élevés.</p>
+          <p>Starter inclut le panel, le catalogue et un volume limité. Pro ajoute jusqu'à 10 clés API, leur révocation et des quotas plus élevés.</p>
         </details>
         <details>
           <summary>Puis-je révoquer une API Key ?<span class="faq__icon" aria-hidden="true"><svg class="i-plus" viewBox="0 0 16 16"><path d="M8 2.5v11M2.5 8h11" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg><svg class="i-chev" viewBox="0 0 16 16"><path d="M3 5.5 8 10.5 13 5.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span></summary>
