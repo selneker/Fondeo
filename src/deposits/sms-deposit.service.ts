@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Logger, OnModuleInit } from '@nestjs/common';
 import { Prisma, SmsDepositEvent, SmsDepositEventStatus } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.module';
 import { sha256 } from '../auth/token';
@@ -6,8 +6,16 @@ import { PaginationQuery, paginated, paginationArgs } from '../common/pagination
 import { normalizeMsisdn, parseSms } from './sms-parser';
 import type { SmsParseResult } from './sms-parser';
 import type { SmsDepositDto } from './sms-deposit.dto';
+import { InjectQueue } from '../queue/queue.module';
+import type { QueuePort } from '../queue/queue.port';
+import { InjectConfig } from '../config/app-config.module';
+import type { AppConfig } from '../config/app-config';
 
 const DEFAULT_PROVIDER = 'sms-gateway';
+/** Stored once the raw SMS (numbers, names) reaches its retention limit. */
+const REDACTED_PAYLOAD = { redacted: true };
+/** The purge is idempotent: a few times a day is plenty, no need to run it per ingest. */
+const RETENTION_SWEEP_MS = 6 * 60 * 60 * 1000;
 
 export interface SmsIngestInput {
   body: SmsDepositDto;
@@ -37,8 +45,35 @@ interface MatchOutcome {
  * money: a match only links the deposit request the admin still has to approve.
  */
 @Injectable()
-export class SmsDepositService {
-  constructor(private readonly prisma: PrismaService) {}
+export class SmsDepositService implements OnModuleInit {
+  private readonly logger = new Logger(SmsDepositService.name);
+
+  constructor(
+    private readonly prisma: PrismaService,
+    @InjectQueue() private readonly queue: QueuePort,
+    @InjectConfig() private readonly config: AppConfig,
+  ) {}
+
+  onModuleInit(): void {
+    this.queue.process('sms.retention', async () => {
+      await this.purgeExpiredPayloads();
+    });
+    this.queue.schedule('sms.retention', RETENTION_SWEEP_MS);
+  }
+
+  /**
+   * Redacts the raw SMS (numbers, names) once older than SMS_RETENTION_DAYS. The event
+   * and its parsed fields stay for reconciliation and audit; only the message is dropped.
+   */
+  async purgeExpiredPayloads(now = new Date()): Promise<number> {
+    const cutoff = new Date(now.getTime() - this.config.smsRetentionDays * 86_400_000);
+    const { count } = await this.prisma.smsDepositEvent.updateMany({
+      where: { createdAt: { lt: cutoff }, NOT: { payload: { equals: REDACTED_PAYLOAD } } },
+      data: { payload: REDACTED_PAYLOAD },
+    });
+    if (count > 0) this.logger.log(`Redacted the payload of ${count} expired SMS event(s)`);
+    return count;
+  }
 
   async ingest(input: SmsIngestInput): Promise<SmsIngestResult> {
     const provider = input.body.provider ?? DEFAULT_PROVIDER;
