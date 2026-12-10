@@ -72,6 +72,15 @@ describe('Beta invites (e2e)', () => {
       .send(registration('invitee@example.test', created.body.code))
       .expect(201);
     expect(registered.body.organization.cohort).toBe('FUN');
+    // The session token never travels in the body: the httpOnly cookie carries it.
+    expect(registered.body.session).toBeUndefined();
+    expect(String(registered.headers['set-cookie'])).toContain('fondeo_session=');
+
+    // The panel authenticates on the cookie alone: /auth/me works with the cookie, and not without it.
+    const cookie = String(registered.headers['set-cookie']);
+    const me = await request(app.getHttpServer()).get('/v1/auth/me').set('Cookie', cookie).expect(200);
+    expect(me.body.email).toBe('invitee@example.test');
+    await request(app.getHttpServer()).get('/v1/auth/me').expect(401);
 
     const org = await prismaOf(app).organization.findUniqueOrThrow({ where: { id: registered.body.organization.id } });
     expect(org.cohort).toBe('FUN');
