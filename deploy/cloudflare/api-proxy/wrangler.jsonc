@@ -14,10 +14,10 @@
   "triggers": {
     "crons": ["*/10 * * * *"]
   },
+  // ORIGIN_TOKEN is NOT a var: run `wrangler secret put ORIGIN_TOKEN` on this
+  // Worker with the same value as the API's ORIGIN_TOKEN environment variable.
+  // Without it the proxy forwards unmarked traffic and the API only warns.
   "vars": {
     "UPSTREAM": "https://fondeo-api.onrender.com"
-  },
-  // ORIGIN_TOKEN is NOT a var: `wrangler secret put ORIGIN_TOKEN` on this Worker,
-  // with the same value as the API's ORIGIN_TOKEN environment variable. Without it
-  // the proxy forwards unmarked traffic and the API only warns.
+  }
 }
