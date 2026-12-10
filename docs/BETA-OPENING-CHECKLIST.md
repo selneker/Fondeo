@@ -13,6 +13,13 @@ Décisions de départ (à confirmer ou ajuster par le fondateur) :
 - **Cap bêta** : 3 revendeurs au départ (cahier §11.10), plafond de solde proposé
   50 USD par organisation et 150 USD au total, `ORDER_MAX_QUANTITY=1`.
 - Render reste **suspendu** hors des fenêtres de test et d'ouverture.
+- **Essai gratuit : 7 jours** (PR #89). Le seed de production applique
+  `TRIAL.trialDays = 7` ; sans lui, l'API accorde encore 14 jours alors que le panel
+  annonce 7.
+- **Développement continu** : on ne gèle plus la semaine après le 14. Les règles de
+  release ci-dessous protègent l'ouverture sans arrêter le développement.
+- **Prospection automatisée** : cible de la semaine du 15 au 21 (annexe I) ; la séquence
+  manuelle reste le repli tant que le code n'est pas livré.
 - Une seule personne applique les gestes d'infrastructure ; chaque action laisse une
   preuve dans le journal (annexe J).
 
@@ -23,7 +30,7 @@ Décisions de départ (à confirmer ou ajuster par le fondateur) :
 | Action fondateur | Preuve à classer | Critère d'arrêt |
 |---|---|---|
 | Suspendre le service Render `fondeo-api` (dashboard → Suspend) | capture « Suspended » + heure | Render non suspendable → régler avant le 14 |
-| Geler `main` (aucune fusion sauf correctif bloquant) | SHA de `main` (`fbcc3f0`) et des PR ouvertes | une PR non bloquante est fusionnée → la repousser |
+| Développement continu : une branche + une PR par tâche, CI verte avant fusion | SHA de `main` et liste des PR ouvertes | une PR rouge ou sans preuve → ne pas fusionner |
 | Pousser la liste d'attente (canaux du fondateur) vers `/waitlist` | nombre d'inscriptions avant/après | formulaire cassé → corriger avant le 14 |
 | Préparer les 3 messages d'invitation (sans code) | brouillons + liste des 3 destinataires | moins de 3 revendeurs prêts → décaler une place |
 | Sauvegarde Neon (dump + sha256) | fichier, sha256, horodatage | sauvegarde impossible → pas d'ouverture |
@@ -82,11 +89,22 @@ Render est réactivé le temps de la répétition, **puis suspendu de nouveau**.
 | Parcours bout-en-bout petite somme (annexe F) | id de commande, débit, écritures du grand livre | commande non livrée ou mal débitée → STOP |
 | Suspendre Render de nouveau | capture « Suspended » | Render laissé ouvert → suspendre |
 
-### 19 → 20 décembre (samedi–dimanche) — gel et relecture
+### 15 → 20 décembre — développement continu, sans gel
 
-| Action fondateur | Preuve à classer | Critère d'arrêt |
+Le développement ne s'arrête pas après le 14. Quatre règles de release remplacent le
+gel :
+
+| Règle | Raison |
+|---|---|
+| CI verte obligatoire (typecheck + unit + e2e) avant toute fusion | une PR rouge n'entre pas dans la prod |
+| Aucune migration fusionnée sans avoir été jouée sur une copie, puis en production le 18 (ou après le 21) | Render ne joue pas les migrations ; `main` doit rester déployable |
+| Après le **20/12 18:00**, docs et copie seulement : plus de changement argent / auth / schéma | éviter une régression la veille de l'ouverture |
+| Toute fusion `frontend/**` déploie le panel en production (`deploy-panel`) : vérifier la page après | le panel est public même Render suspendu |
+| L'API reste suspendue : une fusion ne peut pas exposer l'API avant le 21 | Render est le seul chemin public de l'API |
+
+| Action | Preuve à classer | Critère d'arrêt |
 |---|---|---|
-| Geler le code ; ne corriger que les bloquants | SHA final, CI verte | correctif non bloquant → après le 21 |
+| Avancer la prospection automatisée (annexe I) et les écrans non bloquants | PR, CI, captures | une PR casse l'inscription ou le panel → revert |
 | Relire le journal de preuves (annexe J) | cases cochées | une preuve manquante → la produire ou reporter |
 | Confirmer les 3 revendeurs (canal, identité, accord) | liste nominative interne | un revendeur muet → prévoir un remplaçant |
 
@@ -112,7 +130,8 @@ Render est réactivé le temps de la répétition, **puis suspendu de nouveau**.
 
 - Contrôles quotidiens de l'annexe G (15 min), sauvegarde vérifiée, journal d'incidents.
 - Poursuite de la prospection (annexe I) selon le calendrier D+2/D+5/D+9/D+13.
-- Aucune nouvelle fonctionnalité ; seuls les correctifs de sécurité ou d'argent.
+- Développement autorisé hors chemins argent / auth / schéma ; les correctifs de sécurité
+  ou d'argent passent en premier, avec sauvegarde et test.
 
 ## Annexe A — Variables Render à saisir (noms seulement)
 
@@ -196,6 +215,8 @@ Source : `docs/PROD-MIGRATION-RUNBOOK.md`. Render **ne joue pas** les migrations
   ne jamais laisser le CLI lire `.env`.
 - Mot de passe : ≥ 10 caractères (contrôlé par le seed), fort et unique, stocké dans le
   gestionnaire de mots de passe. Aucune valeur par défaut.
+- Le seed porte aussi l'**essai gratuit à 7 jours** (`TRIAL.trialDays = 7`, PR #89) :
+  c'est l'étape qui aligne la base sur la copie du panel.
 - Vérification : connexion sur `https://fondeo.store`, accès à `#/admin/invitations`,
   `isSuperAdmin = true` et `emailVerifiedAt` non nul en base (déjà vrai au 2026-12-10 :
   1 super-admin vérifié).
@@ -288,39 +309,71 @@ monétaire non compris.
 Note : `ORDER_MAX_QUANTITY` a un minimum de 1 (config) : il ne peut pas servir de
 « bouton zéro ». La suspension Render est le seul coupe-circuit immédiat.
 
-## Annexe I — Prospection des e-mails de la liste d'attente
+## Annexe I — Prospection de la liste d'attente (manuelle puis automatisée)
 
 Constat : la liste de production est **vide** (0 entrée au 2026-12-10). La prospection
-ne peut donc porter, au départ, que sur les inscriptions à venir. Les e-mails ne sont
-pas envoyés automatiquement (cahier §5 : « aucune notification automatique »).
+ne peut donc porter, au départ, que sur les inscriptions à venir.
 
-**Limite de consentement à corriger avant le 14/12.** Le formulaire public dit :
+**Consentement — prérequis du 14/12.** Le formulaire public dit aujourd'hui :
 « Un e-mail au lancement. Les mises à jour importantes. Rien de plus. » Une prospection
 commerciale dépasse ce consentement. Comme la liste est vide, la correction est sans
 risque rétroactif. Remplacer la mention par :
 
 > « Un e-mail au lancement, les mises à jour importantes et nos offres. Rien d'autre. »
 
-et l'e-mail de bienvenue doit rappeler ce choix + un lien de désinscription. Ce
-changement de copie est un correctif front (hors périmètre de cette PR) : à ouvrir en PR
-séparée ou à appliquer avant le 14, sinon limiter l'envoi à l'annonce et aux mises à
-jour.
+et rappeler ce choix + un lien de désinscription dans chaque message. Correctif front à
+ouvrir en PR séparée **avant le 14** ; sinon, limiter les envois à l'annonce et aux
+mises à jour.
 
-**Séquence (maximum 5 envois en 14 jours, manuels) :**
+**Séquence : 5 envois maximum en 14 jours.** Tant que l'automatisation n'est pas livrée,
+la séquence est manuelle :
 
 | Jour | Message | Objectif |
 |---|---|---|
-| 14/12 (D0) | annonce d'ouverture + opt-in offres | informer, obtenir l'accord |
+| 14/12 (D0) | annonce d'ouverture + consentement offres | informer, obtenir l'accord |
 | 16/12 (D+2) | rappel : « 3 places le 21 » | créer l'urgence |
-| 19/12 (D+5) | dernière ligne droite + témoignage/usage | convertir avant l'ouverture |
+| 19/12 (D+5) | dernière ligne droite + usage/témoignage | convertir avant l'ouverture |
 | 23/12 (D+9) | ouverture + offre de lancement | convertir après l'ouverture |
 | 27/12 (D+13) | dernier rappel, places restantes | clôturer la campagne |
 
-Règles : un seul envoi par jour, lien de désinscription dans chaque message, arrêt
-immédiat au premier désabonnement/plainte, ne jamais acheter de liste. Preuves :
-export du nombre de destinataires, journal des envois, rebonds, réponses, désinscriptions.
-Critère d'arrêt : plainte ou rebond > 2 % → arrêt, nettoyage, reprise seulement après
-revue.
+### Automatisation — cible de la semaine du 15 au 21
+
+Le cahier §5 dit « aucune notification automatique » ; le fondateur a explicitement
+changé cette règle le 2026-12-10. La cible est un job interne, pas un outil externe.
+
+**Données (migration 92, additive)** : `WaitlistEntry` gagne `unsubscribedAt DateTime?`,
+`prospectionStep Int @default(0)` (0 → 5) et `lastProspectionAt DateTime?`. Le
+consentement reste `consentAt` (déjà en base).
+
+**Job** : `waitlist.prospection`, répétable toutes les 24 h via la file existante
+(`QueuePort.schedule`), même mécanisme que `order.reconcile` et `sms.retention`.
+
+**Éligibilité** : `consentAt` non nul, `unsubscribedAt` nul, `prospectionStep < 5`, et
+`joursDepuis(createdAt) >= [0, 2, 5, 9, 13][prospectionStep]`.
+
+**Anti-doublon** : progression atomique (`updateMany where id + step courant`) ; le step
+n'avance qu'après un envoi réussi ; une erreur d'envoi laisse le step inchangé pour le
+lendemain.
+
+**Désinscription** : lien signé HMAC-SHA256 (`entryId` + expiration, secret
+`API_KEY_PEPPER`), route publique `GET /v1/waitlist/unsubscribe?token=...`, idempotente,
+qui renvoie une petite page HTML de confirmation. Aucun compte requis.
+
+**Garde-fous** : `PROSPECTION_ENABLED=false` par défaut (activation après Resend vérifié,
+le 17) ; maximum 100 e-mails par exécution ; un seul envoi par entrée et par jour ; texte
+seul (adaptateur Resend existant) ; arrêt immédiat si le fournisseur renvoie une erreur
+répétée.
+
+**Tests attendus** : pas d'envoi sans consentement ; pas d'envoi si désinscrit ; le step
+n'avance qu'une fois sur deux exécutions ; jeton invalide → refus ; jeton valide →
+`unsubscribedAt` posé ; deux instances ne doublent pas l'envoi.
+
+**Recette** : 3 entrées fictives sur une base de test, exécution du job, vérification des
+3 envois + du lien de désinscription, puis activation en production.
+
+**Preuves et arrêt** : nombre d'envois/rebonds/désinscriptions par jour ; arrêt immédiat
+au premier désabonnement ou plainte, ou si le rebond dépasse 2 % — nettoyage avant toute
+reprise. Ne jamais acheter de liste.
 
 ## Annexe J — Journal de preuves (à remplir)
 
