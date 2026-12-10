@@ -1,0 +1,48 @@
+--- a/frontend/index.html
++++ b/frontend/index.html
+@@ -2166,6 +2166,18 @@
+ .otp input { border-radius: var(--r-control); }
+ /* The final CTA uses the shared Fondeo button component; only its layout is custom. */
+ .cta .cta-beta-btn { width: 100%; justify-content: space-between; }
++/* ==== correctifs de coque (défauts préexistants) ==== */
++/* .pshell place align-items:flex-start : .pshell__main se dimensionne en
++   fit-content et les cellules .tbl en white-space:nowrap poussent la colonne
++   au-delà du viewport (~1200 px de document à 390 px) au lieu de défiler
++   dans .tblwrap. Une largeur définie (100 %) retend la colonne et rend le
++   défilement horizontal au conteneur de tableau. */
++@media (max-width: 900px) { .pshell__main { width: 100%; } }
++/* cartes étroites en deux colonnes (détail commande) : le libellé
++   minmax(9rem, 240px) écrase la valeur — chaque kv__row passe en pile,
++   comme la règle mobile existante. */
++.two-col .kv__row { grid-template-columns: 1fr; gap: 0.15rem; padding: 0.55rem 0; }
++.two-col .kv__row dt { color: var(--g-400); font-size: 0.82rem; }
+ </style>
+ <div id="panel-root" hidden>
+   <div class="pshell">
+@@ -4386,6 +4398,17 @@
+       var b = e.target.closest('[data-role-user]');
+       if (!b) return;
+       var uid = b.getAttribute('data-role-user');
++      /* Correctif : modal() vide son DOM avant de résoudre la promesse, donc
++         #role-select n'existe plus dans le .then. Le choix est capturé par un
++         écouteur « once » posé AVANT l'ouverture — il s'exécute avant le
++         gestionnaire interne de la modale et lit la valeur pendant que le
++         <select> est encore dans le DOM. */
++      var newRole = 'ADMIN';
++      $('#panel-modal').addEventListener('click', function rolePick(e2) {
++        if (!e2.target.closest('[data-pm-yes]')) return;
++        var s = document.getElementById('role-select');
++        if (s) newRole = s.value;
++      }, { once: true });
+       modal({
+         title: 'Changer le rôle',
+         bodyHTML: '<label class="field"><span class="field__label">Nouveau rôle</span>' +
+@@ -4393,7 +4416,7 @@
+         confirmLabel: 'Appliquer'
+       }).then(function (ok) {
+         if (!ok) return;
+-        api('PATCH', '/organizations/current/members/' + encodeURIComponent(uid), { body: { role: $('#role-select').value } })
++        api('PATCH', '/organizations/current/members/' + encodeURIComponent(uid), { body: { role: newRole } })
+           .then(function () { toast('Rôle modifié.', 'ok'); loadMembers(); })
+           .catch(function (err) { handleErr(err, { refetch: loadMembers }); });
+       });
