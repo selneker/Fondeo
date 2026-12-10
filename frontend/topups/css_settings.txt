@@ -1,0 +1,50 @@
+
+/* ---------------------------------------------------------------------------
+   Section Réglages — composants des écrans Profil / Organisation /
+   Clés API / Usage d’une clé.
+   Patterns adaptés exclusivement des ressources design du projet :
+   · Avatar de profil : uiarc.dev/components/avatar (cadre rond, repli icône)
+   · Secret reveal : uiarc.dev/components/password-field + copy-button
+   · Usage meter (limite de jeux) : uiarc.dev/components/usage-meter
+   · Metric card : uiarc.dev/components/metric-card
+   · Empty state : uiarc.dev/components/empty-state
+   · Skeleton : uiarc.dev/components/skeleton
+   · Icônes : Keyline (keylineicons.com, MIT), grille 24×24, style stroke
+   Palette Graphite du projet, ressorts CSS aux courbes du template.
+   --------------------------------------------------------------------------- */
+
+/* -------------------------------------------------- bandeau identité (Profil) --- */
+.pav {
+  display: flex; align-items: center; gap: 1rem; flex-wrap: wrap;
+  padding: 0.95rem 1.15rem; margin-bottom: 1.25rem;
+  border: 1px solid var(--g-700); border-radius: var(--r-md); background: var(--g-800);
+}
+.pav__frame {
+  width: 58px; height: 58px; border-radius: 50%; flex: none; overflow: hidden;
+  display: grid; place-items: center; background: var(--g-900);
+  border: 1px solid var(--g-700); color: var(--g-300);
+}
+.pav__frame img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.pav__name { font-family: var(--font-display); font-weight: 600; font-size: 1.12rem; letter-spacing: -0.015em; line-height: 1.2; }
+.pav__mail { display: flex; align-items: center; gap: 0.45rem; flex-wrap: wrap; color: var(--g-400); font-size: 0.86rem; margin-top: 0.3rem; }
+.pav__mail .bdg { height: 21px; font-size: 0.72rem; }
+
+/* ---------------------------------------------- révélation du secret (Clés API) --- */
+/* Carte de révélation unique (Arc password-field + copy-button) : trait
+   vertical d’alerte, secret monospace copiable en un clic. */
+.sreveal { border: 1px solid var(--g-700); border-left: 3px solid var(--rose-ink); border-radius: var(--r-md); background: var(--g-800); padding: 1.15rem 1.3rem; margin-bottom: 1.3rem; animation: rise 0.35s cubic-bezier(0.22, 1, 0.36, 1); }
+.sreveal__title { display: flex; align-items: center; gap: 0.55rem; font-family: var(--font-display); font-weight: 600; font-size: 1.05rem; letter-spacing: -0.015em; }
+.sreveal__title .ki { color: #8bd5a0; }
+.sreveal__warn { display: flex; align-items: flex-start; gap: 0.5rem; color: var(--g-300); font-size: 0.86rem; margin: 0.6rem 0 0.8rem; line-height: 1.45; }
+.sreveal__warn .ki { color: var(--rose-ink); flex: none; margin-top: 1px; }
+.sreveal__key { display: flex; align-items: center; gap: 0.8rem; flex-wrap: wrap; }
+.sreveal__key code { background: var(--g-900); border: 1px solid var(--g-700); padding: 0.55rem 0.8rem; border-radius: var(--r-md); font-size: 0.92rem; word-break: break-all; color: var(--g-50); }
+.sreveal__foot { display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap; margin-top: 1rem; }
+@media (prefers-reduced-motion: reduce) { .sreveal { animation: none; } }
+
+/* ------------------------------------ jauge de sélection (limite de jeux) --- */
+.pick-meter { margin: 0.35rem 0 0.9rem; }
+.pick-meter .qm { margin-top: 0.4rem; }
+
+/* bandeau métriques des écrans réglages : marges dédiées */
+.tstats--page { margin-bottom: 1.3rem; }
