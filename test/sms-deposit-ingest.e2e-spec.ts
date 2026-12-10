@@ -196,6 +196,37 @@ describe('SMS deposit ingest (e2e)', () => {
     expect(event.request?.orgId).toBe(fixture.orgA);
   });
 
+  it('enforces at most one MATCHED event per deposit request', async () => {
+    const prisma = prismaOf(app);
+    const deposit = await openRequest();
+    const base = {
+      provider: 'sms-gateway',
+      bodyHash: 'b'.repeat(64),
+      sender: 'Mvola',
+      status: 'MATCHED' as const,
+      receivedAt: new Date(),
+      requestId: deposit.body.id,
+      payload: {},
+    };
+    await prisma.smsDepositEvent.create({ data: { ...base, externalId: 'tx:MVOLA:RACE1' } });
+    await expect(
+      prisma.smsDepositEvent.create({ data: { ...base, externalId: 'tx:MVOLA:RACE2' } }),
+    ).rejects.toMatchObject({ code: 'P2002' });
+  });
+
+  it('files the loser of two simultaneous matches as REVIEW', async () => {
+    await openRequest();
+    const second =
+      '65 900 Ar recu de Rina 0340000001 le 06/12/26 a 18:50. Raison: H. Solde: 100 000 Ar. Ref 1217721099';
+    const [a, b] = await Promise.all([
+      post({ sender: 'Mvola', message: MVOLA_SMS }).expect(200),
+      post({ sender: 'Mvola', message: second }).expect(200),
+    ]);
+
+    expect([a.body.status, b.body.status].sort()).toEqual(['MATCHED', 'REVIEW']);
+    expect(await prismaOf(app).smsDepositEvent.count({ where: { status: 'MATCHED' } })).toBe(1);
+  });
+
   it('exposes the SMS review queue to a super admin only', async () => {
     await openRequest();
     await post({ sender: 'Mvola', message: MVOLA_SMS }).expect(200);

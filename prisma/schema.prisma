@@ -739,7 +739,9 @@ model SmsDepositEvent {
 
   @@unique([provider, externalId])
   @@index([status, createdAt])
-  @@index([requestId])
+  // One deposit request can only be settled by a single MATCHED SMS. requestId is
+  // NULL on every non-MATCHED event, and Postgres allows many NULLs in a unique index.
+  @@unique([requestId])
   @@index([operator, payerNumber])
   @@map("sms_deposit_events")
 }
