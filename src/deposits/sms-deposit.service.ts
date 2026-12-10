@@ -32,6 +32,12 @@ interface MatchOutcome {
   reason?: string;
 }
 
+/** P2002 `meta.target` lists the unique fields that collided. */
+function uniqueTargets(error: Prisma.PrismaClientKnownRequestError): string[] {
+  const target = error.meta?.target;
+  return Array.isArray(target) ? (target as string[]) : [];
+}
+
 /**
  * Stores every SMS from the dedicated phone and files it for review. It never moves
  * money: a match only links the deposit request the admin still has to approve.
@@ -54,28 +60,34 @@ export class SmsDepositService {
     if (existing) return this.toResult(existing, true);
 
     const outcome = await this.match(parsed, receivedAt);
+    const data: Prisma.SmsDepositEventUncheckedCreateInput = {
+      provider,
+      externalId,
+      bodyHash,
+      sender: input.body.sender,
+      operator: parsed.operator ?? null,
+      status: outcome.status,
+      receivedAt,
+      payerNumber: parsed.payerNumber ?? null,
+      amount: parsed.amount ?? null,
+      transactionRef: parsed.transactionRef ?? null,
+      requestId: outcome.requestId ?? null,
+      matchReason: outcome.reason ?? null,
+      payload: { sender: input.body.sender, message: input.body.message, receivedAt: receivedAt.toISOString() },
+    };
     try {
-      const event = await this.prisma.smsDepositEvent.create({
-        data: {
-          provider,
-          externalId,
-          bodyHash,
-          sender: input.body.sender,
-          operator: parsed.operator ?? null,
-          status: outcome.status,
-          receivedAt,
-          payerNumber: parsed.payerNumber ?? null,
-          amount: parsed.amount ?? null,
-          transactionRef: parsed.transactionRef ?? null,
-          requestId: outcome.requestId ?? null,
-          matchReason: outcome.reason ?? null,
-          payload: { sender: input.body.sender, message: input.body.message, receivedAt: receivedAt.toISOString() },
-        },
-      });
+      const event = await this.prisma.smsDepositEvent.create({ data });
       return this.toResult(event, false);
     } catch (error) {
-      // Two identical SMS arriving together: the loser replays the winner's event.
       if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
+        // Lost the race for the single MATCHED slot of a request: file it for review.
+        if (uniqueTargets(error).includes('requestId')) {
+          const reviewed = await this.prisma.smsDepositEvent.create({
+            data: { ...data, status: 'REVIEW', requestId: null, matchReason: 'REQUEST_ALREADY_MATCHED' },
+          });
+          return this.toResult(reviewed, false);
+        }
+        // Two identical SMS arriving together: the loser replays the winner's event.
         const raced = await this.findExisting(provider, externalId);
         if (raced) return this.toResult(raced, true);
       }
@@ -127,8 +139,8 @@ export class SmsDepositService {
     if (eligible.length === 0) return { status: 'REVIEW', reason: 'AMOUNT_BELOW_EXPECTED' };
     if (eligible.length > 1) return { status: 'REVIEW', reason: 'MULTIPLE_CANDIDATES' };
 
-    // shortcut: two SMS racing on one request can both link as MATCHED; one SMS per
-    // request is not yet enforced by the DB. Add a partial unique index past the beta.
+    // Fast path only: the unique index on requestId is the real guard, this check
+    // just keeps the common race off the failed-insert path.
     const requestId = eligible[0].id;
     const alreadyMatched = await this.prisma.smsDepositEvent.findFirst({
       where: { requestId, status: 'MATCHED' },
