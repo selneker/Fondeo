@@ -1,0 +1,11 @@
+/*
+  Only the files index.html and waitlist.html actually load at runtime are
+  deployed. topups/ and billing/ are the sources the single-file panel was
+  assembled from; the rest are working notes. They stay in the repository for
+  the next edit, not on the public domain.
+*/
+topups/
+billing/
+*.patch
+css_*.txt
+README.md

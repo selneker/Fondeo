@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Page introuvable · Fondeo</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#1f1e1c">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%23111113'/><path d='M16 6l8 11h-5l3 9-9-11h5l-2-9z' fill='%23fcfcfd'/></svg>">
+<style>
+  :root {
+    --canvas: #1f1e1c;
+    --card: #292826;
+    --ink: #f8f7f4;
+    --ink-soft: #bfbdbb;
+    --ink-faint: #a3a19f;
+    --line: rgba(248, 247, 244, .14);
+    --r-md: 14px;
+    --r-pill: 999px;
+    color-scheme: dark;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    min-height: 100svh;
+    display: grid;
+    place-items: center;
+    padding: 1.5rem;
+    background: var(--canvas);
+    color: var(--ink);
+    font-family: Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
+    line-height: 1.55;
+    text-align: center;
+  }
+  main { max-width: 32rem; }
+  p { margin: 0; }
+  .code {
+    margin: 0 0 .5rem;
+    font-size: clamp(3.5rem, 12vw, 5.5rem);
+    font-weight: 600;
+    line-height: 1;
+    letter-spacing: -.04em;
+    color: var(--ink-faint);
+  }
+  h1 { margin: 0 0 .75rem; font-size: clamp(1.25rem, 4vw, 1.625rem); font-weight: 600; }
+  .lead { color: var(--ink-soft); margin-bottom: 1.75rem; }
+  .actions { display: flex; flex-wrap: wrap; gap: .75rem; justify-content: center; }
+  a {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+    padding: .65rem 1.35rem;
+    border-radius: var(--r-pill);
+    font-size: .95rem;
+    font-weight: 500;
+    text-decoration: none;
+    border: 1px solid transparent;
+  }
+  .primary { background: var(--ink); color: var(--canvas); }
+  .secondary { background: var(--card); color: var(--ink); border-color: var(--line); border-radius: var(--r-md); }
+  a:hover { opacity: .9; }
+  a:focus-visible { outline: 2px solid var(--ink-soft); outline-offset: 3px; }
+  @media (prefers-reduced-motion: no-preference) {
+    a { transition: opacity .15s ease; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <p class="code" aria-hidden="true">404</p>
+  <h1>Cette page n'existe pas</h1>
+  <p class="lead">L'adresse demandée n'existe pas ou a été déplacée.</p>
+  <div class="actions">
+    <a class="primary" href="/">Retour à l'accueil</a>
+    <a class="secondary" href="/waitlist.html">Rejoindre la BETA</a>
+  </div>
+</main>
+</body>
+</html>

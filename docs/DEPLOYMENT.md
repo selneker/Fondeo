@@ -234,9 +234,13 @@ the panel share `frontend/index.html`), client-side routing on the URL hash (`#/
 - API base: `frontend/config.js` sets `window.FONDEO_API_BASE`
   (`https://api.fondeo.store/v1` in production, `http://localhost:3000/v1` locally).
 - Hosting: **Worker `fondeo`**, not Pages. `wrangler.jsonc` serves `./frontend` as
-  static assets with `not_found_handling: single-page-application` and owns two zone
-  routes (`fondeo.store/*`, `www.fondeo.store/*`). There is no Pages project: a
-  `wrangler pages deploy` against a `fondeo` Pages project fails with
+  static assets with `not_found_handling: 404-page` (an unknown path answers a real
+  `404` with `frontend/404.html`; the panel routes on the URL hash, so no server-side
+  SPA fallback is needed) and owns two zone routes (`fondeo.store/*`,
+  `www.fondeo.store/*`). `frontend/.assetsignore` keeps the assembly sources
+  (`topups/`, `billing/`, `*.patch`, `css_*.txt`, `README.md`) out of the upload;
+  `index.html`, `waitlist.html` and `config.js` stay in it. There is no Pages
+  project: a `wrangler pages deploy` against a `fondeo` Pages project fails with
   `Authentication error [code: 10000]`.
 - The separate Worker `fondeo-api` (`deploy/cloudflare/api-proxy`) proxies
   `api.fondeo.store` to Render and refreshes it on a cron.
