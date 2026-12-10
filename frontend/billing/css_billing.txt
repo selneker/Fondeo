@@ -1,0 +1,184 @@
+
+/* ---------------------------------------------------------------------------
+   Section Facturation + Recharge — composants des écrans Plans / Abonnement /
+   Paiement confirmé / Recharge du portefeuille.
+   Patterns adaptés exclusivement des ressources design du projet :
+   · Segmented control (bascule Mensuel/Annuel) : uiarc.dev/components/segmented-control
+   · Switch (interrupteur recharge auto) : uiarc.dev (Switch, composant tactile)
+   · Slider (montant personnalisé) : uiarc.dev (Elastic slider, rampe + pouce)
+   · Cartes de plans et packs de crédits : inspiration CollectUI « pricing /
+     add credits », composées sur les metric cards du panel
+   · Récapitulatif d'achat : inspiration CollectUI « checkout flows »
+   · Cases du numéro de carte : composant OTP existant du panel (maquette
+     « vérification e-mail », référencé designbookmark.com = composants du panel),
+     regroupées 4-4-4-4 comme le recto d'une carte VISA
+   · Icônes : Keyline (keylineicons.com, MIT), grille 24×24, style stroke
+   Palette Graphite du projet, ressorts CSS aux courbes du template.
+   --------------------------------------------------------------------------- */
+
+/* ------------------------------------------- bascule d'intervalle (Arc segmented control) --- */
+.b-seg {
+  display: inline-flex; gap: 0.25rem; padding: 0.25rem; border-radius: var(--r-pill);
+  background: var(--g-900); border: 1px solid var(--g-700); margin-bottom: 1.25rem;
+}
+.b-seg button {
+  height: 34px; padding: 0 1rem; border: 0; background: transparent; border-radius: var(--r-pill);
+  font: inherit; font-weight: 600; font-size: 0.85rem; cursor: pointer; color: var(--g-300);
+  display: inline-flex; align-items: center; gap: 0.4rem; white-space: nowrap;
+  transition: color 0.15s, background-color 0.15s;
+}
+.b-seg button:hover { color: var(--g-50); }
+.b-seg button.on { background: var(--g-50); color: var(--g-900); }
+
+/* --------------------------------------------------- cartes de plans (CollectUI pricing) --- */
+.b-plans { display: grid; grid-template-columns: repeat(auto-fit, minmax(252px, 1fr)); gap: 0.9rem; }
+.b-plan { display: flex; flex-direction: column; gap: 0.9rem; }
+.b-plan__head { display: flex; align-items: flex-start; justify-content: space-between; gap: 0.6rem; }
+.b-plan__name { font-family: var(--font-display); font-weight: 600; font-size: 1.22rem; letter-spacing: -0.015em; }
+.b-plan__desc { color: var(--g-400); font-size: 0.87rem; margin-top: 0.2rem; }
+.b-plan__price { display: flex; align-items: baseline; gap: 0.45rem; margin-top: 0.1rem; }
+.b-plan__amount { font-family: var(--font-display); font-weight: 600; font-size: 2.05rem; letter-spacing: -0.03em; line-height: 1; font-variant-numeric: tabular-nums; }
+.b-plan__per { color: var(--g-400); font-size: 0.85rem; }
+.b-plan__feats { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.42rem; }
+.b-plan__feats li { display: flex; align-items: center; gap: 0.5rem; font-size: 0.88rem; color: var(--g-200); }
+.b-plan__feats .ki { color: var(--g-400); flex: none; }
+.b-plan__feats .no { color: var(--g-500); }
+.b-plan__foot { margin-top: auto; display: flex; flex-direction: column; gap: 0.5rem; }
+.b-plan.is-current { border-color: var(--g-500); }
+
+/* -------------------------------------------------- bandeau de statut abonnement --- */
+.b-hero {
+  display: flex; align-items: center; gap: 1rem; flex-wrap: wrap;
+  background: var(--g-800); border: 1px solid var(--g-700); border-radius: var(--r-lg);
+  padding: 1.15rem 1.35rem; margin-bottom: 1.3rem;
+}
+.b-hero__ico { width: 54px; height: 54px; border-radius: 17px; flex: none; display: grid; place-items: center; background: var(--g-900); border: 1px solid var(--g-700); color: var(--g-300); }
+.b-hero.is-live .b-hero__ico { color: var(--g-50); animation: bdg-live 1.8s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { .b-hero.is-live .b-hero__ico { animation: none; } }
+.b-hero__title { font-family: var(--font-display); font-weight: 600; font-size: 1.35rem; letter-spacing: -0.02em; line-height: 1.15; display: flex; align-items: center; gap: 0.55rem; flex-wrap: wrap; }
+.b-hero__sub { color: var(--g-400); font-size: 0.92rem; margin-top: 0.15rem; display: flex; gap: 0.35rem 0.9rem; flex-wrap: wrap; }
+.b-hero__actions { margin-left: auto; display: flex; gap: 0.6rem; flex-wrap: wrap; }
+
+/* ============ recharge du portefeuille (capture « Add credits », CollectUI) === */
+.b-rc { display: grid; gap: 1.25rem; max-width: 560px; }
+.b-rc__bal { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; flex-wrap: wrap; }
+.b-rc__label { display: flex; align-items: center; gap: 0.5rem; font-size: 0.92rem; color: var(--g-300); }
+.b-rc__low { color: #e5c17b; font-weight: 600; }
+.b-rc__bars { display: flex; align-items: flex-end; gap: 4px; height: 44px; }
+.b-rc__bars i { width: 6px; border-radius: 3px; background: var(--g-700); }
+.b-rc__bars i.on { background: var(--g-300); }
+.b-rc__bars-label { text-align: right; font-size: 0.75rem; color: var(--g-500); margin-top: 0.4rem; }
+.b-rc__big { font-family: var(--font-display); font-weight: 600; font-size: 2.4rem; letter-spacing: -0.03em; line-height: 1; margin-top: 0.55rem; display: flex; align-items: baseline; gap: 0.5rem; font-variant-numeric: tabular-nums; }
+.b-rc__unit { font-size: 0.95rem; color: var(--g-400); font-weight: 500; }
+.b-rc__sub { font-size: 0.82rem; color: var(--g-400); margin-top: 0.4rem; }
+
+/* packs de crédits (CollectUI « add credits ») */
+.b-rc__opts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.7rem; margin-top: 1rem; }
+.b-rc__opt {
+  position: relative; text-align: left; font: inherit; cursor: pointer;
+  background: var(--g-900); border: 1px solid var(--g-700); border-radius: var(--r-md);
+  padding: 0.85rem 0.9rem; color: var(--g-50);
+  transition: border-color 0.15s, background-color 0.15s;
+}
+.b-rc__opt:hover { border-color: var(--g-500); }
+.b-rc__opt.is-on { border-color: var(--g-300); background: var(--g-800); box-shadow: 0 0 0 1px var(--g-300); }
+.b-rc__opt-num { font-family: var(--font-display); font-weight: 600; font-size: 1.06rem; font-variant-numeric: tabular-nums; }
+.b-rc__opt-price { display: flex; align-items: center; justify-content: space-between; gap: 0.4rem; margin-top: 0.4rem; font-size: 0.82rem; color: var(--g-400); font-variant-numeric: tabular-nums; }
+.b-rc__bonus {
+  display: inline-flex; align-items: center; height: 20px; padding: 0 0.55rem;
+  border-radius: var(--r-pill); font-size: 0.72rem; font-weight: 700;
+  color: #8bd5a0; background: rgba(76, 194, 106, 0.12);
+}
+.b-rc__per { font-size: 0.8rem; color: var(--g-500); }
+.b-rc__head2 { display: flex; align-items: baseline; justify-content: space-between; gap: 0.8rem; flex-wrap: wrap; }
+.b-rc__head2 h2 { font-family: var(--font-display); font-weight: 600; font-size: 1.06rem; letter-spacing: -0.01em; margin: 0; }
+.b-rc__val { font-size: 0.9rem; color: var(--g-200); font-variant-numeric: tabular-nums; }
+
+/* montant personnalisé : slider (uiarc.dev, rampe + pouce) */
+.rc-slider { position: relative; height: 26px; display: flex; align-items: center; margin-top: 1.1rem; }
+.rc-slider__track { position: absolute; left: 0; right: 0; height: 4px; border-radius: var(--r-pill); background: var(--g-900); border: 1px solid var(--g-700); }
+.rc-slider__fill { position: absolute; left: 0; height: 4px; width: 0; border-radius: var(--r-pill); background: var(--g-300); transition: width 0.1s linear; }
+.rc-slider input[type="range"] { position: relative; z-index: 2; -webkit-appearance: none; appearance: none; width: 100%; height: 26px; margin: 0; background: transparent; cursor: pointer; outline: none; }
+.rc-slider input[type="range"]::-webkit-slider-runnable-track { height: 4px; background: transparent; }
+.rc-slider input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 20px; height: 20px; margin-top: -8px; border-radius: 50%; background: var(--g-50); border: none; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.5); }
+.rc-slider input[type="range"]::-moz-range-track { height: 4px; background: transparent; }
+.rc-slider input[type="range"]::-moz-range-thumb { width: 20px; height: 20px; border-radius: 50%; background: var(--g-50); border: none; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.5); }
+.rc-slider input[type="range"]:focus-visible { box-shadow: 0 0 0 3px rgba(248, 247, 244, 0.09); border-radius: var(--r-pill); }
+
+/* recharge automatique : interrupteur (uiarc.dev Switch) + seuil segmenté */
+.rc-switch {
+  position: relative; width: 46px; height: 26px; flex: none; padding: 0; cursor: pointer;
+  border-radius: var(--r-pill); border: 1px solid var(--g-600); background: var(--g-700);
+  transition: background-color 0.18s, border-color 0.18s;
+}
+.rc-switch::after {
+  content: ""; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px;
+  border-radius: 50%; background: var(--g-50);
+  transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.rc-switch[aria-checked="true"] { background: #4c9a5c; border-color: #4c9a5c; }
+.rc-switch[aria-checked="true"]::after { transform: translateX(20px); }
+@media (prefers-reduced-motion: reduce) { .rc-switch::after { transition: none; } }
+.rc-switch:focus-visible { box-shadow: 0 0 0 3px rgba(248, 247, 244, 0.09); }
+.b-rc__auto-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; }
+.b-rc__auto-sub { font-size: 0.82rem; color: var(--g-400); margin-top: 0.25rem; }
+.b-rc__refill { display: flex; align-items: center; justify-content: space-between; gap: 0.8rem; margin-top: 1.15rem; flex-wrap: wrap; }
+.b-rc__refill-label { font-size: 0.85rem; color: var(--g-400); }
+.b-rc__refill-label.is-dim { opacity: 0.45; }
+.b-rc__refill .seg { height: 32px; }
+.b-rc__refill .seg button { height: 26px; padding: 0 0.7rem; font-size: 0.78rem; }
+
+/* carte enregistrée (CollectUI checkout) */
+.b-rc__card { display: flex; align-items: center; gap: 0.9rem; }
+.b-rc__cc {
+  width: 46px; height: 32px; border-radius: 6px; flex: none; background: var(--g-50);
+  display: grid; place-items: center;
+  font-style: italic; font-weight: 800; font-size: 0.72rem; letter-spacing: -0.02em; color: #1a1f71;
+}
+.b-rc__cc-num { font-weight: 600; font-size: 0.95rem; }
+.b-rc__cc-exp { font-size: 0.8rem; color: var(--g-400); margin-top: 0.2rem; }
+.b-rc__card-note { font-size: 0.8rem; color: var(--g-400); }
+
+/* récapitulatif d'achat (CollectUI checkout summary) */
+.b-rc__sum { display: flex; align-items: flex-start; justify-content: space-between; gap: 0.9rem; flex-wrap: wrap; }
+.b-rc__sum-credits { font-family: var(--font-display); font-weight: 600; font-size: 1.25rem; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+.b-rc__sum-bonus { font-size: 0.8rem; color: #8bd5a0; margin-top: 0.15rem; }
+.b-rc__sum-total { font-family: var(--font-display); font-weight: 600; font-size: 1.45rem; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+.b-rc__note { display: flex; align-items: center; justify-content: center; gap: 0.45rem; margin-top: 0.9rem; font-size: 0.8rem; color: var(--g-400); }
+
+/* ------- numéro de carte segmenté : les cases OTP du panel, groupées 4-4-4-4 --- */
+.ccnum { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.55rem 1.05rem; margin: 0.35rem 0 0; }
+.ccnum__g { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.3rem; min-width: 0; }
+.ccnum input,
+.ccmini input {
+  width: 100%; height: 3.2rem; text-align: center; caret-color: var(--g-50);
+  font-family: var(--font-display); font-size: 1.18rem; font-weight: 500; color: var(--g-50);
+  font-variant-numeric: tabular-nums;
+  border: 1px solid var(--g-700); border-radius: var(--r-control); background: var(--g-900);
+  outline: none; padding: 0;
+  transition: border-color 0.15s, box-shadow 0.15s, background-color 0.15s;
+}
+.ccnum input:focus { border-color: var(--g-400); background: var(--g-900); box-shadow: 0 0 0 3px rgba(248, 247, 244, 0.09); }
+.ccnum input.is-set { background: var(--g-700); border-color: var(--g-600); }
+.ccnum.is-err input { border-color: var(--rose-border); }
+.ccnum.is-ok input { border-color: var(--g-300); }
+.ccnum input:disabled { opacity: 0.6; }
+
+/* expiration (MM/AA) et CVC : même famille, plus petites */
+.ccmini { display: flex; gap: 0.3rem; margin: 0.35rem 0 0; }
+.ccmini input {
+  height: 2.7rem; width: 2.9rem; font-size: 1rem; flex: none;
+}
+.ccmini input:focus { border-color: var(--g-400); box-shadow: 0 0 0 3px rgba(248, 247, 244, 0.09); }
+.ccmini input.is-set { background: var(--g-700); border-color: var(--g-600); }
+.ccmini.is-err input { border-color: var(--rose-border); }
+.b-rc__ccbrand { display: inline-flex; align-items: center; gap: 0.35rem; font-size: 0.78rem; color: var(--g-300); }
+
+/* responsive Facturation / recharge */
+@media (max-width: 640px) {
+  .b-hero__actions { margin-left: 0; width: 100%; }
+  .b-hero__actions .btn { flex: 1 1 auto; justify-content: center; }
+  .b-plans { grid-template-columns: 1fr; }
+  .b-rc__opts { grid-template-columns: 1fr; }
+  .ccnum { grid-template-columns: repeat(2, 1fr); }
+}
