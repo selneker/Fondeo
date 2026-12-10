@@ -310,3 +310,6 @@ Authorization: Bearer <sessionToken>
 return `409 ORDER_NOT_RETRYABLE`. The same applies to an order that was refunded (the upstream idempotency key is
 derived from the order id, so re-sending it cannot create a new charge) and to a `RECONCILE_REQUIRED` order: create a
 new order instead.
+
+In practice every `FAILED` order has already been refunded, so this endpoint always answers `409
+ORDER_NOT_RETRYABLE`; the panel no longer offers a Retry button. It is kept only for API clients.

@@ -268,6 +268,11 @@ export class OrdersService {
     return this.serialize(order);
   }
 
+  /**
+   * Kept for API compatibility. Every path that sets an order to FAILED also credits a
+   * REFUND_CREDIT, so this currently always answers 409 ORDER_NOT_RETRYABLE and the panel
+   * no longer offers it: the reseller places a new order instead.
+   */
   async retry(orgId: string, orderId: string, auth: AuthContext): Promise<Order> {
     const order = await this.prisma.order.findFirst({ where: { id: orderId, orgId } });
     if (!order) throw AppError.notFound('Order', orderId);
