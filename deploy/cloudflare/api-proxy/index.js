@@ -1,4 +1,4 @@
-/* global Headers, Response, URL, fetch */
+/* global Headers, Response, URL, console, fetch */
 /**
  * Thin reverse proxy for api.fondeo.store -> the Render web service.
  *
@@ -33,7 +33,7 @@ function corsHeaders(request) {
   };
 }
 
-function wakingUp(request, upstreamError) {
+function wakingUp(request) {
   return new Response(
     JSON.stringify({
       statusCode: 503,
@@ -41,7 +41,6 @@ function wakingUp(request, upstreamError) {
       title: 'Le serveur Fondeo démarre',
       detail:
         'L’API était en veille et redémarre. Réessayez dans une minute — aucune action n’a été enregistrée.',
-      upstreamError: upstreamError || undefined,
     }),
     { status: 503, headers: { ...JSON_HEADERS, ...corsHeaders(request), 'cache-control': 'no-store' } },
   );
@@ -83,12 +82,15 @@ export default {
     try {
       response = await fetch(upstream.toString(), init);
     } catch (error) {
-      return wakingUp(request, error && error.message);
+      // The cause stays in the Worker log: a fetch failure can name the internal
+      // host, and the caller only needs to know the API is starting.
+      console.warn('upstream fetch failed', error);
+      return wakingUp(request);
     }
 
     // 502/503 come from Render's edge before the instance is ready.
     if (response.status === 502 || response.status === 503) {
-      return wakingUp(request, 'render ' + response.status);
+      return wakingUp(request);
     }
 
     // fetch() already decoded the body: passing these through would make the

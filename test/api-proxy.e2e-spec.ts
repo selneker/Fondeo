@@ -86,4 +86,22 @@ describe('fondeo-api proxy Worker (e2e)', () => {
     expect(forwarded?.get('x-forwarded-for')).toBeNull();
     expect(forwarded?.get('x-real-ip')).toBeNull();
   });
+
+  it('keeps the upstream failure cause out of the 503 body', async () => {
+    globalThis.fetch = (async () => {
+      throw new Error('getaddrinfo ENOTFOUND internal-render-host');
+    }) as typeof globalThis.fetch;
+    const warn = jest.spyOn(console, 'warn').mockImplementation(() => undefined);
+
+    const worker = loadWorker();
+    const response = await worker.fetch(new Request('https://api.fondeo.store/v1/billing/plans'), ENV);
+    const body = (await response.json()) as Record<string, unknown>;
+
+    expect(response.status).toBe(503);
+    expect(body.code).toBe('API_WAKING_UP');
+    expect(body).not.toHaveProperty('upstreamError');
+    expect(JSON.stringify(body)).not.toContain('internal-render-host');
+    expect(warn).toHaveBeenCalled();
+    warn.mockRestore();
+  });
 });
