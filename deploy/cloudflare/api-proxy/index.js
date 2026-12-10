@@ -15,7 +15,6 @@
 const ALLOWED_ORIGINS = new Set([
   'https://fondeo.store',
   'https://www.fondeo.store',
-  'https://fondeo.selnekerdino.workers.dev',
   'http://localhost:5173',
   'http://localhost:3000',
 ]);

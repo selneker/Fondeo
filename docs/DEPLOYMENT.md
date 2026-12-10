@@ -267,6 +267,21 @@ The API is public at `https://api.fondeo.store` through the `fondeo-api` Worker;
 backend itself runs on Render behind it. `PANEL_URL` and `CORS_ORIGINS` must list the
 panel origins (`https://fondeo.store`, `https://www.fondeo.store`).
 
+**Security headers and second origin.** `frontend/_headers` carries HSTS, `nosniff`,
+`X-Frame-Options: DENY`, the anti-framing CSP, `Referrer-Policy` and
+`Permissions-Policy`; static assets apply it, nothing else has to run. `_headers` is
+read by `wrangler` 4.x at upload time, not at request time: verify with
+`curl -sI https://fondeo.store` after a deploy. If the deployed wrangler ignores it
+(the five headers are absent while `Wrangler` reports `No keys matched` for the file),
+fall back to `"run_worker_first": true` in `wrangler.jsonc` with a minimal Worker that
+copies the same headers onto `env.ASSETS.fetch(request)` — do not silently drop them.
+
+`workers_dev: false` on both Workers removes the `*.workers.dev` hostnames: neither the
+panel nor the proxy is reachable off its zone any more, which is why
+`fondeo.selnekerdino.workers.dev` is also absent from the proxy's `ALLOWED_ORIGINS`.
+Re-enable it temporarily only with an explicit `wrangler deploy` on a throwaway
+environment, never on the production Worker.
+
 > The zone is `fondeo.store` (the task/`config.js` value). Older sections of this file still
 > refer to `fondeo.app`; they are out of scope for the frontend rollout and are updated
 > separately.

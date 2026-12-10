@@ -2,7 +2,10 @@
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "fondeo",
   "compatibility_date": "2026-12-09",
-  "workers_dev": true,
+  // The panel is reached only through fondeo.store / www.fondeo.store. The
+  // *.workers.dev hostname has no zone rules (no WAF, no cache rules), so it is
+  // disabled rather than left as a second, unmanaged entry point.
+  "workers_dev": false,
   "assets": {
     "directory": "./frontend",
     "not_found_handling": "single-page-application"

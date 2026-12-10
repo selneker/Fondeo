@@ -3,6 +3,8 @@
   "name": "fondeo-api",
   "main": "index.js",
   "compatibility_date": "2026-12-09",
+  // api.fondeo.store is the only hostname this Worker must answer on.
+  "workers_dev": false,
   "routes": [
     {
       "pattern": "api.fondeo.store",
