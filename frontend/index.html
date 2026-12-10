@@ -1159,7 +1159,7 @@ body:not(.mode-panel) .foot__bar{margin-top:48px;border-color:#E0DDDC;color:#676
 
 /* Inputs use shared Fondeo --r-md; OTP remains --r-control. */
 input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):not([type="submit"]):not([type="button"]):not([type="reset"]):not([type="hidden"]),select,textarea{border-radius:var(--r-md)}
-.otp input{border-radius:var(--r-control)}
+.otp input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):not([type="submit"]):not([type="button"]):not([type="reset"]):not([type="hidden"]){border-radius:var(--r-control)}
 
 @media(max-width:900px){
  body:not(.mode-panel) .sec__head{grid-template-columns:minmax(0,1fr);gap:18px}
