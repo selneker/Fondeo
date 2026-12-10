@@ -165,7 +165,10 @@ La branche `production` ne doit jamais servir de bac à sable.
 
 ## 4. GitHub
 
-- `main` : tête `fbcc3f0` (2026-12-10T15:43Z). Aucune PR ouverte.
+- `main` : tête `fbcc3f0` (2026-12-10T15:43Z). Aucune PR ouverte à l'heure du
+  constat (17:00Z). Trois PR de documentation ont ensuite été ouvertes le même jour
+  (#86 état de l'infra, #87 calendrier d'ouverture, #88 durée des invitations) ;
+  aucune n'est fusionnée.
 - PR fusionnées le 2026-12-10 : #82 Topups/Réglages (15:38Z), #83 panel Graphite unifié
   (13:06Z), #84 catalogue Expand Card (15:37Z), #85 Facturation (15:43Z).
 - CI `main` sur `fbcc3f0` : `Typecheck and unit tests` = success, `End-to-end tests
