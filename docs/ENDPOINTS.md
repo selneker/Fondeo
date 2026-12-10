@@ -8,7 +8,7 @@ Base URL: `/v1` (health and docs are outside the prefix).
 
 | Mode | How | Used by |
 | --- | --- | --- |
-| Session | `fondeo_session` httpOnly cookie, or `Authorization: Bearer <sessionToken>` | panel |
+| Session | `fondeo_session` httpOnly cookie (never returned in a body) | panel |
 | API key | `x-api-key: fk_...` | Pro integrations |
 | Organization | optional `x-organization-id: <orgId>` | users with several memberships |
 | Idempotency | `Idempotency-Key` header or `idempotencyKey` body field | order creation |
@@ -168,9 +168,9 @@ Content-Type: application/json
 }
 ```
 
-`201` returns the public user, the organization, the trial subscription, the session (`sessionToken`,
-`expiresAt`), and `emailVerificationSent`. The session cookie is set in the same response. In non-production the
-verification token is also returned to make local testing possible.
+`201` returns the public user, the organization, the trial subscription and `emailVerificationSent`. The session
+token is **not** in the body: it is delivered only as the httpOnly `fondeo_session` cookie set on this response. In
+non-production the verification token is also returned to make local testing possible.
 
 ### Login
 
@@ -181,7 +181,8 @@ Content-Type: application/json
 { "email": "owner@shop.mg", "password": "a-strong-password" }
 ```
 
-`200` returns `user`, `memberships`, `session`. Throttled after 10 failed attempts per email+IP in 15 minutes.
+`200` returns `user` and `memberships`; the session token is set as the httpOnly `fondeo_session` cookie and never
+returned in the body. Throttled after 10 failed attempts per email+IP in 15 minutes.
 
 ### Checkout
 
