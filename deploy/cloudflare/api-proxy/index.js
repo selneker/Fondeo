@@ -63,6 +63,10 @@ export default {
     headers.delete('x-real-ip');
     const clientIp = request.headers.get('cf-connecting-ip');
     if (clientIp) headers.set('x-forwarded-for', clientIp);
+    // Marks the request as having gone through this Worker: the API refuses
+    // calls that reach the Render origin directly without this token.
+    if (env.ORIGIN_TOKEN) headers.set('x-origin-token', env.ORIGIN_TOKEN);
+    else headers.delete('x-origin-token');
 
     const init = { method: request.method, headers, redirect: 'manual' };
     if (request.method !== 'GET' && request.method !== 'HEAD') {

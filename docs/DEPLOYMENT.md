@@ -285,6 +285,27 @@ The API is public at `https://api.fondeo.store` through the `fondeo-api` Worker;
 backend itself runs on Render behind it. `PANEL_URL` and `CORS_ORIGINS` must list the
 panel origins (`https://fondeo.store`, `https://www.fondeo.store`).
 
+**Origin token (second entry point closed).** `fondeo-api.onrender.com` serves the same
+instance and the same database without the zone's WAF and rate limits. The API refuses
+any request whose raw `Host` ends in `.onrender.com` unless it carries a valid
+`x-origin-token`; `/health` and `/health/ready` stay open for the keepalive cron. The
+gate is only active once `ORIGIN_TOKEN` is set on the API, so a missing secret cannot
+take production down. Deploy in this order, never the reverse:
+
+1. generate one random value and store it in both places (Render → Environment →
+   `ORIGIN_TOKEN`; then `cd deploy/cloudflare/api-proxy && npx wrangler secret put ORIGIN_TOKEN`);
+2. deploy the **Worker** (`npx wrangler deploy` in `deploy/cloudflare/api-proxy`) — it
+   now marks every request with the token;
+3. redeploy or restart the **API** on Render so it starts enforcing the gate.
+
+Check, in this order: `curl -s -o /dev/null -w '%{http_code}' https://api.fondeo.store/v1/billing/plans`
+→ `200`, `curl -s -o /dev/null -w '%{http_code}' https://fondeo-api.onrender.com/health`
+→ `200`, `curl -s -o /dev/null -w '%{http_code}' https://fondeo-api.onrender.com/v1/billing/plans`
+→ `403`. Before enforcing, make sure every provider callback (Shop2Topup, Polar,
+LemonSqueezy) is registered on `https://api.fondeo.store` and none on the Render
+hostname: a callback aimed at `onrender.com` starts failing with `403` the moment the
+API is restarted with the token.
+
 **Security headers and second origin.** `frontend/_headers` carries HSTS, `nosniff`,
 `X-Frame-Options: DENY`, the anti-framing CSP, `Referrer-Policy` and
 `Permissions-Policy`; static assets apply it, nothing else has to run. `_headers` is

@@ -30,6 +30,10 @@ const envSchema = z
     TRUST_PROXY: optionalBoolean,
     LOG_LEVEL: z.enum(['trace', 'debug', 'info', 'warn', 'error', 'fatal']).default('info'),
 
+    // Shared secret marking traffic that went through the Cloudflare Worker. When set,
+    // requests hitting the Render origin directly (*.onrender.com) are refused.
+    ORIGIN_TOKEN: optionalString,
+
     DATABASE_URL: z.string().min(1, 'DATABASE_URL is required'),
     REDIS_URL: optionalString,
     CACHE_DRIVER: z.enum(['memory', 'redis']).default('memory'),
@@ -217,6 +221,7 @@ export type AppConfig = Readonly<{
   corsOrigins: string[];
   trustProxyHops: number;
   logLevel: string;
+  originToken: string | undefined;
   databaseUrl: string;
   redisUrl: string | undefined;
   cacheDriver: 'memory' | 'redis';
@@ -284,6 +289,7 @@ export function loadConfig(source: NodeJS.ProcessEnv = process.env): AppConfig {
       .filter(Boolean),
     trustProxyHops: env.TRUST_PROXY_HOPS ?? (env.TRUST_PROXY ? 1 : 0),
     logLevel: env.LOG_LEVEL,
+    originToken: env.ORIGIN_TOKEN,
     databaseUrl: env.DATABASE_URL,
     redisUrl: env.REDIS_URL,
     cacheDriver: env.CACHE_DRIVER,
