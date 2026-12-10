@@ -93,42 +93,45 @@ export class InvitationsService implements OnModuleInit {
       return { sent: 0 };
     }
 
-    const entries = await this.prisma.waitlistEntry.findMany({
-      where: {
-        status: 'PENDING',
-        unsubscribedAt: null,
-        prospectionStep: { lt: PROSPECTION_SCHEDULE_DAYS.length },
-      },
-      orderBy: { createdAt: 'asc' },
-      take: PROSPECTION_MAX_PER_RUN,
-    });
-
     let sent = 0;
-    for (const entry of entries) {
-      const step = entry.prospectionStep;
-      const elapsedDays = Math.floor((now.getTime() - entry.createdAt.getTime()) / DAY_MS);
-      if (elapsedDays < PROSPECTION_SCHEDULE_DAYS[step]) continue;
-
-      const claimed = await this.prisma.waitlistEntry.updateMany({
-        where: { id: entry.id, prospectionStep: step, unsubscribedAt: null },
-        data: { prospectionStep: step + 1, lastProspectionAt: now },
+    // One query per step, so more than 100 entries cannot starve the newest ones.
+    for (let step = 0; step < PROSPECTION_SCHEDULE_DAYS.length; step += 1) {
+      const dueBefore = new Date(now.getTime() - PROSPECTION_SCHEDULE_DAYS[step] * DAY_MS);
+      const entries = await this.prisma.waitlistEntry.findMany({
+        where: {
+          status: 'PENDING',
+          unsubscribedAt: null,
+          prospectionStep: step,
+          createdAt: { lte: dueBefore },
+        },
+        orderBy: { createdAt: 'asc' },
+        take: PROSPECTION_MAX_PER_RUN - sent,
       });
-      if (claimed.count !== 1) continue;
 
-      try {
-        await this.mail.send(this.prospectionMessage(entry, step));
-        sent += 1;
-      } catch (error) {
-        await this.prisma.waitlistEntry.updateMany({
-          where: { id: entry.id, prospectionStep: step + 1 },
-          data: { prospectionStep: step },
+      for (const entry of entries) {
+        // Claim the step before sending: two instances cannot both send it.
+        const claimed = await this.prisma.waitlistEntry.updateMany({
+          where: { id: entry.id, prospectionStep: step, status: 'PENDING', unsubscribedAt: null },
+          data: { prospectionStep: step + 1, lastProspectionAt: now },
         });
-        this.logger.error(
-          `Prospection email ${step + 1} failed for entry ${entry.id}: ${
-            error instanceof Error ? error.message : String(error)
-          }`,
-        );
+        if (claimed.count !== 1) continue;
+
+        try {
+          await this.mail.send(this.prospectionMessage(entry, step));
+          sent += 1;
+        } catch (error) {
+          await this.prisma.waitlistEntry.updateMany({
+            where: { id: entry.id, prospectionStep: step + 1 },
+            data: { prospectionStep: step },
+          });
+          this.logger.error(
+            `Prospection email ${step + 1} failed for entry ${entry.id}: ${
+              error instanceof Error ? error.message : String(error)
+            }`,
+          );
+        }
       }
+      if (sent >= PROSPECTION_MAX_PER_RUN) break;
     }
 
     if (sent > 0) this.logger.log(`Prospection: ${sent} email(s) sent`);

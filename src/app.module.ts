@@ -51,8 +51,11 @@ import { WebhooksModule } from './webhooks/webhooks.module';
           remove: true,
         },
         autoLogging: {
+          // The signed unsubscribe token travels in the query string: never log this URL.
           ignore: (request: { url?: string }) =>
-            request.url === '/health' || request.url === '/health/ready',
+            request.url === '/health' ||
+            request.url === '/health/ready' ||
+            (request.url?.startsWith('/v1/waitlist/unsubscribe') ?? false),
         },
       },
     }),
