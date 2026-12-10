@@ -235,7 +235,7 @@
   <main class="scene">
     <section class="hero" aria-labelledby="hero-title">
       <h1 id="hero-title">La BETA Fondeo arrive bientôt.</h1>
-      <p class="description">Laissez votre e-mail pour être informé du lancement et des prochaines mises à jour.</p>
+      <p class="description">Laissez votre e-mail pour être informé du lancement, des prochaines mises à jour et de nos offres.</p>
       <form class="signup" id="waitlist-form" novalidate>
         <div class="field-shell" id="field-shell">
           <input class="email" id="wl-email" name="email" type="email" inputmode="email" autocomplete="email" enterkeyhint="send" maxlength="254" placeholder="you@company.com" aria-label="Votre adresse e-mail" aria-describedby="form-note" required>
@@ -244,7 +244,7 @@
             <svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M4 10h11m-4-4 4 4-4 4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
           </button>
         </div>
-        <p class="form-note" id="form-note" role="status" aria-live="polite">Un e-mail au lancement. Les mises à jour importantes. Rien de plus.</p>
+        <p class="form-note" id="form-note" role="status" aria-live="polite">Un e-mail au lancement, les mises à jour importantes et nos offres. Rien d'autre.</p>
       </form>
       <div class="proof" aria-label="Liste d’attente Fondeo">
         <span class="proof-avatars" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
@@ -273,7 +273,7 @@
       function clearError() {
         shell.classList.remove('invalid');
         note.className = 'form-note';
-        note.textContent = 'Un e-mail au lancement. Les mises à jour importantes. Rien de plus.';
+        note.textContent = 'Un e-mail au lancement, les mises à jour importantes et nos offres. Rien d\'autre.';
         email.removeAttribute('aria-invalid');
       }
       function validEmail() {
