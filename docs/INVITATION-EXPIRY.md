@@ -26,6 +26,10 @@ Un code est à usage unique, stocké **haché** (`sha256`, jamais en clair), li�
 l'e-mail s'il est renseigné, et **révocable** avant usage
 (`src/invitations/invitations.service.ts:40-58`, `:93-108`).
 
+> **À ne pas confondre** : l'**essai gratuit** passe à 7 jours (PR #89) et commence à
+> l'inscription ; la **validité du code** commence à sa création. Ce sont deux horloges
+> indépendantes.
+
 ## 2. Calcul des dates
 
 Contrainte : **aucune expiration avant le 28 décembre 2026**.
