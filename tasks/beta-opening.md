@@ -6,10 +6,15 @@ l'agent**, aucun secret lu, écrit ou commité.
 
 ## Décisions
 
-- Trois PR indépendantes, toutes coupées depuis `main` (`fbcc3f0`) :
+- Cinq PR indépendantes, toutes coupées depuis `main` (`fbcc3f0`) :
   1. `docs/infra-state-refresh` — état réel de l'infrastructure et des portes §11.
   2. `docs/beta-opening-checklist` — calendrier 14 → 21 décembre + exploitations.
   3. `docs/invitation-expiry` — durée de vie des codes d'invitation.
+  4. `feat/trial-7-days` — essai gratuit ramené à 7 jours (seed + copie).
+  5. `feat/waitlist-consent-copy` — consentement explicite pour les offres.
+- Développement continu après le 14 : les règles de release remplacent le gel.
+  L'automatisation de la prospection est planifiée (annexe I de la PR 2) pour la
+  semaine du 15 au 21, avec tests et feature flag.
 - L'agent constate en lecture seule ; Render, Cloudflare, Neon, Resend et GitHub restent
   des gestes fondateur documentés.
 - La prospection de la liste d'attente est **opérationnelle** (pas de nouveau code) : le
