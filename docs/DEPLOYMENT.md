@@ -33,7 +33,7 @@ bucket for this deployment.
 | PostgreSQL | on the same VPS, or Neon Free | €0 |
 | Redis | on the same VPS, or Upstash Free | €0 |
 | Cloudflare | Free plan + Tunnel | €0 |
-| Panel | Cloudflare Pages (static front) | €0 |
+| Panel | Cloudflare Worker, static assets (see §5) | €0 |
 
 ## Blocking prerequisites
 
@@ -206,7 +206,7 @@ curl -s  https://api.fondeo.app/health/ready
 curl -sI https://api.fondeo.app/docs | grep -i 'HTTP/'   # expect 404 in production (docs disabled)
 ```
 
-## 5. Panel (Cloudflare Pages)
+## 5. Panel (Cloudflare Worker, static assets)
 
 The panel lives in this repository, in `frontend/`: one static HTML app (the landing and
 the panel share `frontend/index.html`), client-side routing on the URL hash (`#/…`), and
@@ -215,29 +215,57 @@ the panel share `frontend/index.html`), client-side routing on the URL hash (`#/
 - Entry point: `frontend/index.html`
 - API base: `frontend/config.js` sets `window.FONDEO_API_BASE`
   (`https://api.fondeo.store/v1` in production, `http://localhost:3000/v1` locally).
-- No `_redirects` needed: the app routes on the hash, and Pages serves `index.html` for `/`.
+- Hosting: **Worker `fondeo`**, not Pages. `wrangler.jsonc` serves `./frontend` as
+  static assets with `not_found_handling: single-page-application` and owns two zone
+  routes (`fondeo.store/*`, `www.fondeo.store/*`). There is no Pages project: a
+  `wrangler pages deploy` against a `fondeo` Pages project fails with
+  `Authentication error [code: 10000]`.
+- The separate Worker `fondeo-api` (`deploy/cloudflare/api-proxy`) proxies
+  `api.fondeo.store` to Render and refreshes it on a cron.
 
-Pages project settings:
+### Deployment path: GitHub Actions (Option B)
 
-| Setting | Value |
+`.github/workflows/deploy-panel.yml` deploys the panel with `wrangler deploy` on every
+push to `main` that touches `frontend/**` or `wrangler.jsonc`, and on manual dispatch.
+It needs two repository secrets:
+
+| Secret | Scope |
 | --- | --- |
-| Framework preset | None |
-| Build command | *(empty)* |
-| Build output directory | `frontend` |
-| Production branch | `main` |
-| Production domain | `fondeo.store` |
+| `CLOUDFLARE_API_TOKEN` | *Workers Scripts: Edit* + *Workers Routes: Edit* |
+| `CLOUDFLARE_ACCOUNT_ID` | `25ffb9b6072c18aa293f7c1b53d37041` |
 
-Deploy through the Pages Git integration, or manually:
+Missing secrets do not fail the run: the workflow warns, posts a step summary and
+deploys nothing.
+
+**One-time switch, in the dashboard** (founder): Workers & Pages → `fondeo` →
+Settings → Build → **disable the Git integration**. The Cloudflare "Workers Builds"
+check then disappears from pull requests and GitHub Actions is the only deployer.
+Keeping both enabled is harmless (double `wrangler deploy` of the same assets) but
+leaves a red, non-actionable check on every PR.
+
+If the integration is kept instead, its **deploy command must stay empty**: Cloudflare
+then runs `wrangler deploy` on `main` and `wrangler versions upload` on other branches.
+A custom `wrangler deploy` command is replayed verbatim on pull request branches and
+fails there (it cannot deploy to production from a non-production branch), while a
+`wrangler pages deploy` command fails everywhere because there is no Pages project.
+
+Manual deploy (what the workflow runs):
 
 ```bash
-npx wrangler pages project create fondeo-panel --production-branch main
-npx wrangler pages deploy frontend --project-name fondeo-panel --branch main       # production
-npx wrangler pages deploy frontend --project-name fondeo-panel --branch "$BRANCH"  # preview per PR
+git checkout main && git pull
+npx wrangler@4 deploy
+curl -s https://fondeo.store/ | grep -c 'fondeo_session'   # sanity: current panel
 ```
 
-The API stays private and undeployed for now: do **not** create an `api.fondeo.store` DNS
-record until the backend is hosted. When it is, set `PANEL_URL` and `CORS_ORIGINS` on the
-API to the Pages domain (`https://fondeo.store`).
+Prefer `wrangler versions upload` for a preview without touching production traffic:
+
+```bash
+npx wrangler@4 versions upload   # prints a *.workers.dev preview URL
+```
+
+The API is public at `https://api.fondeo.store` through the `fondeo-api` Worker; the
+backend itself runs on Render behind it. `PANEL_URL` and `CORS_ORIGINS` must list the
+panel origins (`https://fondeo.store`, `https://www.fondeo.store`).
 
 > The zone is `fondeo.store` (the task/`config.js` value). Older sections of this file still
 > refer to `fondeo.app`; they are out of scope for the frontend rollout and are updated
