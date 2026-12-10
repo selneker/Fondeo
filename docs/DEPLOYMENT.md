@@ -198,6 +198,24 @@ Dashboard settings (zone `fondeo.app`):
   3. Never set a value higher than the real number of proxies: each extra hop lets a client
      spoof its IP through `X-Forwarded-For`.
 
+  **After the proxy rewrite (API hardening).** The `fondeo-api` Worker now strips the
+  client's `X-Forwarded-For` / `X-Real-IP` and sends `X-Forwarded-For:
+  CF-Connecting-IP`, so the audited IP is always derived from the edge, never from the
+  caller. The number of hops however depends on Render's own edge (Worker → Render
+  proxy → app), which is not observable from this repository: keep the deployed value
+  (`TRUST_PROXY_HOPS=1`) until it is measured, then compare what the app stored with
+  the public IP of the tester:
+
+  ```sql
+  -- after one login from a known connection
+  select ip, "userAgent", "createdAt" from sessions order by "createdAt" desc limit 1;
+  select ip, action, "createdAt" from audit_logs order by "createdAt" desc limit 1;
+  ```
+
+  A private/edge address means one hop too few (raise it by one and repeat); the
+  tester's own public IP means the value is right. Changing it without this measurement
+  is what let a forged header win before: do not guess.
+
 Verification from outside:
 
 ```bash

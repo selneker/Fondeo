@@ -1,3 +1,4 @@
+/* global Headers, Response, URL, fetch */
 /**
  * Thin reverse proxy for api.fondeo.store -> the Render web service.
  *
@@ -55,6 +56,13 @@ export default {
 
     const headers = new Headers(request.headers);
     headers.set('host', upstream.host);
+    // The client's own X-Forwarded-For / X-Real-IP are dropped: forwarding them
+    // would let a caller pick both its rate-limit key and the IP written to the
+    // audit log. Only the edge knows the real peer, so it sets the header itself.
+    headers.delete('x-forwarded-for');
+    headers.delete('x-real-ip');
+    const clientIp = request.headers.get('cf-connecting-ip');
+    if (clientIp) headers.set('x-forwarded-for', clientIp);
 
     const init = { method: request.method, headers, redirect: 'manual' };
     if (request.method !== 'GET' && request.method !== 'HEAD') {
