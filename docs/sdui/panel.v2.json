@@ -1,7 +1,7 @@
 {
-  "schema": "fondeo.sdui/v1",
-  "version": 1,
-  "generatedAt": "2026-12-09",
+  "schema": "fondeo.sdui/v2",
+  "version": 2,
+  "generatedAt": "2026-12-10",
   "app": {
     "name": "Fondeo Panel",
     "apiBase": "/v1",
@@ -312,10 +312,8 @@
         { "key": "status", "format": "status" },
         { "key": "source" }
       ], "rowActions": [
-        { "label": "Open", "navigate": "/orders/$row.id" },
-        { "label": "Retry", "when": "row.status === 'FAILED'", "action": "retry-order" }
+        { "label": "Open", "navigate": "/orders/$row.id" }
       ] }],
-      "actions": [{ "id": "retry-order", "method": "POST", "path": "/orders/$row.id/retry", "confirm": "Re-queue this failed order?", "onSuccess": [{ "invalidate": ["orders"] }, { "toast": "Order re-queued" }] }],
       "filters": [
         { "name": "status", "type": "select", "optionsFrom": "enums.OrderStatus" },
         { "name": "gameCode", "type": "game-select" },
@@ -374,7 +372,7 @@
       "auth": "session",
       "data": [{ "key": "order", "method": "GET", "path": "/orders/$route.id", "poll": { "while": "['PENDING','PROCESSING'].includes(order.status)", "everySeconds": 5, "stopAfterSeconds": 600 } }],
       "ui": [
-        { "type": "page-header", "title": "Order {{order.id}}", "subtitle": "{{order.gameCode}} · {{order.playerId}}", "actions": [{ "label": "Retry", "when": "order.status === 'FAILED'", "action": "retry" }] },
+        { "type": "page-header", "title": "Order {{order.id}}", "subtitle": "{{order.gameCode}} · {{order.playerId}}" },
         { "type": "detail", "sections": [
           { "title": "Status", "fields": [
             { "label": "Status", "bind": "order.status", "format": "status" }, { "label": "Attempts", "bind": "order.attempts" }, { "label": "Poll attempts", "bind": "order.pollAttempts" },
@@ -391,8 +389,7 @@
           ] }
         ] },
         { "type": "timeline", "source": "order", "items": [{ "at": "order.createdAt", "title": "Created" }, { "at": "order.completedAt", "title": "Settled", "tone": "status" }] }
-      ],
-      "actions": [{ "id": "retry", "method": "POST", "path": "/orders/$route.id/retry", "confirm": "Re-queue this order?", "onSuccess": [{ "invalidate": ["order"] }] }]
+      ]
     },
     {
       "id": "settings.profile",
@@ -672,8 +669,11 @@
     "Treat every list as paginated, even when the first response fits on one page"
   ],
   "versioning": {
-    "policy": "additive only inside v1; removing or renaming a screen/action requires schema fondeo.sdui/v2",
+    "policy": "additive only inside v2; removing or renaming a screen/action requires schema fondeo.sdui/v3",
     "unknownKeys": "ignore",
-    "sourceOfTruth": "OpenAPI (/docs/openapi.json) for payload shapes; this file for UI semantics, gating and actions"
+    "sourceOfTruth": "OpenAPI (/docs/openapi.json) for payload shapes; this file for UI semantics, gating and actions",
+    "changelog": [
+      { "schema": "fondeo.sdui/v2", "date": "2026-12-10", "change": "Removed the Retry action from orders.list and orders.detail: POST /orders/:id/retry always answers 409 ORDER_NOT_RETRYABLE because every FAILED order is already refunded. Offer \"New order\" instead." }
+    ]
   }
 }
