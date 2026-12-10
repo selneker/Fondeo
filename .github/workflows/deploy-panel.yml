@@ -1,0 +1,83 @@
+name: Deploy panel
+
+# Option B: the panel is deployed by this workflow instead of the Cloudflare
+# "Workers Builds" Git integration. The integration is noisy (its preview builds
+# fail on every pull request and its check is not actionable), so it gets
+# disabled in the dashboard and `main` becomes the single deployment path.
+#
+# Requires two repository secrets:
+#   CLOUDFLARE_API_TOKEN  -> "Workers Scripts: Edit" (+ "Workers Routes: Edit")
+#   CLOUDFLARE_ACCOUNT_ID -> 25ffb9b6072c18aa293f7c1b53d37041
+# Missing secrets are not an error: the run succeeds with a warning and the step
+# summary says nothing was deployed.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'frontend/**'
+      - 'wrangler.jsonc'
+      - '.github/workflows/deploy-panel.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-panel
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: wrangler deploy (Worker fondeo)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check the Cloudflare credentials
+        id: creds
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          if [ -n "$CLOUDFLARE_API_TOKEN" ] && [ -n "$CLOUDFLARE_ACCOUNT_ID" ]; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          echo "ready=false" >> "$GITHUB_OUTPUT"
+          echo "::warning title=Deploy panel::CLOUDFLARE_API_TOKEN or CLOUDFLARE_ACCOUNT_ID is missing; the panel was not deployed."
+          {
+            echo "### Deploy panel — skipped"
+            echo ""
+            echo "Nothing was deployed: add the repository secrets"
+            echo "\`CLOUDFLARE_API_TOKEN\` (Workers Scripts: Edit) and \`CLOUDFLARE_ACCOUNT_ID\`."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/checkout@v4
+        if: steps.creds.outputs.ready == 'true'
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v4
+        if: steps.creds.outputs.ready == 'true'
+        with:
+          node-version: 22
+
+      - name: Deploy the panel
+        if: steps.creds.outputs.ready == 'true'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: npx --yes wrangler@4 deploy
+
+      - name: Confirm fondeo.store answers
+        if: steps.creds.outputs.ready == 'true'
+        run: |
+          for _ in 1 2 3 4 5 6; do
+            code=$(curl -s -o /dev/null -w '%{http_code}' "https://fondeo.store/?deploy=$GITHUB_RUN_ID") || code=000
+            if [ "$code" = "200" ]; then
+              echo "fondeo.store -> $code"
+              exit 0
+            fi
+            sleep 10
+          done
+          echo "::error title=Deploy panel::fondeo.store did not answer 200 after the deploy (last: $code)"
+          exit 1
