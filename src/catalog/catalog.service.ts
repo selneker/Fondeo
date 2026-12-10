@@ -1,7 +1,9 @@
-import { Injectable } from '@nestjs/common';
+import { Inject, Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.module';
 import { ProviderRegistry } from '../integrations/provider-registry';
+import { APP_CONFIG } from '../config/app-config.module';
+import type { AppConfig } from '../config/app-config';
 import { AppError, ERROR_CODES } from '../common/errors';
 import { paginated, paginationArgs } from '../common/pagination';
 
@@ -18,6 +20,7 @@ export class CatalogService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly registry: ProviderRegistry,
+    @Inject(APP_CONFIG) private readonly config: AppConfig,
   ) {}
 
   async listProducts(allowedGames: Map<string, { name: string }>, query: ProductQuery) {
@@ -62,7 +65,9 @@ export class CatalogService {
         currency: product.currency,
         price: product.price.toString(),
         minQuantity: product.minQuantity,
-        maxQuantity: product.maxQuantity,
+        // Advertise the cap the order endpoint actually enforces, so the panel never
+        // offers a quantity that would be rejected at checkout (ORDER_MAX_QUANTITY).
+        maxQuantity: Math.min(product.maxQuantity, this.config.orderMaxQuantity),
         available: product.available,
       })),
       total,

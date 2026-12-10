@@ -143,7 +143,8 @@
       "modal": { "props": ["title", "body", "confirm { label, action }", "cancelLabel"] },
       "secret-reveal": { "props": ["value", "warning", "acknowledgeLabel"] },
       "tabs": { "props": ["items[] { id, label }", "bind"] },
-      "empty-state": { "props": ["title", "message", "cta? { label, navigate }"] }
+      "empty-state": { "props": ["title", "message", "cta? { label, navigate }"] },
+      "expand-list": { "props": ["source", "component (designbookmark.com/motion/expand-card)", "springs { progress, detailFade, rise, opacity, scale } (stiffness damping, from shared tokens.css)", "row { title, subtitle, price, icon, thumbTitle }", "expanded[]", "inlinePlayerCheck { action, fields[], gate }", "rowActions[]"] }
     },
     "placeholders": {
       "$form.<field>": "value of a form field",
@@ -258,12 +259,22 @@
       ],
       "ui": [
         { "type": "tabs", "source": "games", "bind": "code", "label": "name", "disabledWhen": "!available" },
-        { "type": "table", "source": "products.data", "columns": [
-          { "key": "name" }, { "key": "price", "format": "money" }, { "key": "currency" }, { "key": "available", "format": "boolean" }, { "key": "syncedAt", "format": "date" }
-        ], "rowActions": [{ "label": "Order", "navigate": "/orders/new?productExternalId=$row.externalId&gameCode=$row.gameCode" }] },
+        { "type": "expand-list", "source": "products.data", "component": "designbookmark.com/motion/expand-card",
+          "springs": { "progress": "240 21", "detailFade": "260 28", "rise": "300 26", "opacity": "300 30", "scale": "300 26" },
+          "row": { "title": "name", "subtitle": "gameName", "price": { "key": "price", "format": "money" }, "icon": "keyline:gamepad", "thumbTitle": "gameName" },
+          "expanded": ["description", "chips: currency, minQuantity..maxQuantity, available"],
+          "inlinePlayerCheck": { "action": "verify-player", "fields": ["playerId", "server (requiredWhen gameCode == MOBILE_LEGENDS)", "quantity (within minQuantity..maxQuantity)"], "gate": "the buy action stays disabled until the check returns found = true; skipped when capability:canVerifyPlayers is false" },
+          "rowActions": [{ "label": "Acheter", "action": "create-order", "disabledWhen": "state.player.found !== true && capability:canVerifyPlayers" }] },
         { "type": "empty-state", "when": "products.data.length === 0", "title": "No products", "message": "The catalog is synchronized by the platform; try another game or search." }
       ],
-      "filters": [{ "name": "search", "type": "search" }]
+      "filters": [{ "name": "search", "type": "search" }],
+      "rules": [
+        "Click a row: the card rises to the top of the list and opens (Expand Card, designbookmark.com); click it again to fold it back",
+        "Player check and order both happen inside the expanded card, no navigation to /orders/new",
+        "The buy button stays disabled until the player check returns found = true (unless capability:canVerifyPlayers is false)",
+        "Quantity stays within the selected product minQuantity..maxQuantity",
+        "Any edit of the Player ID or the server resets the check and disables the buy button again"
+      ]
     },
     {
       "id": "player-checks",

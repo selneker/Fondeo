@@ -1404,7 +1404,7 @@ textarea { border-radius: var(--r-md); }
     }
     requestAnimationFrame(loop);
 
-    return { S: S, tune: tune, step: step, clamp: clamp, after: after, cancel: cancel, register: function (c) { comps.push(c); } };
+    return { S: S, tune: tune, step: step, clamp: clamp, after: after, cancel: cancel, register: function (c) { comps.push(c); return function () { var i = comps.indexOf(c); if (i > -1) comps.splice(i, 1); }; } };
   })();
 
   /* Dynamic Menu : largeur et hauteur ont chacune leur ressort, la hauteur un
@@ -2150,6 +2150,38 @@ textarea { border-radius: var(--r-md); }
 .stepper button:hover:not(:disabled) { color: var(--g-50); background: var(--g-700); }
 .stepper button:disabled { opacity: 0.4; cursor: not-allowed; }
 .stepper input[disabled] { color: var(--g-500); }
+
+/* -------- catalogue · liste « Expand Card » (designbookmark.com/motion/expand-card) --------
+   Composant du template reconstruit avec les couleurs, polices et rayons Fondeo
+   (Graphite). Les ressorts sont ceux du template (motion-src/expand-card/expand.js,
+   partagés par tokens.css) : progression p 240/21 · fondu des détails a 260/28 ·
+   montée y 300/26 · opacité o 300/30 · échelle s 300/26 (stiffness damping). */
+.xlist { position: relative; max-width: 40rem; margin: 1.6rem auto 0; }
+.xrow { position: absolute; left: 0; top: 0; width: 100%; height: 72px; border-radius: var(--r-lg); background: var(--card); border: 1px solid var(--line-soft); overflow: hidden; cursor: pointer; will-change: transform, height, opacity; }
+.xrow.is-open { cursor: default; box-shadow: var(--shadow); }
+.xrow:focus-visible { outline: 2px solid var(--focus-ink); outline-offset: 2px; }
+.xthumb { position: absolute; left: 12px; top: 12px; width: 48px; height: 48px; border-radius: var(--r-md); display: flex; align-items: center; gap: 12px; padding-left: 12px; overflow: hidden; will-change: width, height, border-radius; background: radial-gradient(120% 140% at 18% 12%, var(--g-700) 0%, transparent 62%), var(--g-800); border: 1px solid var(--line-soft); }
+.xthumb .ki { flex: none; color: var(--g-50); }
+.xthumb__name { font-family: var(--font-display); font-weight: 600; font-size: 1.05rem; letter-spacing: -0.01em; color: var(--g-50); white-space: nowrap; opacity: 0; will-change: opacity; }
+.xhead { position: absolute; left: 0; top: 0; will-change: transform; }
+.xt { font-family: var(--font-display); font-weight: 600; font-size: 1rem; line-height: 20px; white-space: nowrap; color: var(--ink); }
+.xs { font-size: 0.85rem; line-height: 18px; color: var(--g-400); white-space: nowrap; }
+.xprice { position: absolute; right: 16px; top: 0; font-family: var(--font-display); font-weight: 600; font-size: 1rem; color: var(--ink); will-change: transform; }
+.xmore { position: absolute; left: 16px; right: 16px; top: 176px; opacity: 0; will-change: transform, opacity; }
+.xdesc { font-size: 0.9rem; line-height: 1.5; color: var(--ink-soft); margin: 0 0 12px; }
+.xchips { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-bottom: 14px; }
+.xverif { border: 1px solid var(--g-700); background: var(--g-900); border-radius: var(--r-control); padding: 14px 16px 16px; }
+.xverif__title { display: flex; align-items: center; gap: 8px; font-weight: 600; font-size: 0.9rem; color: var(--ink); margin-bottom: 12px; }
+.xverif__title .ki { color: var(--g-400); }
+.xverif__grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 12px; }
+.xverif__grid .field { margin: 0; }
+.xbuy { display: flex; align-items: center; gap: 10px; margin-top: 12px; flex-wrap: wrap; }
+.xbuy__total { margin-left: auto; font-size: 0.9rem; color: var(--g-400); }
+.xbuy__total b { font-family: var(--font-display); color: var(--ink); font-weight: 600; }
+.xhelp { font-size: 0.78rem; color: var(--g-500); margin-top: 10px; }
+.xmore .msg { margin-top: 10px; }
+.xmore .pcheck { margin-top: 10px; }
+@media (max-width: 560px) { .xverif__grid { grid-template-columns: 1fr; } .xprice { right: 12px; } }
 
 /* ------------------------------------------------- bouton copier (Arc copy button) --- */
 .copybtn {
@@ -4043,16 +4075,39 @@ textarea { border-radius: var(--r-md); }
     return load();
   }
   /* ================================================================ écrans : catalogue === */
+  /* Ressorts du composant Expand Card : moteur partagé window.Motion (une seule
+     boucle rAF pour tout le document, au lieu d'un second moteur dédié). Les
+     constantes (stiffness damping) sont celles du template
+     (motion-src/shared/tokens.css) : progression 240/21 · fondu des détails
+     260/28 · montée 300/26 · opacité 300/30 · échelle 300/26.
+     prefers-reduced-motion ⇒ amortissement critique 2·√k, comme le template. */
+  var XMOTION = window.Motion;
+  var XREDUCE = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+  function xS(x, k, c) { var s = XMOTION.S(x, k, c); if (XREDUCE) s.c = 2 * Math.sqrt(k); return s; }
+
+  function moneyTimes(price, currency, qty) {
+    /* total en unités micro (6 décimales) : la convention money de
+       panel.v2.json (Decimal en chaîne) reste respectée, sans flottant */
+    var m = /^(-?)(\d+)(?:\.(\d+))?$/.exec(String(price != null ? price : ''));
+    if (!m) return '—';
+    var micro = Number(m[2]) * 1000000 + Number(((m[3] || '') + '000000').slice(0, 6));
+    if (m[1] === '-') micro = -micro;
+    var n = (micro * (qty || 0)) / 1000000;
+    try { return new Intl.NumberFormat(LOCALE, { style: 'currency', currency: currency || DEFAULT_CURRENCY }).format(n); }
+    catch (e) { return new Intl.NumberFormat('fr-FR', { style: 'currency', currency: currency || DEFAULT_CURRENCY }).format(n); }
+  }
+
     function screenCatalog(view, route, seq) {
       var ui = { gameCode: route.query.gameCode || '', search: route.query.search || '', page: 1, pageSize: 20 };
       view.innerHTML =
-        phead('Catalogue', 'Jeux activés pour votre organisation et produits synchronisés.') +
+        phead('Catalogue', 'Choisissez un jeu, ouvrez une offre : la vérification du joueur et l\'achat se font dans la carte.') +
+        '<div id="cat-gate"></div>' +
         '<div id="cat-tabs" class="ttabs" aria-label="Filtrer par jeu"></div>' +
         '<div class="filters">' +
         '<label class="field field--grow has-ico"><span class="field__label">Recherche</span>' +
         '<span class="field__wrap"><span class="field__ico">' + ki('search') + '</span>' +
         '<input id="cat-search" type="search" placeholder="Nom du produit…" value="' + esc(ui.search) + '" aria-label="Rechercher un produit"></span></label>' +
-        '</div><div id="cat-table"></div>';
+        '</div><div id="cat-list"></div>';
       var tabsEl = $('#cat-tabs');
       /* Onglets à pilule glissante (Arc Tabs, uiarc.dev/components/tabs) :
          la pastille se déplace vers le bouton actif par une transition
@@ -4074,30 +4129,318 @@ textarea { border-radius: var(--r-md); }
         }).join('');
         movePill();
       }
+
+      /* ------- liste « Expand Card » — designbookmark.com/motion/expand-card -------
+         Flow : le revendeur choisit un jeu (onglets) puis une offre ; la carte
+         cliquée monte en haut de la liste et s'ouvre (photo en bandeau, titre qui
+         glisse dessous, détails en fondu) pendant que les autres s'effacent.
+         La vérification du joueur et la commande se font dans la carte ouverte,
+         et « Acheter » reste désactivé tant que le joueur n'est pas vérifié. */
+      var ROW = 72, GAP = 8;
+      var listEl = null, rows = [], open = -1, stopEngine = null, cap = null;
+
+      function rowsHeight() { return rows.length ? rows.length * (ROW + GAP) - GAP : 0; }
+      function gateBuy(r) {
+        var verifNeeded = !cap || cap.canVerifyPlayers !== false;
+        var ok = r.checked && r.product.available !== false && (!cap || cap.canWrite !== false);
+        if (!verifNeeded) ok = r.product.available !== false && (!cap || cap.canWrite !== false);
+        if (ok) { r.buyBtn.removeAttribute('disabled'); r.buyBtn.removeAttribute('title'); }
+        else {
+          r.buyBtn.setAttribute('disabled', 'disabled');
+          if (r.product.available === false) r.buyBtn.setAttribute('title', 'Produit indisponible');
+          else if (cap && cap.canWrite === false) r.buyBtn.setAttribute('title', 'Abonnement inactif : renouvelez pour commander');
+          else r.buyBtn.setAttribute('title', 'Vérifiez d\'abord le joueur pour activer l\'achat');
+        }
+        /* note sous le bouton : plan sans vérification, ou abonnement inactif */
+        if (r.subnote) {
+          if (cap && cap.canVerifyPlayers === false) {
+            r.subnote.hidden = false;
+            r.subnote.textContent = 'La vérification de nom n\'est pas incluse dans votre abonnement : l\'achat reste direct.';
+          } else if (cap && cap.canWrite === false) {
+            r.subnote.hidden = false;
+            r.subnote.textContent = 'Votre abonnement est inactif : les nouvelles commandes sont bloquées.';
+          } else r.subnote.hidden = true;
+        }
+      }
+      function syncTotal(r) {
+        var q = parseInt(r.qty.value, 10) || 0;
+        r.total.textContent = moneyTimes(r.product.price, r.product.currency, q);
+      }
+      function stepQty(r, dir) {
+        var q = r.qty;
+        var n = (parseInt(q.value, 10) || 0) + (dir === '+' ? 1 : -1);
+        var min = q.min !== '' ? parseInt(q.min, 10) : 1;
+        var max = q.max !== '' ? parseInt(q.max, 10) : 100;
+        if (n < min) n = min;
+        if (n > max) n = max;
+        q.value = n;
+        r.idem = uuid4();
+        syncTotal(r);
+      }
+      function resetCheck(r) {
+        r.checked = false;
+        gateBuy(r);
+        r.player.innerHTML = '';
+        r.msg.textContent = ''; r.msg.className = 'msg';
+        r.idem = uuid4(); /* toute modification de la charge = nouvelle commande */
+      }
+      function serverValue(r) {
+        return r.server && r.server.type !== 'hidden' ? r.server.value.trim() : '';
+      }
+      function doVerify(r) {
+        var pid = r.pid.value.trim();
+        if (!pid || pid.length < 3) {
+          r.pid.setAttribute('aria-invalid', 'true');
+          var fe = r.pid.closest('.field');
+          if (fe) { var ex = fe.querySelector('.field__err'); if (ex) ex.textContent = 'Saisissez un Player ID (3 caractères minimum).'; }
+          r.pid.focus();
+          return;
+        }
+        r.pid.removeAttribute('aria-invalid');
+        var fe = r.pid.closest('.field');
+        if (fe) { var ex = fe.querySelector('.field__err'); if (ex) ex.textContent = ''; }
+        /* Le fournisseur exige un serveur/zone pour certains jeux (Mobile Legends) :
+           on bloque ici, avec l'erreur inline, au lieu d'un simple toast renvoyé par l'API. */
+        if (r.server && r.server.type !== 'hidden') {
+          var sf = r.server.closest('.field');
+          var se = sf ? sf.querySelector('.field__err') : null;
+          if (se) se.textContent = '';
+          if (!r.server.value.trim()) {
+            r.server.setAttribute('aria-invalid', 'true');
+            if (se) se.textContent = 'Le serveur / zone est requis pour ce jeu.';
+            r.server.focus();
+            return;
+          }
+          r.server.removeAttribute('aria-invalid');
+        }
+        var body = { gameCode: r.product.gameCode || ui.gameCode, playerId: pid };
+        var srv = serverValue(r);
+        if (srv) body.server = srv;
+        btnLoading(r.verifyBtn, true);
+        api('POST', '/player-checks', { body: body })
+          .then(function (res) {
+            if (seq !== state.renderSeq) return;
+            btnLoading(r.verifyBtn, false);
+            if (res.quota && res.quota.softLimitReached) toast('Quota de vérifications bientôt épuisé (' + res.quota.remaining + ' restantes).');
+            var ok = !!res.found;
+            r.player.innerHTML =
+              '<div class="pcheck pcheck--' + (ok ? 'ok' : 'ko') + '">' +
+              '<span class="pcheck__badge">' + ki(ok ? 'circle-check' : 'circle-x', 22) + '</span>' +
+              '<div style="flex:1;min-width:0"><div class="pcheck__name">' + (ok ? esc(res.nickname || 'Joueur confirmé') : 'Joueur introuvable') + '</div>' +
+              '<div class="pcheck__meta"><span>' + (res.cached ? 'lu depuis le cache' : 'interrogation directe') + '</span></div></div></div>';
+            r.checked = ok;
+            gateBuy(r);
+          })
+          .catch(function (err) {
+            if (seq !== state.renderSeq) return;
+            btnLoading(r.verifyBtn, false);
+            handleErr(err, {});
+          });
+      }
+      function doBuy(r) {
+        if (r.buyBtn.disabled) return;
+        var body = { gameCode: r.product.gameCode || ui.gameCode, productExternalId: r.product.externalId, playerId: r.pid.value.trim(), quantity: parseInt(r.qty.value, 10) || 1 };
+        var srv = serverValue(r);
+        if (srv) body.server = srv;
+        btnLoading(r.buyBtn, true);
+        api('POST', '/orders', { headers: { 'Idempotency-Key': r.idem }, body: body })
+          .then(function (res) {
+            if (seq !== state.renderSeq) return;
+            if (res.replayed) toast('Commande existante renvoyée (clé d\'idempotence rejouée).');
+            if (res.quota && res.quota.softLimitReached) toast('Quota de top-ups bientôt épuisé (' + res.quota.remaining + ' restantes).');
+            go('#/orders/' + encodeURIComponent(res.order.id));
+          })
+          .catch(function (err) {
+            if (seq !== state.renderSeq) return;
+            btnLoading(r.buyBtn, false);
+            if (err.code === 'IDEMPOTENCY_CONFLICT') r.idem = uuid4();
+            handleErr(err, {});
+          });
+      }
+      function show(i) {
+        open = i;
+        rows.forEach(function (r) {
+          var home = r.i * (ROW + GAP);
+          var isOpen = r.i === i;
+          /* carte repliée : détails hors du parcours clavier (inert) et role=button ;
+             carte ouverte : role=group, ses champs redeviennent atteignables */
+          r.more.inert = !isOpen;
+          r.el.setAttribute('role', isOpen ? 'group' : 'button');
+          if (isOpen) r.el.removeAttribute('aria-expanded');
+          else r.el.setAttribute('aria-expanded', 'false');
+          if (i < 0) {
+            r.p.t = 0; r.a.t = 0; r.y.t = home; r.o.t = 1; r.s.t = 1;
+            r.el.classList.remove('is-open'); r.el.style.zIndex = '';
+            return;
+          }
+          if (isOpen) {
+            r.p.t = 1; r.y.t = 0; r.o.t = 1; r.s.t = 1;
+            XMOTION.after(.16, function () { if (open === i && seq === state.renderSeq) r.a.t = 1; });
+            r.el.style.zIndex = 2;
+            r.el.classList.add('is-open');
+          } else {
+            r.a.t = 0; r.p.t = 0; r.o.t = 0; r.s.t = .94;
+            r.y.t = home + (r.i < i ? -24 : 24);
+            r.el.style.zIndex = 1;
+            r.el.classList.remove('is-open');
+          }
+        });
+        if (i >= 0) {
+          try { listEl.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' }); } catch (e) {}
+        }
+      }
+      function renderList(products) {
+        if (stopEngine) { stopEngine(); stopEngine = null; }
+        open = -1; rows = [];
+        var host = $('#cat-list');
+        listEl = document.createElement('div');
+        listEl.className = 'xlist';
+        listEl.style.height = '0px';
+        listEl.innerHTML = products.map(function (p, i) {
+          var ml = String(p.gameCode || '').toUpperCase() === 'MOBILE_LEGENDS';
+          var qtyMin = p.minQuantity != null ? p.minQuantity : 1;
+          var qtyMax = p.maxQuantity != null ? p.maxQuantity : 100;
+          return '<div class="xrow" role="button" tabindex="0" data-i="' + i + '" aria-expanded="false">' +
+            '<div class="xthumb">' + ki('gamepad', 24) + '<span class="xthumb__name">' + esc(p.gameName || p.gameCode || '') + '</span></div>' +
+            '<div class="xhead"><p class="xt">' + esc(p.name) + '</p>' +
+            '<p class="xs">' + esc(p.gameName || '') + (p.available === false ? ' · indisponible' : '') + '</p></div>' +
+            '<span class="xprice">' + fmtMoney(p.price, p.currency) + '</span>' +
+            '<div class="xmore" inert>' +
+              (p.description ? '<p class="xdesc">' + esc(p.description) + '</p>' : '') +
+              '<div class="xchips">' +
+                '<span class="bdg">' + esc(p.currency || DEFAULT_CURRENCY) + '</span>' +
+                '<span class="bdg">' + (qtyMin === qtyMax ? 'Quantité ' + esc(qtyMin) : 'Quantité ' + esc(qtyMin) + '–' + esc(qtyMax)) + '</span>' +
+                (p.available === false ? '<span class="bdg">Indisponible</span>' : '<span class="bdg bdg--success">Disponible</span>') +
+              '</div>' +
+              '<div class="xverif">' +
+                '<div class="xverif__title">' + ki('shield-check', 18) + ' Vérification du joueur</div>' +
+                '<div class="xverif__grid">' +
+                  '<label class="field has-ico"><span class="field__label">Player ID <span class="field__req">*</span></span>' +
+                  '<span class="field__wrap"><span class="field__ico">' + ki('user', 16) + '</span>' +
+                  '<input type="text" data-role="pid" minlength="3" maxlength="64" placeholder="ex. 12345678" aria-label="Player ID"></span>' +
+                  '<span class="field__err"></span></label>' +
+                  (ml ? '<label class="field has-ico"><span class="field__label">Serveur / zone <span class="field__req">*</span></span>' +
+                    '<span class="field__wrap"><span class="field__ico">' + ki('server', 16) + '</span>' +
+                    '<input type="text" data-role="server" placeholder="ex. 15748" aria-label="Serveur / zone"></span>' +
+                    '<span class="field__err"></span></label>'
+                    : '<input type="hidden" data-role="server">') +
+                  '<div class="field"><span class="field__label">Quantité</span>' +
+                    '<div class="stepper">' +
+                    '<button type="button" data-step="-" aria-label="Diminuer la quantité">' + ki('minus', 16) + '</button>' +
+                    '<input type="number" data-role="qty" min="' + qtyMin + '" max="' + qtyMax + '" value="' + qtyMin + '" inputmode="numeric" aria-label="Quantité">' +
+                    '<button type="button" data-step="+" aria-label="Augmenter la quantité">' + ki('plus', 16) + '</button>' +
+                    '</div><span class="field__err"></span></div>' +
+                '</div>' +
+                '<div class="xbuy">' +
+                  '<button type="button" class="btn btn--outline" data-role="verify">' + ki('search', 16) + ' Vérifier</button>' +
+                  '<button type="button" class="btn btn--primary" data-role="buy" disabled>' + ki('send', 16) + ' Acheter</button>' +
+                  '<span class="xbuy__total">Total <b data-role="total">' + moneyTimes(p.price, p.currency, qtyMin) + '</b></span>' +
+                '</div>' +
+                '<p class="msg" data-role="msg" role="status" aria-live="polite"></p>' +
+                '<div data-role="player"></div>' +
+                '<p class="xhelp" data-role="subnote" hidden></p>' +
+              '</div>' +
+            '</div>' +
+          '</div>';
+        }).join('');
+        host.innerHTML = '';
+        host.appendChild(listEl);
+        var pgnHost = document.createElement('div');
+        pgnHost.id = 'cat-pgn-host';
+        host.appendChild(pgnHost);
+        rows = $$('.xrow', listEl).map(function (el, i) {
+          return {
+            i: i, el: el, product: products[i],
+            thumb: $('.xthumb', el), thumbName: $('.xthumb__name', el),
+            head: $('.xhead', el), price: $('.xprice', el), more: $('.xmore', el),
+            pid: $('[data-role="pid"]', el), server: $('[data-role="server"]', el),
+            qty: $('[data-role="qty"]', el), total: $('[data-role="total"]', el),
+            msg: $('[data-role="msg"]', el), player: $('[data-role="player"]', el),
+            subnote: $('[data-role="subnote"]', el),
+            verifyBtn: $('[data-role="verify"]', el), buyBtn: $('[data-role="buy"]', el),
+            checked: false, idem: uuid4(),
+            p: xS(0, 240, 21), a: xS(0, 260, 28),
+            y: xS(i * (ROW + GAP), 300, 26),
+            o: xS(1, 300, 30), s: xS(1, 300, 26)
+          };
+        });
+        rows.forEach(function (r) {
+          gateBuy(r);
+          r.pid.addEventListener('input', function () { resetCheck(r); });
+          if (r.server) r.server.addEventListener('input', function () { resetCheck(r); });
+          r.qty.addEventListener('input', function () { r.idem = uuid4(); syncTotal(r); });
+        });
+        listEl.addEventListener('click', function (e) {
+          var row = e.target.closest('.xrow');
+          if (!row) return;
+          var r = rows[+row.getAttribute('data-i')];
+          var step = e.target.closest('.stepper [data-step]');
+          if (step) { stepQty(r, step.getAttribute('data-step')); return; }
+          if (e.target.closest('[data-role="verify"]')) { doVerify(r); return; }
+          if (e.target.closest('[data-role="buy"]')) { doBuy(r); return; }
+          if (e.target.closest('.xmore') || e.target.closest('input') || e.target.closest('label')) return;
+          show(open === r.i ? -1 : r.i);
+        });
+        listEl.addEventListener('keydown', function (e) {
+          if (e.key !== 'Enter' && e.key !== ' ') return;
+          if (e.target.closest('.xmore')) return;
+          var row = e.target.closest('.xrow');
+          if (!row || e.target !== row) return;
+          e.preventDefault();
+          var i = +row.getAttribute('data-i');
+          show(open === i ? -1 : i);
+        });
+        var H = xS(rowsHeight(), 300, 26);
+        stopEngine = XMOTION.register({
+          frame: function (dt) {
+            rows.forEach(function (r) { XMOTION.step(r.p, dt); XMOTION.step(r.a, dt); XMOTION.step(r.y, dt); XMOTION.step(r.o, dt); XMOTION.step(r.s, dt); });
+            XMOTION.step(H, dt);
+          },
+          render: function () {
+            if (seq !== state.renderSeq || !listEl) { if (stopEngine) { stopEngine(); stopEngine = null; } return; }
+            H.t = open < 0 ? rowsHeight() : 176 + rows[open].more.offsetHeight + 16;
+            listEl.style.height = Math.max(0, H.x).toFixed(0) + 'px';
+            var W = listEl.offsetWidth;
+            rows.forEach(function (r) {
+              var p = r.p.x, q = XMOTION.clamp(p, 0, 1);
+              var full = 176 + r.more.offsetHeight + 16;
+              r.el.style.height = (ROW + p * (full - ROW)).toFixed(2) + 'px';
+              r.el.style.transform = 'translateY(' + r.y.x.toFixed(2) + 'px) scale(' + r.s.x.toFixed(4) + ')';
+              r.el.style.opacity = XMOTION.clamp(r.o.x, 0, 1).toFixed(3);
+              r.el.style.pointerEvents = r.o.t > .5 ? 'auto' : 'none';
+              r.thumb.style.width = (48 + q * (W - 24 - 48)).toFixed(2) + 'px';
+              r.thumb.style.height = Math.max(48, 48 + p * 56).toFixed(2) + 'px';
+              r.thumb.style.borderRadius = (14 + q * 4).toFixed(2) + 'px';
+              r.head.style.transform = 'translate(' + (72 - 56 * q).toFixed(2) + 'px,' + (16 + 112 * p).toFixed(2) + 'px)';
+              r.price.style.transform = 'translateY(' + (26 + 106 * p).toFixed(2) + 'px)';
+              var a = XMOTION.clamp(r.a.x, 0, 1);
+              r.more.style.opacity = a.toFixed(3);
+              r.more.style.transform = 'translateY(' + ((1 - r.a.x) * 10).toFixed(2) + 'px)';
+              if (r.thumbName) r.thumbName.style.opacity = (a * .92).toFixed(3);
+            });
+          }
+        });
+      }
+
       function loadTable() {
-        $('#cat-table').innerHTML = '<div class="skl-rows"><i></i><i></i><i></i><i></i><i></i><i></i></div>';
+        $('#cat-list').innerHTML = '<div class="skl-rows"><i></i><i></i><i></i><i></i><i></i><i></i></div>';
         return api('GET', '/catalog/products', { query: { gameCode: ui.gameCode || undefined, search: ui.search || undefined, page: ui.page, pageSize: ui.pageSize } })
           .then(function (res) {
             if (seq !== state.renderSeq) return;
             var rows = (res && res.data) || [];
             var total = (res && res.meta && res.meta.total) || rows.length;
-            $('#cat-table').innerHTML =
-              '<div class="tmeta"><span><b>' + esc(total) + '</b> produit' + (total > 1 ? 's' : '') + (ui.gameCode ? ' · jeu filtré' : '') + '</span>' +
-              '<span class="muted">Synchronisation plateforme</span></div>' +
-              (rows.length === 0
-                ? '<div class="card"><div class="es"><span class="es__ico">' + ki('shopping-bag', 24) + '</span>' +
-                  '<b>Aucun produit</b><p>Le catalogue est synchronisé par la plateforme. Essayez un autre jeu ou une recherche.</p>' +
-                  '<a class="btn btn--outline" href="#/orders/new">Créer une commande</a></div></div>'
-                : '<div class="tblwrap"><table class="tbl"><thead><tr>' +
-                  '<th>Produit</th><th class="num">Prix</th><th>Devise</th><th>Disponible</th><th>Synchronisé</th><th></th>' +
-                  '</tr></thead><tbody>' + rows.map(function (p) {
-                    return '<tr><td class="wrap"><span style="display:inline-flex;align-items:center;gap:.5rem">' + ki('tag', 15) + esc(p.name) + '</span></td>' +
-                      '<td class="num" style="font-weight:600">' + fmtMoney(p.price, p.currency) + '</td>' +
-                      '<td>' + esc(p.currency || '—') + '</td><td>' + (p.available ? '<span class="bdg bdg--success">Oui</span>' : '<span class="bdg">Non</span>') + '</td>' +
-                      '<td style="color:var(--g-400)">' + fmtDate(p.syncedAt, false) + '</td>' +
-                      '<td><a class="rowact" href="#/orders/new?productExternalId=' + encodeURIComponent(p.externalId || '') + '&gameCode=' + encodeURIComponent(p.gameCode || '') + '">Commander ' + ki('arrow-right', 14) + '</a></td></tr>';
-                  }).join('') + '</tbody></table></div>') +
-              '<div id="cat-pgn-host"></div>';
+            var filtered = ui.gameCode ? ' · jeu filtré' : '';
+            $('#cat-list').innerHTML =
+              '<div class="tmeta"><span><b>' + esc(total) + '</b> offre' + (total > 1 ? 's' : '') + filtered + '</span>' +
+              '<span class="muted">Synchronisation plateforme</span></div>';
+            if (rows.length === 0) {
+              $('#cat-list').innerHTML +=
+                '<div class="card"><div class="es"><span class="es__ico">' + ki('shopping-bag', 24) + '</span>' +
+                '<b>Aucune offre</b><p>Le catalogue est synchronisé par la plateforme. Essayez un autre jeu ou une recherche.</p>' +
+                '<a class="btn btn--outline" href="#/orders/new">Créer une commande</a></div></div>';
+              return;
+            }
+            renderList(rows);
             if (res && res.meta) bindPagination($('#cat-pgn-host'), res.meta, function (p) { ui.page = p; loadTable(); });
           })
           .catch(function (err) { if (seq === state.renderSeq) handleErr(err, { view: view }); });
@@ -4118,6 +4461,19 @@ textarea { border-radius: var(--r-md); }
         if (seq !== state.renderSeq) { window.removeEventListener('resize', onResize); return; }
         movePill();
       });
+
+      function applyCaps() {
+        rows.forEach(gateBuy);
+      }
+      api('GET', '/subscriptions/current')
+        .then(function (sub) {
+          if (seq !== state.renderSeq) return;
+          state._subCache = sub;
+          cap = caps(sub);
+          if (!cap.canWrite) showBanner($('#cat-gate'), 'warning', 'Votre abonnement est inactif : les nouvelles commandes sont bloquées.', '#/billing/plans', 'Renouveler');
+          applyCaps();
+        })
+        .catch(function () { /* sans abonnement chargé, les erreurs remontent à l'achat */ });
       return gamesCache().then(function (games) {
         if (seq !== state.renderSeq) return;
         renderTabs(games || []);
@@ -4414,18 +4770,6 @@ textarea { border-radius: var(--r-md); }
       var products = [];
       var sub = null;
       var gameMap = {};
-      /* total estimé en unités micro (6 décimales) : pas de parsing flottant
-         intermédiaire, la convention money de panel.v2.json reste respectée */
-      function estTotal(p, qty) {
-        var m = /^(-?)(\d+)(?:\.(\d+))?$/.exec(String(p && p.price != null ? p.price : ''));
-        if (!m) return '—';
-        var frac6 = ((m[3] || '') + '000000').slice(0, 6);
-        var micro = Number(m[2]) * 1000000 + Number(frac6);
-        if (m[1] === '-') micro = -micro;
-        var n = (micro * (qty || 0)) / 1000000;
-        try { return new Intl.NumberFormat(LOCALE, { style: 'currency', currency: p.currency || DEFAULT_CURRENCY }).format(n); }
-        catch (e) { return new Intl.NumberFormat('fr-FR', { style: 'currency', currency: p.currency || DEFAULT_CURRENCY }).format(n); }
-      }
       function findProduct() {
         var id = $('#f-productExternalId') ? $('#f-productExternalId').value : '';
         for (var i = 0; i < products.length; i++) if (String(products[i].externalId) === String(id)) return products[i];
@@ -4438,7 +4782,7 @@ textarea { border-radius: var(--r-md); }
         $('#sum-product').textContent = p ? (p.name || '—') : '—';
         $('#sum-unit').textContent = p ? fmtMoney(p.price, cur) : '—';
         $('#sum-qty').textContent = String(q || 0);
-        $('#sum-total').textContent = p ? estTotal(p, q) : '—';
+        $('#sum-total').textContent = p ? moneyTimes(p.price, p.currency, q) : '—';
         var hp = $('#on-price');
         if (hp) hp.textContent = p ? (p.minQuantity != null || p.maxQuantity != null ? 'Entre ' + (p.minQuantity != null ? p.minQuantity : 1) + ' et ' + (p.maxQuantity != null ? p.maxQuantity : '∞') + ' pour ce produit' : '') : '';
       }
