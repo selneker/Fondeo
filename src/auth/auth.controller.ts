@@ -30,7 +30,7 @@ export class AuthController {
   @Public()
   @RateLimit({ points: 5, windowSeconds: 3600, by: 'ip' })
   @Post('register')
-  @ApiOperation({ summary: 'Create a user, organization and 14-day trial' })
+  @ApiOperation({ summary: 'Create a user, organization and 7-day trial' })
   async register(@Body() body: RegisterDto, @Req() request: Request, @Res({ passthrough: true }) response: Response) {
     const result = await this.auth.register(body, { ip: clientIp(request), userAgent: userAgent(request) });
     this.setSessionCookie(response, result.session.sessionToken, result.session.expiresAt);

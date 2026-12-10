@@ -13,11 +13,11 @@ const plans = [
   {
     code: 'TRIAL',
     name: 'Free trial',
-    description: '14 days to test the platform. Limited catalog and daily volumes.',
+    description: '7 days to test the platform. Limited catalog and daily volumes.',
     priceMonthly: new Prisma.Decimal(0),
     priceYearly: new Prisma.Decimal(0),
     currency: 'USD',
-    trialDays: 14,
+    trialDays: 7,
     maxGames: 4,
     dailyPlayerChecks: 25,
     dailyTopups: 10,
