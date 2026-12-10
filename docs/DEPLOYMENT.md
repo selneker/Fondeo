@@ -243,6 +243,12 @@ check then disappears from pull requests and GitHub Actions is the only deployer
 Keeping both enabled is harmless (double `wrangler deploy` of the same assets) but
 leaves a red, non-actionable check on every PR.
 
+If the integration is kept instead, its **deploy command must stay empty**: Cloudflare
+then runs `wrangler deploy` on `main` and `wrangler versions upload` on other branches.
+A custom `wrangler deploy` command is replayed verbatim on pull request branches and
+fails there (it cannot deploy to production from a non-production branch), while a
+`wrangler pages deploy` command fails everywhere because there is no Pages project.
+
 Manual deploy (what the workflow runs):
 
 ```bash
@@ -257,9 +263,9 @@ Prefer `wrangler versions upload` for a preview without touching production traf
 npx wrangler@4 versions upload   # prints a *.workers.dev preview URL
 ```
 
-The API stays private and undeployed for now: do **not** create an `api.fondeo.store` DNS
-record until the backend is hosted. When it is, set `PANEL_URL` and `CORS_ORIGINS` on the
-API to the Pages domain (`https://fondeo.store`).
+The API is public at `https://api.fondeo.store` through the `fondeo-api` Worker; the
+backend itself runs on Render behind it. `PANEL_URL` and `CORS_ORIGINS` must list the
+panel origins (`https://fondeo.store`, `https://www.fondeo.store`).
 
 > The zone is `fondeo.store` (the task/`config.js` value). Older sections of this file still
 > refer to `fondeo.app`; they are out of scope for the frontend rollout and are updated
