@@ -275,14 +275,17 @@ Manual deploy (what the workflow runs):
 
 ```bash
 git checkout main && git pull
-npx wrangler@4 deploy
+npm ci                                  # wrangler is pinned in devDependencies
+npx --no-install wrangler deploy
 curl -s https://fondeo.store/ | grep -c 'fondeo_session'   # sanity: current panel
 ```
 
-Prefer `wrangler versions upload` for a preview without touching production traffic:
+Prefer `wrangler versions upload` for a preview without touching production traffic
+(it prints a `*.workers.dev` preview URL — a deliberate, temporary exception to
+`workers_dev: false`):
 
 ```bash
-npx wrangler@4 versions upload   # prints a *.workers.dev preview URL
+npx --no-install wrangler versions upload
 ```
 
 The API is public at `https://api.fondeo.store` through the `fondeo-api` Worker; the

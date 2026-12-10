@@ -5,6 +5,11 @@ on:
     branches: [main]
   pull_request:
 
+# The token of a job without a permissions block inherits the repository default,
+# which may be write. `npm ci` runs dependency install scripts, so keep it read-only.
+permissions:
+  contents: read
+
 concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
