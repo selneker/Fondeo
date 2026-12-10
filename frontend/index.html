@@ -1113,6 +1113,13 @@ body{background:#fff;color:#342f2c}
 @media(max-width:900px){.hero{padding-top:3.25rem}.hero__grid{grid-template-columns:minmax(0,1fr);gap:2.75rem}.hero__copy{max-width:48rem}.hero h1{max-width:12ch}.hero__media{width:100%}}
 @media(max-width:640px){.hero{padding-top:2.5rem}.hero__grid{gap:2rem}.stats{gap:1.25rem .9rem}.sec{padding-top:4rem}.feat+.feat{margin-top:3.5rem}.feat__card{padding:.65rem}.plans{gap:.9rem}.cta__in{padding:3rem 0}}
 
+/* Fondeo UI field component radii — radius only; preserve each field's existing layout and colors. */
+input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):not([type="submit"]):not([type="button"]):not([type="reset"]):not([type="hidden"]),
+select,
+textarea { border-radius: var(--r-md); }
+/* OTP inputs keep the dedicated six-digit control radius from Fondeo UI. */
+.otp input { border-radius: var(--r-control); }
+
 </style>
 <script src="config.js"></script>
 </head>
