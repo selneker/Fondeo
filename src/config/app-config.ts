@@ -101,7 +101,7 @@ const envSchema = z
 
     MAIL_PROVIDER: z.enum(['console', 'resend']).default('console'),
     RESEND_API_KEY: optionalString,
-    MAIL_FROM: z.string().default('Fondeo <no-reply@fondeo.app>'),
+    MAIL_FROM: z.string().default('Fondeo <no-reply@fondeo.store>'),
     // Off by default: automated waitlist prospection starts only once Resend is verified.
     PROSPECTION_ENABLED: optionalBoolean,
     ENABLE_API_DOCS: optionalBoolean,
