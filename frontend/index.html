@@ -1039,6 +1039,25 @@ textarea { border-radius: var(--r-md); }
 /* OTP inputs keep the dedicated six-digit control radius from Fondeo UI. */
 .otp input { border-radius: var(--r-control); }
 
+/* FAQ and footer reference rendering, retaining Fondeo Graphite */
+.faq{display:block;padding:clamp(4rem,7vw,6.5rem) 0;background:var(--g-900);color:var(--g-50)}
+.faq__intro{margin:0 auto 1.6rem;max-width:850px}.faq__intro h2{margin:0}
+.faq__list{max-width:850px;margin:0 auto;border-top:1px solid var(--g-700)}
+.faq__list details{border-bottom:1px solid var(--g-700)}
+.faq__list summary{display:flex;align-items:center;justify-content:space-between;gap:1rem;list-style:none;cursor:pointer;padding:1.35rem 0;font-family:var(--font-display);font-size:1.1rem;line-height:1.35;letter-spacing:-.01em}
+.faq__list summary::-webkit-details-marker{display:none}
+.faq__list summary:after{content:"+";flex:none;color:var(--g-300);font:400 1.35rem/1 var(--font-text)}
+.faq__list details[open] summary:after{content:"−"}
+.faq__list details p{max-width:720px;padding:0 2rem 1.35rem 0;color:var(--g-300);font-size:.9rem;line-height:1.7}
+.foot{background:#141413;border-top:1px solid var(--g-700);padding:3.4rem 0 1.5rem}
+.foot__grid{grid-template-columns:1.4fr repeat(3,minmax(0,1fr));gap:2.6rem;padding-bottom:2.6rem}
+.foot__brand p{max-width:250px;color:var(--g-300);font-size:.82rem;line-height:1.7}
+.foot h3{font-family:var(--font-display);font-size:.9rem;font-weight:500;margin:.2rem 0 .95rem}
+.foot__grid ul{gap:.55rem}.foot__grid ul a{font-size:.82rem;color:var(--g-300)}
+.foot__bar{margin-top:0;padding-top:1.2rem;color:var(--g-400);font-size:.75rem}.foot__bar a{font-weight:400;color:var(--g-300)}
+@media(max-width:760px){.foot__grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:2rem 1.2rem}.foot__brand{grid-column:1/-1}.foot__bar{align-items:flex-start}}
+@media(max-width:420px){.foot__grid{grid-template-columns:1fr 1fr}.foot__bar ul{gap:.8rem}}
+
 </style>
 <script src="config.js"></script>
 <style id="fondeo-editorial-home">
@@ -1216,7 +1235,7 @@ textarea { border-radius: var(--r-md); }
         <div class="feat__copy">
           <h3 class="display">Gardez le contrôle de vos opérations</h3>
           <p>Retrouvez vos commandes, paiements et marges dans un seul espace. Fondeo vous aide à suivre votre activité avec une vue claire, sans multiplier les outils.</p>
-          <a class="btn btn--primary btn--sm" href="/waitlist.html">Rejoindre la liste d’attente</a>
+          <a class="link-more" href="#comment">Comment ça marche <span aria-hidden="true">→</span></a>
         </div>
       </article>
 
@@ -1320,41 +1339,27 @@ textarea { border-radius: var(--r-md); }
   </section>
 
   <!-- · FAQ : questions dépliables · -->
-  <section class="sec sec--last" id="faq" aria-labelledby="faq-h">
-    <div class="wrap faq">
-      <div class="faq__intro rv">
-        <h2 class="display" id="faq-h">Questions de revendeurs</h2>
-        <p>Les réponses aux questions que l'on nous pose le plus souvent avant de commencer.</p>
-        <a class="link-more" href="#essai">Commencer l'essai<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 8h11M8.5 3.5 13 8l-4.5 4.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
-      </div>
-      <div class="faq__list rv">
-        <details open>
-          <summary>L'essai est-il vraiment gratuit ?<span class="faq__icon" aria-hidden="true"><svg class="i-plus" viewBox="0 0 16 16"><path d="M8 2.5v11M2.5 8h11" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg><svg class="i-chev" viewBox="0 0 16 16"><path d="M3 5.5 8 10.5 13 5.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span></summary>
-          <p>Oui. 7 jours, accès limité : quelques jeux, volume restreint, sans API. Aucune carte n'est demandée.</p>
-        </details>
-        <details>
-          <summary>Prenez-vous une commission sur mes top-ups ?<span class="faq__icon" aria-hidden="true"><svg class="i-plus" viewBox="0 0 16 16"><path d="M8 2.5v11M2.5 8h11" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg><svg class="i-chev" viewBox="0 0 16 16"><path d="M3 5.5 8 10.5 13 5.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span></summary>
-          <p>Non. Vous payez un abonnement fixe, et la commission reste à 0 quel que soit votre volume. Le panel et l'API passent vos commandes chez un fournisseur wholesale, au prix de gros. C'est le principe de Fondeo.</p>
-        </details>
-        <details>
-          <summary>Quels jeux et services puis-je revendre ?<span class="faq__icon" aria-hidden="true"><svg class="i-plus" viewBox="0 0 16 16"><path d="M8 2.5v11M2.5 8h11" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg><svg class="i-chev" viewBox="0 0 16 16"><path d="M3 5.5 8 10.5 13 5.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span></summary>
-          <p>Free Fire, Mobile Legends et PUBG Mobile sont disponibles aujourd'hui. La liste complète est affichée dans le panel.</p>
-        </details>
-        <details>
-          <summary>Quelle est la différence entre Starter et Pro ?<span class="faq__icon" aria-hidden="true"><svg class="i-plus" viewBox="0 0 16 16"><path d="M8 2.5v11M2.5 8h11" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg><svg class="i-chev" viewBox="0 0 16 16"><path d="M3 5.5 8 10.5 13 5.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span></summary>
-          <p>Starter donne le panel complet, tout le catalogue, la vérification de nom et un volume limité, sans API Key. Pro ajoute jusqu'à 10 clés API, leur révocation et des quotas plus élevés.</p>
-        </details>
-        <details>
-          <summary>Puis-je révoquer une API Key ?<span class="faq__icon" aria-hidden="true"><svg class="i-plus" viewBox="0 0 16 16"><path d="M8 2.5v11M2.5 8h11" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg><svg class="i-chev" viewBox="0 0 16 16"><path d="M3 5.5 8 10.5 13 5.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span></summary>
-          <p>Oui, sur le plan Pro, à tout moment, depuis le panel. Chaque clé est créée et révoquée par vous, sans passer par nous.</p>
-        </details>
-        <details>
-          <summary>Que se passe-t-il après l'essai ?<span class="faq__icon" aria-hidden="true"><svg class="i-plus" viewBox="0 0 16 16"><path d="M8 2.5v11M2.5 8h11" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg><svg class="i-chev" viewBox="0 0 16 16"><path d="M3 5.5 8 10.5 13 5.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span></summary>
-          <p>Vous choisissez Starter ou Pro, ou vous partez. Aucune carte n'a été demandée pendant l'essai, rien n'est prélevé.</p>
-        </details>
-      </div>
+  <section class="sec faq" id="faq" aria-labelledby="faq-h">
+  <div class="wrap">
+    <div class="faq__intro">
+      <h2 class="display" id="faq-h">FAQ</h2>
     </div>
-  </section>
+    <div class="faq__list">
+      <details><summary>Qu'est-ce que Fondeo ?</summary><p>Fondeo est une plateforme destinée aux revendeurs de top-ups gaming à Madagascar. Elle leur donne accès à un panel et à une API pour gérer leur activité.</p></details>
+      <details><summary>À qui s'adresse Fondeo ?</summary><p>Fondeo s'adresse aux revendeurs de top-ups de jeux vidéo qui souhaitent gérer leurs ventes avec un panel ou une API.</p></details>
+      <details><summary>Quels jeux sont disponibles ?</summary><p>Les jeux actuellement prévus sont Free Fire, Mobile Legends et PUBG Mobile.</p></details>
+      <details><summary>Comment fonctionne la tarification ?</summary><p>Fondeo fonctionne avec un abonnement fixe. Les ventes du revendeur ne sont pas commissionnées : la commission sur les ventes est de 0 %.</p></details>
+      <details><summary>Fondeo prend-il une commission sur mes ventes ?</summary><p>Non. Fondeo applique 0 % de commission sur les ventes du revendeur. Le modèle repose sur un abonnement fixe.</p></details>
+      <details><summary>Le panel et l'API sont-ils tous les deux disponibles ?</summary><p>Fondeo propose un panel et une API. La disponibilité de l'accès API dépend du plan choisi et des informations affichées dans les tarifs.</p></details>
+      <details><summary>Comment les top-ups sont-ils livrés ?</summary><p>Fondeo fournit les outils de gestion des top-ups aux revendeurs. Les délais et les modalités de livraison ne sont pas détaillés sur cette page.</p></details>
+      <details><summary>La vérification du pseudo joueur est-elle incluse ?</summary><p>La vérification du nom du joueur dépend du plan. Consultez la liste « Inclus » de chaque tarif pour voir si cette option est disponible.</p></details>
+      <details><summary>Comment rejoindre la bêta ?</summary><p>La bêta est accessible uniquement sur invitation. Vous pouvez rejoindre la liste d'attente depuis la page dédiée pour demander un accès à l'ouverture.</p></details>
+      <details><summary>Peut-on créer un compte directement ?</summary><p>Non. Il n'y a pas d'inscription publique pendant la bêta. L'accès se fait sur invitation.</p></details>
+      <details><summary>La liste d'attente m'engage-t-elle à souscrire ?</summary><p>Non. Rejoindre la liste d'attente ne constitue pas un engagement à souscrire à un abonnement.</p></details>
+      <details><summary>Où puis-je me connecter si j'ai déjà un compte ?</summary><p>Les utilisateurs qui possèdent déjà un compte peuvent accéder à leur espace depuis le lien « Se connecter ».</p></details>
+    </div>
+  </div>
+</section>
 
   <!-- · Bandeau final · -->
   <section class="cta" id="essai" aria-labelledby="cta-h">
