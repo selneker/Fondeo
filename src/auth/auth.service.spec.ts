@@ -98,7 +98,7 @@ describe('AuthService token consumption', () => {
   });
 });
 
-function registerService(nodeEnv: 'development' | 'test' | 'production'): AuthService {
+function registerService(nodeEnv: 'development' | 'test' | 'production') {
   const tx = {
     user: {
       create: jest.fn(async () => ({
@@ -136,7 +136,7 @@ function registerService(nodeEnv: 'development' | 'test' | 'production'): AuthSe
   const audit = { record: jest.fn().mockResolvedValue(undefined) } as unknown as AuditService;
   const mail = { send: jest.fn().mockResolvedValue(undefined) } as unknown as MailPort;
   const invitations = { consume: jest.fn(async () => 'RESELLER') } as unknown as InvitationsService;
-  return new AuthService(prisma, config, {} as CachePort, audit, mail, invitations);
+  return { service: new AuthService(prisma, config, {} as CachePort, audit, mail, invitations), mail };
 }
 
 describe('AuthService verification token exposure', () => {
@@ -150,13 +150,21 @@ describe('AuthService verification token exposure', () => {
   const meta = { ip: '127.0.0.1', userAgent: 'jest' };
 
   it('returns the token only when NODE_ENV is explicitly development', async () => {
-    const dev = (await registerService('development').register(input, meta)) as Record<string, unknown>;
+    const dev = (await registerService('development').service.register(input, meta)) as Record<string, unknown>;
     expect(dev.verificationToken).toBeDefined();
 
-    const test = (await registerService('test').register(input, meta)) as Record<string, unknown>;
+    const test = (await registerService('test').service.register(input, meta)) as Record<string, unknown>;
     expect(test).not.toHaveProperty('verificationToken');
 
-    const prod = (await registerService('production').register(input, meta)) as Record<string, unknown>;
+    const prod = (await registerService('production').service.register(input, meta)) as Record<string, unknown>;
     expect(prod).not.toHaveProperty('verificationToken');
+  });
+
+  it('links to the hash route the panel actually serves', async () => {
+    const { service, mail } = registerService('production');
+    await service.register(input, meta);
+    expect((mail.send as unknown as jest.Mock).mock.calls[0][0].text).toContain(
+      'http://localhost:5173/#/verify-email?token=',
+    );
   });
 });
