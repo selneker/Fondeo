@@ -64,10 +64,10 @@ spacing:
   gutter-app: 24px
 
 components:
-  button-primary:   { bg: ink, fg: canvas, radius: md, height: 40px, padding: "12px 20px", typography: body-sm }
-  button-secondary: { bg: transparent, fg: ink, border: "1px solid accent", radius: md, height: 40px, padding: "12px 20px" }
-  button-quiet:     { bg: transparent, fg: ink-muted, radius: sm, height: 40px, padding: "12px 12px" }
-  button-destructive: { bg: transparent, fg: danger, border: "1px solid danger", radius: md, height: 40px }
+  button-primary:   { bg: ink, fg: canvas, radius: xl, height: 40px, padding: "12px 20px", typography: body-sm }
+  button-secondary: { bg: transparent, fg: ink, border: "1px solid accent", radius: xl, height: 40px, padding: "12px 20px" }
+  button-quiet:     { bg: transparent, fg: ink-muted, radius: xl, height: 40px, padding: "12px 12px" }
+  button-destructive: { bg: transparent, fg: danger, border: "1px solid danger", radius: xl, height: 40px }
   input:            { bg: surface, fg: ink, border: "1px solid hairline", radius: sm, height: 40px, font-size: 16px }
   table-row:        { height: 44px, border-bottom: "1px solid hairline" }
   card:             { bg: surface, fg: ink, radius: lg, padding: 24px, shadow: none }
@@ -198,9 +198,9 @@ No shadow anywhere. Depth is tone: canvas → surface → hover.
 |---|---|---|
 | `xs` | 4px | badges, chips |
 | `sm` | 8px | inputs, small buttons |
-| `md` | 10px | buttons |
+| `md` | 10px | — (legacy; not used by buttons) |
 | `lg` | 12px | cards |
-| `xl` | 16px | dialogs, sheets |
+| `xl` | 16px | buttons, dialogs, sheets |
 | `full` | 999px | tabs, pills |
 
 Nested radius = outer − padding, minimum 4. Buttons and inputs share one control radius.
@@ -221,10 +221,10 @@ ring, 2 px offset), active, disabled (40 % ink), loading, empty, error, success.
 
 | Component | Spec |
 |---|---|
-| Button primary | `ink` fill, `canvas` text, 40 px, radius 10, 12×20 padding |
-| Button secondary | transparent, 1 px `accent`, `ink` text |
-| Button quiet | transparent, `ink-muted` text, no border |
-| Button destructive | transparent, 1 px `danger`, `danger` text |
+| Button primary | `ink` fill, `canvas` text, 40 px, radius 16, 12×20 padding |
+| Button secondary | transparent, 1 px `accent`, `ink` text, radius 16 |
+| Button quiet | transparent, `ink-muted` text, no border, radius 16 |
+| Button destructive | transparent, 1 px `danger`, `danger` text, radius 16 |
 | Input | `surface` fill, 1 px `hairline`, 40 px, **16 px font on mobile** (prevents iOS zoom) |
 | Select / combobox | same shell as input, chevron in `accent` |
 | Table | 44 px rows, `hairline` bottom rule, header in `caption` + `ink-muted`, figures right-aligned with `figure` |
