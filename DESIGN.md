@@ -278,7 +278,7 @@ ring, 2 px offset), active, disabled (40 % ink), loading, empty, error, success.
 
 The panel currently uses `#1f1e1c` canvas, `#292826` card and Inter. Replace in this order:
 
-1. Fonts → Supreme + Recia (files already in `assets/fonts/`).
+1. Fonts → Recia Regular for headings + Supreme Regular for other public-page text (Fontshare CSS API; do not commit font binaries).
 2. Colours → canvas `#222831`, surface `#393E46`, text `#DFD0B8`, rules `rgba(223,208,184,.12)`.
 3. Radii → 8 / 10 / 12 / 16 as per the table (the pill stays only on tabs and badges).
 4. Numbers → `figure` + `tabular-nums` on every money and quota cell.
