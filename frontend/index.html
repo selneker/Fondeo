@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%23111113'/><path d='M16 6l8 11h-5l3 9-9-11h5l-2-9z' fill='%23fcfcfd'/></svg>">
+<link rel="icon" type="image/svg+xml" href="/img/fondeo-mark.svg">
 <script>document.documentElement.className = 'js';</script>
 <style>
 @font-face {
@@ -89,6 +89,12 @@
   --ease: cubic-bezier(0.23, 1, 0.32, 1);
   --shadow: 0 1px 2px hsl(250 20% 55% / 0.08), 0 12px 30px -12px hsl(250 20% 55% / 0.2);
 }
+
+
+/* Fondeo official mark — three overlapping circles from the founder's artwork */
+.menu .brand{display:inline-flex;align-items:center;gap:10px;font-size:16px;font-weight:600;letter-spacing:-.02em}
+.menu .brand-symbol,.mark-brand .brand-symbol{display:block;width:36px;height:15px;object-fit:contain;flex:none}
+.mark-brand .brand-symbol{width:34px;height:14px}
 
 /* --------------------------------------------------------------- reset --- */
 *, *::before, *::after { box-sizing: border-box; }
@@ -1044,7 +1050,7 @@ textarea { border-radius: var(--r-md); }
      tokens du template scopés à .menu pour ne pas entrer en conflit avec :root. -->
 <header class="menu" id="menu">
   <button class="head" id="head" aria-expanded="false" aria-controls="links">
-    <span class="brand">Fondeo</span>
+    <span class="brand"><img class="brand-symbol" src="/img/fondeo-mark.svg" alt="" width="36" height="15"><span>Fondeo</span></span>
     <span class="tog" aria-hidden="true"><i id="b1"></i><i id="b2"></i></span>
   </button>
   <ul class="links" id="links">
@@ -1327,7 +1333,7 @@ textarea { border-radius: var(--r-md); }
     <div class="foot__grid">
       <div class="foot__brand" id="apropos">
         <a class="mark-brand" href="#top" aria-label="Fondeo, retour en haut de page">
-          <svg width="26" height="26" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><rect width="32" height="32" rx="7" fill="#111113"/><path d="M16 6l8 11h-5l3 9-9-11h5l-2-9z" fill="#fcfcfd"/></svg>
+          <img class="brand-symbol" src="/img/fondeo-mark.svg" alt="" width="34" height="14" loading="lazy">
           <span>Fondeo</span>
         </a>
         <p>Une plateforme pour les revendeurs de top-ups gaming à Madagascar : un panel, une API et un fournisseur wholesale, sur abonnement fixe et sans commission.</p>
