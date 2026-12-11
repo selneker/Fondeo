@@ -283,7 +283,7 @@ export class AuthService {
     const user = await this.prisma.user.findUnique({ where: { email } });
     if (!user) return; // Do not leak account existence.
     const { token } = await this.issueVerificationToken(user.id, 'PASSWORD_RESET', 60 * 60 * 1000);
-    const link = `${this.config.panelUrl}/reset-password?token=${encodeURIComponent(token)}`;
+    const link = this.panelLink('reset-password', token);
     await this.safeSendMail(user.email, 'Reset your Fondeo password', `Open this link to reset your password (valid 1 hour):\n${link}`);
   }
 
@@ -372,8 +372,17 @@ export class AuthService {
     return { token };
   }
 
+  /**
+   * The panel is a single page app served at one URL and routed by the hash, so
+   * `https://fondeo.store/verify-email` is a 404: the route has to be `/#/verify-email`.
+   */
+  private panelLink(route: string, token: string): string {
+    const base = this.config.panelUrl.replace(/\/+$/, '').replace(/\/#$/, '');
+    return `${base}/#/${route}?token=${encodeURIComponent(token)}`;
+  }
+
   private async sendVerificationEmail(email: string, token: string): Promise<void> {
-    const link = `${this.config.panelUrl}/verify-email?token=${encodeURIComponent(token)}`;
+    const link = this.panelLink('verify-email', token);
     await this.safeSendMail(email, 'Verify your Fondeo email', `Confirm your email address (valid 24 hours):\n${link}`);
   }
 
