@@ -4,7 +4,7 @@ name: Fondeo Design System
 status: active — replaces the previous panel tokens
 updated: 2026-12-11
 reference: public observation of anthropic.com (principles and rhythm only — no asset, no copy, no code, no font taken from it)
-license_note: Poppins is OFL 1.1 (self-hosted in assets/fonts/). Supreme is ITF Free Font License 2.0 (commercial use and self-hosting on our own origin granted, but the files may not be published in a public repository) — served from Fontshare or from a private upload, never committed.
+license_note: Recia and Supreme are served through Fontshare; font binaries are not committed to the public repository.
 
 colors:
   # Brand palette — the four values are fixed, everything else is derived
@@ -29,18 +29,17 @@ colors:
   warning: "#E4C081"
 
 typography:
-  display-xl: { family: Supreme, size: 56px, weight: 500, line-height: 1.05, letter-spacing: -0.02em }
-  display:    { family: Supreme, size: 44px, weight: 500, line-height: 1.1,  letter-spacing: -0.02em }
-  h1:         { family: Supreme, size: 32px, weight: 500, line-height: 1.2,  letter-spacing: -0.02em }
-  h2:         { family: Supreme, size: 24px, weight: 500, line-height: 1.25, letter-spacing: -0.01em }
-  h3:         { family: Supreme, size: 19px, weight: 500, line-height: 1.3,  letter-spacing: -0.01em }
-  lead:       { family: Poppins, size: 19px, weight: 400, line-height: 1.5,  letter-spacing: 0 }
-  body:       { family: Poppins, size: 16px, weight: 400, line-height: 1.6,  letter-spacing: 0 }
-  body-sm:    { family: Poppins, size: 14px, weight: 400, line-height: 1.55, letter-spacing: 0 }
-  caption:    { family: Poppins, size: 13px, weight: 400, line-height: 1.5,  letter-spacing: 0.01em }
-  micro:      { family: Poppins, size: 11px, weight: 400, line-height: 1.5,  letter-spacing: 0.05em, transform: uppercase }
-  figure:     { family: Supreme, size: 16px, weight: 500, line-height: 1.3,  font-variant-numeric: tabular-nums }
-
+  display-xl: { family: Recia, size: 56px, weight: 400, line-height: 1.05, letter-spacing: -0.02em }
+  display:    { family: Recia, size: 44px, weight: 400, line-height: 1.1,  letter-spacing: -0.02em }
+  h1:         { family: Recia, size: 32px, weight: 400, line-height: 1.2,  letter-spacing: -0.02em }
+  h2:         { family: Recia, size: 24px, weight: 400, line-height: 1.25, letter-spacing: -0.01em }
+  h3:         { family: Recia, size: 19px, weight: 400, line-height: 1.3,  letter-spacing: -0.01em }
+  lead:       { family: Supreme, size: 19px, weight: 400, line-height: 1.5,  letter-spacing: 0 }
+  body:       { family: Supreme, size: 16px, weight: 400, line-height: 1.6,  letter-spacing: 0 }
+  body-sm:    { family: Supreme, size: 14px, weight: 400, line-height: 1.55, letter-spacing: 0 }
+  caption:    { family: Supreme, size: 13px, weight: 400, line-height: 1.5,  letter-spacing: 0.01em }
+  micro:      { family: Supreme, size: 11px, weight: 400, line-height: 1.5,  letter-spacing: 0.05em, transform: uppercase }
+  figure:     { family: Recia, size: 16px, weight: 400, line-height: 1.3,  font-variant-numeric: tabular-nums }
 rounded:
   none: 0px
   xs: 4px
@@ -94,7 +93,7 @@ balance, a quota. Everything else steps back.
 | Taken (principle, not asset) | Ours (Fondeo) |
 |---|---|
 | A strict, low-density grid; hairline rules instead of shadows | Dark-first surfaces. The reference is light paper; Fondeo is charcoal, because resellers work at night and money screens should not glare |
-| Two-family type with one family naming and the other explaining | No serif at all: **Supreme** names (titles, figures), **Poppins** explains (body, labels, forms) |
+| Recia headings paired with Supreme regular body copy | **Recia** for titles and **Supreme Regular** for body text, labels and forms |
 | Ink bands framing the page | The inverse: our page *is* the band, cards are one tone step up |
 | Small, quiet controls | **Bigger than the reference**: 40 px visual, 44 px hit area. Our users are on phones |
 | Collage artwork carrying all the colour | No artwork. Colour appears only in a status (danger/success/warning) that means something |
@@ -137,60 +136,42 @@ Consequences, not opinions:
 
 ## Typography
 
-Two families, two weights. **Poppins is self-hosted** from `assets/fonts/` (OFL 1.1,
-redistribution allowed). **Supreme is not committed**: its licence forbids publishing the
-file in a repository or on a publicly accessible server. Serve it from the Fontshare API,
-or upload it to the deployed origin by hand (self-hosting on our own site is granted).
-The licence text stays in `assets/fonts/Supreme-FFL.txt`.
+Two families, one regular weight on the public homepage:
+
+- **Recia Regular (400)** for all headings and display titles.
+- **Supreme Regular (400)** for paragraphs, navigation, labels, buttons, lists, FAQ answers and other interface text.
+- Prices and other figures use Recia Regular with `font-variant-numeric: tabular-nums`.
+
+Both families are served through the Fontshare CSS API. Do not commit font binaries to the public repository; keep the family names and weights in the design tokens aligned with the deployed CSS.
 
 ```css
-@font-face {
-  font-family: "Poppins"; src: url("/fonts/Poppins-Regular.woff2") format("woff2");
-  font-weight: 400; font-style: normal; font-display: swap;
-}
-/* Supreme — Fontshare API, or the same @font-face pointed at a private upload */
-@import url("https://api.fontshare.com/v2/css?f[]=supreme@500&display=swap");
+@import url('https://api.fontshare.com/v2/css?f[]=recia@400&f[]=supreme@400&display=swap');
 ```
-
-**The kit ships one weight per family.** Hierarchy therefore comes from size and colour,
-never from fake bolding. If a future screen truly needs 600, fetch the extra weight from
-Fontshare (same licence) — do not synthesise it.
-
-### The signature
-
-A sentence starts in **Supreme** and continues in **Poppins at the same size, same line
-height, same tracking**. Bold sans → regular sans, no size jump:
-
-> **Un abonnement fixe. Aucune commission sur vos ventes.**
-
-That is the whole identity. It replaces the reference's sans-to-serif join with a
-contrast of two sans of different construction — Supreme more compact and neutral,
-Poppins more geometric and open. Keep the join seamless or do not use it at all.
 
 ### Scale
 
-| Token | Family | Size / line-height | Use |
-|---|---|---|---|
-| `display-xl` | Supreme 500 | 56 / 1.05, −0.02em | marketing hero |
-| `display` | Supreme 500 | 44 / 1.1, −0.02em | section opener |
-| `h1` | Supreme 500 | 32 / 1.2, −0.02em | page title |
-| `h2` | Supreme 500 | 24 / 1.25, −0.01em | section title |
-| `h3` | Supreme 500 | 19 / 1.3, −0.01em | card title, tab label |
-| `lead` | Poppins 400 | 19 / 1.5 | intro paragraph, 60–75 chars per line |
-| `body` | Poppins 400 | 16 / 1.6 | default text |
-| `body-sm` | Poppins 400 | 14 / 1.55 | table cells, buttons, form labels |
-| `caption` | Poppins 400 | 13 / 1.5, +0.01em | dates, meta, helper text |
-| `micro` | Poppins 400 | 11 / 1.5, +0.05em, uppercase | section index only, max 2 per screen |
-| `figure` | Supreme 500 | 16, `tabular-nums` | **every number**: prices, balances, quotas |
+| Token | Family | Weight | Use |
+|---|---|---:|---|
+| `display-xl` | Recia | 400 | marketing hero |
+| `display` | Recia | 400 | section opener |
+| `h1` | Recia | 400 | page title |
+| `h2` | Recia | 400 | section title |
+| `h3` | Recia | 400 | card title, FAQ question |
+| `lead` | Supreme | 400 | intro paragraph |
+| `body` | Supreme | 400 | default text |
+| `body-sm` | Supreme | 400 | lists, FAQ answer, controls |
+| `caption` | Supreme | 400 | dates, meta, helper text |
+| `micro` | Supreme | 400 | compact uppercase label |
+| `figure` | Recia | 400 | prices, balances, quotas |
 
 ### Text rules
 
-- Never below 400. There is no 300 to go wrong.
-- No uppercase except `micro`, and never on body or labels of a form.
-- No italic for emphasis. Emphasis is `ink` on a muted line.
+- Use only weight 400 on the public homepage; hierarchy comes from size, spacing and colour.
+- No synthetic bold. Do not request a font weight that is not loaded.
+- No uppercase except `micro`, and never on body or form labels.
 - Every changing number uses `font-variant-numeric: tabular-nums`.
 - Money is always rendered with its currency; never sum two currencies into one figure.
-- French copy, typographic characters: `« »`, `—`, `…`, non-breaking space before `:` `!` `?` `%`.
+- French copy, typographic characters: « », —, …, non-breaking space before : ! ? %.
 - Labels end without a period. Short strings never end with a period.
 
 ## Layout
@@ -280,7 +261,7 @@ ring, 2 px offset), active, disabled (40 % ink), loading, empty, error, success.
 **Do**
 
 - Use cream for anything that must be read, accent for anything that must be seen.
-- Set every figure in Supreme with `tabular-nums` and the currency beside it.
+- Set every figure in Recia with `tabular-nums` and the currency beside it.
 - Let hairlines group; let space separate.
 - Keep one primary action per view.
 
@@ -297,7 +278,7 @@ ring, 2 px offset), active, disabled (40 % ink), loading, empty, error, success.
 
 The panel currently uses `#1f1e1c` canvas, `#292826` card and Inter. Replace in this order:
 
-1. Fonts → Poppins + Supreme (files already in `assets/fonts/`).
+1. Fonts → Supreme + Recia (files already in `assets/fonts/`).
 2. Colours → canvas `#222831`, surface `#393E46`, text `#DFD0B8`, rules `rgba(223,208,184,.12)`.
 3. Radii → 8 / 10 / 12 / 16 as per the table (the pill stays only on tabs and badges).
 4. Numbers → `figure` + `tabular-nums` on every money and quota cell.
