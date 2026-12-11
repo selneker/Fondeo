@@ -87,6 +87,30 @@ describe('fondeo-api proxy Worker (e2e)', () => {
     expect(forwarded?.get('x-real-ip')).toBeNull();
   });
 
+  it('strips hop-by-hop headers and the client content-length before forwarding', async () => {
+    const worker = loadWorker();
+    await worker.fetch(
+      new Request('https://api.fondeo.store/v1/auth/login', {
+        method: 'POST',
+        headers: {
+          connection: 'keep-alive, x-forwarded-for',
+          'keep-alive': 'timeout=5',
+          te: 'trailers',
+          'transfer-encoding': 'chunked',
+          'content-length': '999',
+          'cf-connecting-ip': '203.0.113.9',
+        },
+        body: '{"email":"a@b.c"}',
+      }),
+      ENV,
+    );
+
+    for (const name of ['connection', 'keep-alive', 'te', 'transfer-encoding', 'content-length']) {
+      expect(forwarded?.get(name)).toBeNull();
+    }
+    expect(forwarded?.get('x-forwarded-for')).toBe('203.0.113.9');
+  });
+
   it('keeps the upstream failure cause out of the 503 body', async () => {
     globalThis.fetch = (async () => {
       throw new Error('getaddrinfo ENOTFOUND internal-render-host');

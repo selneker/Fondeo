@@ -22,6 +22,19 @@ const ALLOWED_ORIGINS = new Set([
 
 const JSON_HEADERS = { 'content-type': 'application/json; charset=utf-8' };
 
+/** RFC 7230 hop-by-hop headers: they describe one connection, never the message. */
+const HOP_BY_HOP = ['connection', 'keep-alive', 'te', 'trailer', 'transfer-encoding', 'upgrade'];
+
+function stripHopByHop(headers) {
+  // Read Connection first: it names extra fields that are hop-by-hop too.
+  const named = (headers.get('connection') || '').split(',');
+  for (const name of HOP_BY_HOP) headers.delete(name);
+  for (const token of named) {
+    const name = token.trim().toLowerCase();
+    if (name) headers.delete(name);
+  }
+}
+
 function corsHeaders(request) {
   const origin = request.headers.get('origin') || '';
   if (!ALLOWED_ORIGINS.has(origin)) return {};
@@ -54,6 +67,10 @@ export default {
     upstream.search = incoming.search;
 
     const headers = new Headers(request.headers);
+    stripHopByHop(headers);
+    // The body is re-streamed, so the client's length no longer describes it:
+    // keeping it lets a caller declare one length and send another.
+    headers.delete('content-length');
     headers.set('host', upstream.host);
     // The client's own X-Forwarded-For / X-Real-IP are dropped: forwarding them
     // would let a caller pick both its rate-limit key and the IP written to the
