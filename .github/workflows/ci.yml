@@ -5,11 +5,39 @@ on:
     branches: [main]
   pull_request:
 
+# The token of a job without a permissions block inherits the repository default,
+# which may be write. `npm ci` runs dependency install scripts, so keep it read-only.
+permissions:
+  contents: read
+
 concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
+  dependency-audit:
+    name: Dependency advisories (informational)
+    runs-on: ubuntu-latest
+    # Non-blocking on purpose: every remaining advisory is triaged in
+    # docs/SECURITY-DEPENDENCIES.md (zod bounded by the 1 MB body, the rest is the
+    # prisma CLI). The report still shows up on the run and new advisories are visible.
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: npm audit --omit=dev
+        run: |
+          {
+            echo '### npm audit --omit=dev'
+            echo '```'
+            npm audit --omit=dev || true
+            echo '```'
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+
   build-and-test:
     name: Typecheck and unit tests
     runs-on: ubuntu-latest

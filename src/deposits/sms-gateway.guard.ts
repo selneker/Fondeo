@@ -16,10 +16,12 @@ export class SmsGatewayGuard implements CanActivate {
   constructor(@InjectConfig() private readonly config: AppConfig) {}
 
   canActivate(context: ExecutionContext): boolean {
-    const secret = this.config.smsGatewaySecret;
-    if (!secret) throw new AppError(ERROR_CODES.INTERNAL_ERROR, 'SMS gateway is not configured');
-
     const request = context.switchToHttp().getRequest<Request>();
+    const secret = this.config.smsGatewaySecret;
+    // Same refusal whether the deployment has no secret or the caller sent a wrong
+    // one: a 500 here told an unauthenticated caller how the deployment is configured.
+    if (!secret) throw new AppError(ERROR_CODES.UNAUTHENTICATED, 'Invalid SMS gateway secret');
+
     const provided = headerString(request, 'x-sms-gateway-secret');
     if (!provided || !constantTimeEquals(provided, secret)) {
       throw new AppError(ERROR_CODES.UNAUTHENTICATED, 'Invalid SMS gateway secret');

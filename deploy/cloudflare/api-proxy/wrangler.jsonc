@@ -3,6 +3,8 @@
   "name": "fondeo-api",
   "main": "index.js",
   "compatibility_date": "2026-12-09",
+  // api.fondeo.store is the only hostname this Worker must answer on.
+  "workers_dev": false,
   "routes": [
     {
       "pattern": "api.fondeo.store",
@@ -12,6 +14,9 @@
   "triggers": {
     "crons": ["*/10 * * * *"]
   },
+  // ORIGIN_TOKEN is NOT a var: run `wrangler secret put ORIGIN_TOKEN` on this
+  // Worker with the same value as the API's ORIGIN_TOKEN environment variable.
+  // Without it the proxy forwards unmarked traffic and the API only warns.
   "vars": {
     "UPSTREAM": "https://fondeo-api.onrender.com"
   }

@@ -198,6 +198,24 @@ Dashboard settings (zone `fondeo.app`):
   3. Never set a value higher than the real number of proxies: each extra hop lets a client
      spoof its IP through `X-Forwarded-For`.
 
+  **After the proxy rewrite (API hardening).** The `fondeo-api` Worker now strips the
+  client's `X-Forwarded-For` / `X-Real-IP` and sends `X-Forwarded-For:
+  CF-Connecting-IP`, so the audited IP is always derived from the edge, never from the
+  caller. The number of hops however depends on Render's own edge (Worker → Render
+  proxy → app), which is not observable from this repository: keep the deployed value
+  (`TRUST_PROXY_HOPS=1`) until it is measured, then compare what the app stored with
+  the public IP of the tester:
+
+  ```sql
+  -- after one login from a known connection
+  select ip, "userAgent", "createdAt" from sessions order by "createdAt" desc limit 1;
+  select ip, action, "createdAt" from audit_logs order by "createdAt" desc limit 1;
+  ```
+
+  A private/edge address means one hop too few (raise it by one and repeat); the
+  tester's own public IP means the value is right. Changing it without this measurement
+  is what let a forged header win before: do not guess.
+
 Verification from outside:
 
 ```bash
@@ -216,9 +234,13 @@ the panel share `frontend/index.html`), client-side routing on the URL hash (`#/
 - API base: `frontend/config.js` sets `window.FONDEO_API_BASE`
   (`https://api.fondeo.store/v1` in production, `http://localhost:3000/v1` locally).
 - Hosting: **Worker `fondeo`**, not Pages. `wrangler.jsonc` serves `./frontend` as
-  static assets with `not_found_handling: single-page-application` and owns two zone
-  routes (`fondeo.store/*`, `www.fondeo.store/*`). There is no Pages project: a
-  `wrangler pages deploy` against a `fondeo` Pages project fails with
+  static assets with `not_found_handling: 404-page` (an unknown path answers a real
+  `404` with `frontend/404.html`; the panel routes on the URL hash, so no server-side
+  SPA fallback is needed) and owns two zone routes (`fondeo.store/*`,
+  `www.fondeo.store/*`). `frontend/.assetsignore` keeps the assembly sources
+  (`topups/`, `billing/`, `*.patch`, `css_*.txt`, `README.md`) out of the upload;
+  `index.html`, `waitlist.html` and `config.js` stay in it. There is no Pages
+  project: a `wrangler pages deploy` against a `fondeo` Pages project fails with
   `Authentication error [code: 10000]`.
 - The separate Worker `fondeo-api` (`deploy/cloudflare/api-proxy`) proxies
   `api.fondeo.store` to Render and refreshes it on a cron.
@@ -253,19 +275,58 @@ Manual deploy (what the workflow runs):
 
 ```bash
 git checkout main && git pull
-npx wrangler@4 deploy
+npm ci                                  # wrangler is pinned in devDependencies
+npx --no-install wrangler deploy
 curl -s https://fondeo.store/ | grep -c 'fondeo_session'   # sanity: current panel
 ```
 
-Prefer `wrangler versions upload` for a preview without touching production traffic:
+Prefer `wrangler versions upload` for a preview without touching production traffic
+(it prints a `*.workers.dev` preview URL — a deliberate, temporary exception to
+`workers_dev: false`):
 
 ```bash
-npx wrangler@4 versions upload   # prints a *.workers.dev preview URL
+npx --no-install wrangler versions upload
 ```
 
 The API is public at `https://api.fondeo.store` through the `fondeo-api` Worker; the
 backend itself runs on Render behind it. `PANEL_URL` and `CORS_ORIGINS` must list the
 panel origins (`https://fondeo.store`, `https://www.fondeo.store`).
+
+**Origin token (second entry point closed).** `fondeo-api.onrender.com` serves the same
+instance and the same database without the zone's WAF and rate limits. The API refuses
+any request whose raw `Host` ends in `.onrender.com` unless it carries a valid
+`x-origin-token`; `/health` and `/health/ready` stay open for the keepalive cron. The
+gate is only active once `ORIGIN_TOKEN` is set on the API, so a missing secret cannot
+take production down. Deploy in this order, never the reverse:
+
+1. generate one random value and store it in both places (Render → Environment →
+   `ORIGIN_TOKEN`; then `cd deploy/cloudflare/api-proxy && npx wrangler secret put ORIGIN_TOKEN`);
+2. deploy the **Worker** (`npx wrangler deploy` in `deploy/cloudflare/api-proxy`) — it
+   now marks every request with the token;
+3. redeploy or restart the **API** on Render so it starts enforcing the gate.
+
+Check, in this order: `curl -s -o /dev/null -w '%{http_code}' https://api.fondeo.store/v1/billing/plans`
+→ `200`, `curl -s -o /dev/null -w '%{http_code}' https://fondeo-api.onrender.com/health`
+→ `200`, `curl -s -o /dev/null -w '%{http_code}' https://fondeo-api.onrender.com/v1/billing/plans`
+→ `403`. Before enforcing, make sure every provider callback (Shop2Topup, Polar,
+LemonSqueezy) is registered on `https://api.fondeo.store` and none on the Render
+hostname: a callback aimed at `onrender.com` starts failing with `403` the moment the
+API is restarted with the token.
+
+**Security headers and second origin.** `frontend/_headers` carries HSTS, `nosniff`,
+`X-Frame-Options: DENY`, the anti-framing CSP, `Referrer-Policy` and
+`Permissions-Policy`; static assets apply it, nothing else has to run. `_headers` is
+read by `wrangler` 4.x at upload time, not at request time: verify with
+`curl -sI https://fondeo.store` after a deploy. If the deployed wrangler ignores it
+(the five headers are absent while `Wrangler` reports `No keys matched` for the file),
+fall back to `"run_worker_first": true` in `wrangler.jsonc` with a minimal Worker that
+copies the same headers onto `env.ASSETS.fetch(request)` — do not silently drop them.
+
+`workers_dev: false` on both Workers removes the `*.workers.dev` hostnames: neither the
+panel nor the proxy is reachable off its zone any more, which is why
+`fondeo.selnekerdino.workers.dev` is also absent from the proxy's `ALLOWED_ORIGINS`.
+Re-enable it temporarily only with an explicit `wrangler deploy` on a throwaway
+environment, never on the production Worker.
 
 > The zone is `fondeo.store` (the task/`config.js` value). Older sections of this file still
 > refer to `fondeo.app`; they are out of scope for the frontend rollout and are updated

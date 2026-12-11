@@ -46,6 +46,10 @@ services:
         value: "true"
       - key: TRUST_PROXY_HOPS
         value: "1"
+      # Shared with the fondeo-api Worker (`wrangler secret put ORIGIN_TOKEN`).
+      # When set, direct calls to fondeo-api.onrender.com are refused with 403.
+      - key: ORIGIN_TOKEN
+        sync: false
       - key: INTEGRATIONS_MODE
         value: live
       - key: SHOP2TOPUP_BASE_URL

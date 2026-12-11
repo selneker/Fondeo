@@ -1,11 +1,19 @@
 import { z } from 'zod';
 import { createZodDto } from 'nestjs-zod';
 import { MembershipRole } from '@prisma/client';
+import { isValidTimezone } from '../common/timezone';
 
 export const updateOrganizationSchema = z
   .object({
     name: z.string().trim().min(2).max(80).optional(),
-    timezone: z.string().trim().min(3).max(64).optional(),
+    // The value lands in `AT TIME ZONE`: an unknown zone is a 500 on the dashboard,
+    // so only a name the runtime knows is accepted.
+    timezone: z
+      .string()
+      .trim()
+      .max(64)
+      .refine(isValidTimezone, { message: 'Unknown IANA time zone' })
+      .optional(),
   })
   .refine((value) => value.name !== undefined || value.timezone !== undefined, {
     message: 'At least one field must be provided',

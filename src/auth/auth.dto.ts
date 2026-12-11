@@ -34,7 +34,17 @@ export class ResetPasswordDto extends createZodDto(resetPasswordSchema) {}
 export const updateProfileSchema = z
   .object({
     name: z.string().trim().min(2).max(80).optional(),
-    avatarUrl: z.string().url().max(500).nullable().optional(),
+    // Only http(s): `z.string().url()` alone accepts javascript:, data: and vbscript:,
+    // which turns any future render into an XSS sink (an <a href>, not just an <img>).
+    avatarUrl: z
+      .string()
+      .url()
+      .max(500)
+      .refine((value) => /^https?:\/\//i.test(value), {
+        message: 'Avatar URL must start with http:// or https://',
+      })
+      .nullable()
+      .optional(),
   })
   .refine((value) => value.name !== undefined || value.avatarUrl !== undefined, {
     message: 'At least one field must be provided',

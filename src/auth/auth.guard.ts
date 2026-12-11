@@ -6,7 +6,9 @@ import { AppError, ERROR_CODES } from '../common/errors';
 import { headerString, isOrgAdmin } from '../common/request';
 import {
   IS_PUBLIC_KEY,
+  IS_SUPER_ADMIN_KEY,
   MIN_ROLE_KEY,
+  NO_ORG_REQUIRED_KEY,
   SCOPES_KEY,
   SESSION_ONLY_KEY,
 } from '../common/decorators';
@@ -50,6 +52,22 @@ export class AuthGuard implements CanActivate {
     }
 
     const auth = request.auth;
+
+    // A super admin without any membership gets `orgId: ''`. Every service scopes on
+    // it, so such a request used to query an empty tenant and fail late; refuse it
+    // here with an actionable message instead. Admin and profile routes opt out.
+    const worksWithoutOrg =
+      this.reflector.getAllAndOverride<boolean>(IS_SUPER_ADMIN_KEY, [
+        context.getHandler(),
+        context.getClass(),
+      ]) ||
+      this.reflector.getAllAndOverride<boolean>(NO_ORG_REQUIRED_KEY, [context.getHandler(), context.getClass()]);
+    if (auth.kind === 'session' && auth.orgId === '' && !worksWithoutOrg) {
+      throw new AppError(
+        ERROR_CODES.CONFLICT,
+        'This account has no organization: use the admin routes (/v1/admin/*) or attach a membership first',
+      );
+    }
 
     const sessionOnly = this.reflector.getAllAndOverride<boolean>(SESSION_ONLY_KEY, [
       context.getHandler(),

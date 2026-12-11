@@ -11,7 +11,7 @@ import {
   UpdateProfileDto,
   VerifyEmailDto,
 } from './auth.dto';
-import { Auth, Public, RateLimit, SessionOnly } from '../common/decorators';
+import { Auth, NoOrgRequired, Public, RateLimit, SessionOnly } from '../common/decorators';
 import type { AuthContext } from './auth-context';
 import { clientIp, userAgent } from '../common/request';
 import { UsersService } from '../users/users.service';
@@ -19,6 +19,9 @@ import { InjectConfig } from '../config/app-config.module';
 import type { AppConfig } from '../config/app-config';
 
 @ApiTags('Auth')
+// Every route here acts on the user, not on a tenant: a super admin without a
+// membership can still read their profile and manage their sessions.
+@NoOrgRequired()
 @Controller('auth')
 export class AuthController {
   constructor(

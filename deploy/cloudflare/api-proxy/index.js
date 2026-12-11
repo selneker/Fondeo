@@ -1,3 +1,4 @@
+/* global Headers, Response, URL, console, fetch */
 /**
  * Thin reverse proxy for api.fondeo.store -> the Render web service.
  *
@@ -15,12 +16,24 @@
 const ALLOWED_ORIGINS = new Set([
   'https://fondeo.store',
   'https://www.fondeo.store',
-  'https://fondeo.selnekerdino.workers.dev',
   'http://localhost:5173',
   'http://localhost:3000',
 ]);
 
 const JSON_HEADERS = { 'content-type': 'application/json; charset=utf-8' };
+
+/** RFC 7230 hop-by-hop headers: they describe one connection, never the message. */
+const HOP_BY_HOP = ['connection', 'keep-alive', 'te', 'trailer', 'transfer-encoding', 'upgrade'];
+
+function stripHopByHop(headers) {
+  // Read Connection first: it names extra fields that are hop-by-hop too.
+  const named = (headers.get('connection') || '').split(',');
+  for (const name of HOP_BY_HOP) headers.delete(name);
+  for (const token of named) {
+    const name = token.trim().toLowerCase();
+    if (name) headers.delete(name);
+  }
+}
 
 function corsHeaders(request) {
   const origin = request.headers.get('origin') || '';
@@ -33,7 +46,7 @@ function corsHeaders(request) {
   };
 }
 
-function wakingUp(request, upstreamError) {
+function wakingUp(request) {
   return new Response(
     JSON.stringify({
       statusCode: 503,
@@ -41,7 +54,6 @@ function wakingUp(request, upstreamError) {
       title: 'Le serveur Fondeo démarre',
       detail:
         'L’API était en veille et redémarre. Réessayez dans une minute — aucune action n’a été enregistrée.',
-      upstreamError: upstreamError || undefined,
     }),
     { status: 503, headers: { ...JSON_HEADERS, ...corsHeaders(request), 'cache-control': 'no-store' } },
   );
@@ -55,7 +67,22 @@ export default {
     upstream.search = incoming.search;
 
     const headers = new Headers(request.headers);
+    stripHopByHop(headers);
+    // The body is re-streamed, so the client's length no longer describes it:
+    // keeping it lets a caller declare one length and send another.
+    headers.delete('content-length');
     headers.set('host', upstream.host);
+    // The client's own X-Forwarded-For / X-Real-IP are dropped: forwarding them
+    // would let a caller pick both its rate-limit key and the IP written to the
+    // audit log. Only the edge knows the real peer, so it sets the header itself.
+    headers.delete('x-forwarded-for');
+    headers.delete('x-real-ip');
+    const clientIp = request.headers.get('cf-connecting-ip');
+    if (clientIp) headers.set('x-forwarded-for', clientIp);
+    // Marks the request as having gone through this Worker: the API refuses
+    // calls that reach the Render origin directly without this token.
+    if (env.ORIGIN_TOKEN) headers.set('x-origin-token', env.ORIGIN_TOKEN);
+    else headers.delete('x-origin-token');
 
     const init = { method: request.method, headers, redirect: 'manual' };
     if (request.method !== 'GET' && request.method !== 'HEAD') {
@@ -72,12 +99,15 @@ export default {
     try {
       response = await fetch(upstream.toString(), init);
     } catch (error) {
-      return wakingUp(request, error && error.message);
+      // The cause stays in the Worker log: a fetch failure can name the internal
+      // host, and the caller only needs to know the API is starting.
+      console.warn('upstream fetch failed', error);
+      return wakingUp(request);
     }
 
     // 502/503 come from Render's edge before the instance is ready.
     if (response.status === 502 || response.status === 503) {
-      return wakingUp(request, 'render ' + response.status);
+      return wakingUp(request);
     }
 
     // fetch() already decoded the body: passing these through would make the
