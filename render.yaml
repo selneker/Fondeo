@@ -42,6 +42,10 @@ services:
         value: https://fondeo.store,https://www.fondeo.store
       - key: PANEL_URL
         value: https://fondeo.store
+      # Unsubscribe links are built from APP_URL, so it must be the public API,
+      # not the panel. The code refuses to send prospection with a localhost URL.
+      - key: APP_URL
+        value: https://api.fondeo.store
       - key: COOKIE_SECURE
         value: "true"
       - key: TRUST_PROXY_HOPS
@@ -67,6 +71,10 @@ services:
         value: manual
       - key: MAIL_PROVIDER
         value: resend
+      # Resend rejects a sender on a domain it does not verify: the old default
+      # (no-reply@fondeo.app) is a parked domain, so the address is explicit.
+      - key: MAIL_FROM
+        value: Fondeo <no-reply@fondeo.store>
       - key: RESEND_API_KEY
         sync: false
       - key: CACHE_DRIVER
