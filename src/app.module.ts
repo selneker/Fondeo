@@ -46,6 +46,7 @@ import { WebhooksModule } from './webhooks/webhooks.module';
             'req.headers.cookie',
             'req.headers["x-api-key"]',
             'req.headers["x-sms-gateway-secret"]',
+            'req.headers["x-origin-token"]',
             'res.headers["set-cookie"]',
           ],
           remove: true,

@@ -2,11 +2,13 @@ import express from 'express';
 import request from 'supertest';
 import { originGate } from './origin-gate';
 import { trustProxySetting } from './request';
+import { securityHeaders } from './security-headers';
 
 /** Same middleware chain as main.ts, on the smallest app that can exercise it. */
 function appWith(token: string | undefined) {
   const app = express();
   app.set('trust proxy', trustProxySetting(1));
+  app.use(securityHeaders());
   app.use(originGate({ originToken: token }));
   app.get('/v1/billing/plans', (_req, res) => {
     res.json({ ok: true });
@@ -23,6 +25,15 @@ describe('origin gate', () => {
       .get('/v1/billing/plans')
       .set('Host', 'fondeo-api.onrender.com')
       .expect(403);
+  });
+
+  it('keeps the security headers on the refusal', async () => {
+    const response = await request(appWith('s3cret'))
+      .get('/v1/billing/plans')
+      .set('Host', 'fondeo-api.onrender.com')
+      .expect(403);
+    expect(response.headers['content-security-policy']).toContain("default-src 'none'");
+    expect(response.headers['x-content-type-options']).toBe('nosniff');
   });
 
   it('accepts the same hostname with the Worker token', async () => {

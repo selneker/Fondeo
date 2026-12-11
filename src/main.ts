@@ -33,8 +33,9 @@ async function bootstrap(): Promise<void> {
   });
 
   app.useLogger(app.get(PinoLogger));
-  app.use(originGate(bootConfig));
+  // Headers first: a request refused by the origin gate must still carry them.
   app.use(securityHeaders());
+  app.use(originGate(bootConfig));
   app.useBodyParser('json', { limit: '1mb' });
   app.useBodyParser('urlencoded', { limit: '1mb', extended: true });
   app.use(cookieParser());
