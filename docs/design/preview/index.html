@@ -5,6 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Fondeo — vos top-ups, votre marge</title>
 <meta name="description" content="Fondeo : un abonnement fixe pour revendre des top-ups, sans commission sur vos ventes. Bêta le 21 décembre 2026.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600&family=Source+Serif+4:opsz,wght@8..60,400;8..60,500&display=swap">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -40,20 +43,25 @@
 
 <main id="main-content">
   <section class="hero">
-    <div class="wrap hero__grid">
-      <div>
-        <h1>Vos top-ups.<br>Votre marge.</h1>
-        <p class="hero__sub">Un abonnement fixe, aucune commission sur vos ventes. Rechargez, vérifiez, vendez — et gardez ce que vous gagnez.</p>
-      </div>
-
-      <div class="card">
-        <span class="card__label">Bêta fermée</span>
-        <h2>Les places de la bêta ouvrent le 21 décembre.</h2>
-        <p class="card__body">Accès au panel à l'ouverture, sur invitation. Le catalogue, les vérifications de joueurs et les recharges MVola / Orange Money sont déjà en place.</p>
-        <a class="btn btn--primary btn--block" href="waitlist.html">
+    <div class="wrap">
+      <h1>Vos top-ups.<br>Votre marge.</h1>
+      <p class="hero__sub">Un abonnement fixe, aucune commission sur vos ventes. Rechargez, vérifiez, vendez — et gardez ce que vous gagnez.</p>
+      <div class="hero__actions">
+        <a class="btn btn--primary" href="waitlist.html">
           Rejoindre la liste d'attente
           <svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M4 10h11m-4-4 4 4-4 4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
         </a>
+        <a class="hero__link" href="#tarifs">Voir les tarifs</a>
+      </div>
+    </div>
+  </section>
+
+  <section class="opening" aria-labelledby="opening-title">
+    <div class="wrap">
+      <div class="card">
+        <span class="card__label">Bêta fermée</span>
+        <h2 id="opening-title">La bêta Fondeo ouvre le 21 décembre.</h2>
+        <p class="card__body">L'accès au panel se fait sur invitation, aux personnes inscrites sur la liste d'attente. Le catalogue, les vérifications de joueurs et les recharges MVola / Orange Money sont déjà en place.</p>
         <p class="card__foot">Déjà un compte ? <a href="#/login">Se connecter</a></p>
       </div>
     </div>

@@ -97,7 +97,7 @@ Where claude.com shows "Continue with Google / email / SSO", Fondeo shows a **br
 ```
 
 Rules for the card:
-- It is a `card`: `surface` fill, radius 16, padding 24, **no shadow**, 1 px `hairline`.
+- It is a `card`: `surface` fill, radius 20, padding 32, **no shadow**, no border.
 - **Exactly one primary button**, full width on mobile, auto on desktop, at the **bottom**
   of the card.
 - The title is the only `h2`-sized text inside the card. Do not repeat the hero claim.
@@ -187,7 +187,7 @@ Same header (§0) and same footer as the homepage. Then **two columns** on deskt
 ### Right column — real images, three slots
 
 - **Three images** in a loose vertical composition: one tall portrait (`3:4`), one square
-  (`1:1`), one small square overlapping the first two. Radius 12, no shadow, 1px
+  (`1:1`), one small square overlapping the first two. Radius 20, no shadow, 1px
   `hairline`. On mobile only the tall portrait is shown; the other two are hidden.
 - Sizes: tall `min-height: 420px`, square `280px`, small `160px`. `object-fit: cover`.
 - **Sources:** only files the founder puts in `frontend/img/`, named
@@ -207,86 +207,94 @@ Same header (§0) and same footer as the homepage. Then **two columns** on deskt
   show the header and the images.
 - Keyboard order: header → `h1` → form → footer. No focus trap, no autofocus.
 
-## DESIGN TOKENS — use these exact values, from DESIGN.md
+## DESIGN TOKENS — use these exact values, from DESIGN.md v1.2
 
-### Colours (dark theme, measured)
+### Colours (dark theme, measured on the live page)
 
 | Token | Value | Use |
 |---|---|---|
-| canvas | `#222831` | page background |
-| surface | `#393E46` | cards |
-| ink | `#DFD0B8` | every text you must read |
-| ink-muted | `#C2B7A6` | secondary text, captions, taglines |
-| accent | `#948979` | **1 px borders, icons, focus ring only** |
-| hairline | `rgba(223,208,184,.12)` | rules |
+| canvas | `#1F1E1C` | page background, warm black |
+| surface | `#3B3A38` | cards, inputs, secondary buttons |
+| surface-hover | `#434240` | hover step only |
+| ink | `#F8F7F4` | every text you must read, primary button fill |
+| ink-muted | `#BFBDBB` | secondary text, lead, captions |
+| ink-subtle | `#A3A19F` | captions **on canvas only** |
+| ink-faint | `#878683` | placeholders, icons — never a sentence |
+| accent | `#E5C17B` | links, active state, one number that matters |
+| success | `#8BD5A0` | success text and check marks |
 | danger | `#EC9A8C` | errors only |
+| hairline | `rgba(248,247,244,.14)` | rules and borders |
+| border-control | `#535250` | 1 px border on inputs and secondary buttons |
 
 **Measured contrast — these are facts, not opinions:**
-`ink` on canvas **9.78:1**, `ink` on surface **7.10:1**, `ink-muted` on canvas **7.50:1**,
-`ink-muted` on surface **5.44:1**, **`accent` on canvas 4.32:1** and **on surface 3.13:1**
-→ `accent` must never be small text, a caption, a link or a label. Only borders, icon
-strokes and the focus ring.
+`ink` on canvas **15.55:1**, `ink` on surface **10.61:1**, `ink-muted` on canvas **8.89:1**,
+`ink-muted` on surface **6.07:1**, `accent` on canvas **9.71:1** and on surface **6.63:1**
+→ gold is allowed as text and as a link. `ink-subtle` drops to **4.41:1** on surface → never
+small text inside a card. `ink-faint` stops at **3.12:1** on surface → icons and large text only.
 
-### Typography — exact values (titles = Supreme Medium, all other text = Poppins Regular)
+### Typography — exact values (titles = Source Serif 4 Medium, all other text = Figtree)
 
 | Role | Family | Size / line-height | Letter-spacing | Use |
 |---|---|---|---|---|
-| `display-xl` | Supreme 500 | 56px / 1.05 | −0.01em | the `h1` only |
-| `display` | Supreme 500 | 44px / 1.1 | −0.01em | — (not used here) |
-| `h1` | Supreme 500 | 32px / 1.2 | −0.01em | — (the hero uses `display-xl`) |
-| `h2` | Supreme 500 | 24px / 1.25 | 0 | section titles, card title |
-| `h3` | Supreme 500 | 19px / 1.3 | 0 | plan name, FAQ question |
-| `lead` | Poppins 400 | 19px / 1.5 | 0 | hero subtitle |
-| `body` | Poppins 400 | 16px / 1.6 | 0 | default |
-| `body-sm` | Poppins 400 | 14px / 1.55 | 0 | card text, lists, FAQ answer |
-| `caption` | Poppins 400 | 13px / 1.5 | +0.01em | notes, quiet links |
-| `micro` | Poppins 400 | 11px / 1.5, uppercase | +0.05em | the "BÊTA FERMÉE" label only, **once on the page** |
-| `figure` | Supreme 500 | 16px, `tabular-nums` | 0 | every price; **32px** in a plan card |
+| `display-xl` | Source Serif 4 500 | `clamp(44px, 8.1vw, 104px)` / 0.98 | −0.035em | the hero `h1` only |
+| `display` | Source Serif 4 500 | `clamp(40px, 4.6vw, 62px)` / 1.02 | −0.03em | the waitlist `h1` |
+| `h2` | Source Serif 4 500 | 40px / 1.1 | −0.025em | section titles, card title |
+| `h3` | Source Serif 4 500 | 22px / 1.25 | −0.01em | plan name |
+| `lead` | Source Serif 4 400 | 26px / 1.4 | 0 | hero subtitle |
+| `body` | Figtree 400 | 16px / 1.6 | 0 | default |
+| `body-sm` | Figtree 400 | 15px / 1.55 | 0 | card text, lists, FAQ answer |
+| `label` | Figtree 500 | 15px / 1.4 | 0 | buttons, field labels, tabs |
+| `caption` | Figtree 400 | 13px / 1.5 | +0.01em | notes, quiet links |
+| `micro` | Figtree 500 | 11px / 1.4, uppercase | +0.06em | the "BÊTA FERMÉE" label only, **once on the page** |
+| `figure` | Figtree 600 | 40px, `tabular-nums` | −0.02em | every price; 32px in a stat card |
 
 Rules:
-- The pairing is approved as-is: **Supreme Medium for every title, Poppins Regular for
-  everything else**. Both faces are geometric and round — that roundness is the identity.
-- `h1` at `display-xl` is fluid: `clamp(38px, 6vw, 56px)`. Nothing else is fluid.
-- Only these two weights exist. Never set 600 or 700, never synthesise bold.
-- One face per block: a heading is entirely Supreme, a paragraph entirely Poppins. Never
+- The pairing is approved as-is: **Source Serif 4 for every title and the lead paragraph,
+  Figtree for everything else**. A serif names, a sans explains — that join is the identity.
+- The `h1` is fluid, nothing else is.
+- Weights: 400 / 500 / 600. Never 700+, never synthesised bold.
+- One face per block: a heading is entirely the serif, a paragraph entirely Figtree. Never
   switch font or colour inside a heading.
-- Keep the curves: no uppercase title, no condensed or stretched text, no tracking below
-  −0.01em, no outline, no text-shadow.
-- `line-height` unitless. `letter-spacing` in `em`. Body text never below 14px.
-- Every price uses `font-variant-numeric: tabular-nums`.
+- Negative tracking belongs to the serif at large sizes only; Figtree never gets it, except
+  the 40px price figure.
+- `line-height` unitless. `letter-spacing` in `em`. Body text never below 13px.
+- Every price and quota uses `font-variant-numeric: tabular-nums`.
+- Labels and short strings end without a period; French spacing before `:` `!` `?` `%`.
 
 ### Fonts
 
-```css
-@font-face {
-  font-family: "Poppins"; src: url("/fonts/Poppins-Regular.woff2") format("woff2");
-  font-weight: 400; font-style: normal; font-display: swap;
-}
-/* Supreme: Fontshare API, or a local @font-face once the file is uploaded */
-@import url("https://api.fontshare.com/v2/css?f[]=supreme@500&display=swap");
+Both families are Google Fonts under the SIL Open Font License — nothing to hide, nothing
+proprietary:
+
+```html
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600&family=Source+Serif+4:opsz,wght@8..60,400;8..60,500&display=swap">
 ```
 
-Fallbacks: `font-family: "Supreme", ui-sans-serif, system-ui, sans-serif;` and
-`"Poppins", ui-sans-serif, system-ui, sans-serif;`. Preload the Poppins file.
+Fallbacks: `font-family: "Source Serif 4", Georgia, serif;` and
+`"Figtree", Arial, sans-serif;`. Self-hosting both later is a straight swap.
 
 ### Layout, shape, motion
 
 - Spacing steps: 4 / 8 / 12 / 16 / 24 / 32 / 48 / 64 / 96. 4px base.
 - Marketing mode: content column `max-width: 1280px`, `padding-inline: 80px` on desktop,
-  `24px` on mobile, `96px` between sections (`64px` on mobile).
-- Hero and card: two columns on desktop (`1.15fr / .85fr`, `gap: 64px`), stacked on mobile
-  with the card **first** after the hero.
-- Radius: 4 (badge) / 8 (thumbnail) / 12 (inner block) / **16 (buttons AND fields — one
-  control radius)** / 16 (card) / 20 (dialog) / 999 (tab, pill only). A button and the input
-  beside it must show the **same** 16px curve. Never a capsule button at 40px height.
+  `24px` on mobile, `96px` between sections (`56px` on mobile).
+- Hero: **one column**, `h1` at `display-xl` capped at `14ch`, then the lead (max 760px),
+  then one primary action and one quiet link. The opening card is its own section below the
+  hero, max 880px, never beside the `h1` — a 104px headline and a card cannot share a row.
+- Radius: 4 (badge) / 8 (thumbnail) / 14 (inner block) / **16 (buttons AND fields — one
+  control radius)** / 20 (card) / 24 (dialog) / 999 (tab, pill only).
+- The radius never exceeds half the height: 16 on a 48px control, not on a 28px chip.
+- Nested radius: inner ≤ outer. A 16px button inside a 20px card is correct.
 - **No shadow, no gradient, no glow, no glass, no border as decoration.** Depth is canvas →
   surface, plus hairlines.
-- Buttons: 40px tall, 12px 20px padding, **radius 16**. Primary = `ink` fill + `canvas` text
-  (**9.78:1**). Secondary = transparent + 1px `accent` + `ink` text. Never an accent fill
-  with a small label.
-- Fields: 40px tall, `surface` fill, 1px `hairline` border, **radius 16**, 16px font on
+- Buttons: **48px tall**, `12px 24px` padding, **radius 16**. Primary = `ink` fill +
+  `canvas` text (**15.55:1**). Secondary = `surface` fill + 1px `#535250` + `ink` text
+  (this is the live pricing button). Quiet = transparent, `ink-muted`, no border.
+- Fields: **48px tall**, `surface` fill, 1px `#535250` border, **radius 16**, 16px font on
   mobile. Focus: border `accent` + 2px `accent` ring.
-- Touch targets ≥ 44×44px (add padding, not height).
+- Touch targets ≥ 44×44px — a 48px control satisfies this by itself.
 - Focus: 2px `accent` ring, 2px offset, `:focus-visible` only. Never remove it.
 - Motion: 120ms feedback / 200ms enter, one curve `cubic-bezier(.2,0,0,1)`, colour and
   transform only, no loop, `prefers-reduced-motion` respected.
@@ -294,7 +302,7 @@ Fallbacks: `font-family: "Supreme", ui-sans-serif, system-ui, sans-serif;` and
 ## DELIVERABLE
 
 1. `frontend/index.html` — complete file, self-contained (inline `<style>`, inline
-   `<script>`), no external dependency except the two font sources.
+   `<script>`), no external dependency except Google Fonts (Figtree + Source Serif 4).
 2. `frontend/waitlist.html` — complete file, same rules, same header and footer.
 3. Both keep `frontend/config.js` untouched and read `window.FONDEO_API_BASE` with the
    `https://api.fondeo.store/v1` fallback, exactly as the current pages do.
@@ -304,14 +312,14 @@ Fallbacks: `font-family: "Supreme", ui-sans-serif, system-ui, sans-serif;` and
 ## ACCEPTANCE CRITERIA
 
 - Both pages render correctly at **360, 768 and 1280 px**, no horizontal scroll.
-- Every button, input and select carries the **same 16px radius**; cards 16, dialogs 20;
-  no capsule-shaped button at 40px height.
+- Every button, input and select carries the **same 16px radius on a 48px height**;
+  cards 20, dialogs 24; no capsule-shaped button.
 - The header has exactly the three blocks of §0: skip link, news bar, header. No fourth
   block, no dropdown menu, no nav item pointing at a page that does not exist.
-- The hero claim, the card title and the plan names use Supreme; everything else Poppins.
+- The hero claim, the card title and the plan names use Source Serif 4; everything else Figtree.
 - The primary action on the whole page is **Rejoindre la liste d'attente** and it points to
   `/waitlist.html`. `Se connecter` goes to `/#/login` and stays quiet.
-- On the waitlist page the `h1` is `display` (44px), 4 to 7 words, and comes before the
+- On the waitlist page the `h1` is `display` (`clamp(40px, 4.6vw, 62px)`), 4 to 7 words, and comes before the
   description, the form and the proof row, in that order.
 - The three image slots point to `/img/waitlist-1.jpg`, `-2.jpg`, `-3.jpg`, each with a
   French `alt` and explicit `width`/`height`; a missing file shows a `surface` block, never
@@ -320,7 +328,7 @@ Fallbacks: `font-family: "Supreme", ui-sans-serif, system-ui, sans-serif;` and
   and never shows a fabricated price.
 - `POST /waitlist` on the waitlist page sends `{ email, consent: true }` and keeps the
   existing success and error messages.
-- No `accent` used as text. No shadow, gradient or emoji. One `micro` label on the page.
+- No shadow, gradient or emoji. One `micro` label on the page. Gold is text-safe (9.71:1).
 - Keyboard: tab order follows reading order, every focus ring visible, `<details>` opens
   with Enter.
 - Contrast passes AA on the measured pairs above.
