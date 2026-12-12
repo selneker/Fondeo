@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Fondeo — specimen</title>
+<link rel="stylesheet" href="https://api.fontshare.com/v2/css?f[]=supreme@500&display=swap">
+<style>
+@font-face{font-family:"Poppins";src:url("../../assets/fonts/Poppins-Regular.woff2") format("woff2");font-weight:400;font-style:normal;font-display:swap}
+:root{--canvas:#222831;--surface:#393E46;--hover:#434850;--accent:#948979;--ink:#DFD0B8;--muted:#C2B7A6;--hair:rgba(223,208,184,.12);--control:16px}
+*{box-sizing:border-box;margin:0}
+body{background:var(--canvas);color:var(--ink);font:400 16px/1.6 "Poppins",system-ui,sans-serif;padding:48px 24px}
+.wrap{max-width:640px;margin:0 auto;display:grid;gap:32px}
+.title{font-family:"Supreme",system-ui,sans-serif;font-weight:500;font-size:44px;line-height:1.1;letter-spacing:-.01em}
+h2{font-family:"Supreme",system-ui,sans-serif;font-weight:500;font-size:24px;line-height:1.25;letter-spacing:0}
+p{color:var(--muted);max-width:60ch}
+.row{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+label{font-size:14px;color:var(--muted);display:block;margin-bottom:6px}
+input{height:40px;width:260px;padding:0 14px;background:var(--surface);border:1px solid var(--hair);border-radius:var(--control);color:var(--ink);font:inherit;font-size:16px;outline:none}
+input:focus{border-color:var(--accent);box-shadow:0 0 0 2px var(--canvas),0 0 0 4px var(--accent)}
+button{height:40px;padding:12px 20px;border:0;border-radius:var(--control);background:var(--ink);color:var(--canvas);font:400 14px/1 "Poppins",sans-serif;cursor:pointer}
+button.ghost{background:transparent;color:var(--ink);border:1px solid var(--accent)}
+.card{background:var(--surface);border-radius:16px;padding:24px;display:grid;gap:16px}
+.figure{font-family:"Supreme",sans-serif;font-weight:500;font-size:32px;font-variant-numeric:tabular-nums}
+.micro{font-size:11px;letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
+.sw{display:inline-flex;align-items:center;justify-content:center;height:64px;min-width:96px;border-radius:12px;font-size:12px;color:#DFD0B8;border:1px solid var(--hair)}
+.rad{display:inline-flex;align-items:center;justify-content:center;height:48px;min-width:56px;font-size:13px;color:var(--muted);border:1px solid var(--accent)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <span class="micro">Bêta fermée</span>
+  <h1 class="title">Vos top-ups. Votre marge.</h1>
+  <p>Un abonnement fixe, aucune commission sur vos ventes. Rechargez, vendez, gardez la marge.</p>
+  <div class="row">
+    <div><label for="e">Votre e-mail</label><input id="e" type="email" placeholder="vous@exemple.com"></div>
+    <button>Rejoindre la liste d'attente</button>
+  </div>
+  <div class="row"><button class="ghost">Secondaire</button><span class="micro">contraste 9.78:1</span></div>
+  <div class="card">
+    <h2>Pro</h2>
+    <span class="figure">9,99 €</span>
+    <p style="font-size:14px">Marge conservée, retraits suivis, support prioritaire.</p>
+  </div>
+
+  <div class="card">
+    <h2>Palette graphite</h2>
+    <div class="row">
+      <span class="sw" style="background:#222831">canvas</span>
+      <span class="sw" style="background:#393E46">surface</span>
+      <span class="sw" style="background:#948979">accent</span>
+      <span class="sw" style="background:#DFD0B8;color:#222831">ink</span>
+    </div>
+    <p style="font-size:13px">L'accent mesure 4,32:1 sur le canvas : structure seulement, jamais du petit texte.</p>
+  </div>
+
+  <div class="card">
+    <h2>Rayons</h2>
+    <div class="row">
+      <span class="rad" style="border-radius:4px">4</span>
+      <span class="rad" style="border-radius:8px">8</span>
+      <span class="rad" style="border-radius:12px">12</span>
+      <span class="rad" style="border-radius:16px;background:#DFD0B8;color:#222831;border-color:#DFD0B8">16</span>
+      <span class="rad" style="border-radius:20px">20</span>
+      <span class="rad" style="border-radius:999px">∞</span>
+    </div>
+    <p style="font-size:13px">16 px pour tous les contrôles et les cartes. 20 px pour les dialogs. La pilule reste aux onglets.</p>
+  </div>
+</div>
+</body>
+</html>

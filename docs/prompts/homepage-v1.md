@@ -97,7 +97,7 @@ Where claude.com shows "Continue with Google / email / SSO", Fondeo shows a **br
 ```
 
 Rules for the card:
-- It is a `card`: `surface` fill, radius 12, padding 24, **no shadow**, 1 px `hairline`.
+- It is a `card`: `surface` fill, radius 16, padding 24, **no shadow**, 1 px `hairline`.
 - **Exactly one primary button**, full width on mobile, auto on desktop, at the **bottom**
   of the card.
 - The title is the only `h2`-sized text inside the card. Do not repeat the hero claim.
@@ -168,7 +168,7 @@ Same header (§0) and same footer as the homepage. Then **two columns** on deskt
 
 ### Left column — short title first, everything else after
 
-1. **`h1` in `display` (44 / 1.1, −0.02em)** — a short title, **4 to 7 words maximum**,
+1. **`h1` in `display` (44 / 1.1, −0.01em)** — a short title, **4 to 7 words maximum**,
    one line on desktop. Suggested: **« Rejoignez la bêta Fondeo. »**
    It must stay shorter than the homepage `h1`: the `h1` here is `display`, not
    `display-xl`.
@@ -231,11 +231,11 @@ strokes and the focus ring.
 
 | Role | Family | Size / line-height | Letter-spacing | Use |
 |---|---|---|---|---|
-| `display-xl` | Supreme 500 | 56px / 1.05 | −0.02em | the `h1` only |
-| `display` | Supreme 500 | 44px / 1.1 | −0.02em | — (not used here) |
-| `h1` | Supreme 500 | 32px / 1.2 | −0.02em | — (the hero uses `display-xl`) |
-| `h2` | Supreme 500 | 24px / 1.25 | −0.01em | section titles, card title |
-| `h3` | Supreme 500 | 19px / 1.3 | −0.01em | plan name, FAQ question |
+| `display-xl` | Supreme 500 | 56px / 1.05 | −0.01em | the `h1` only |
+| `display` | Supreme 500 | 44px / 1.1 | −0.01em | — (not used here) |
+| `h1` | Supreme 500 | 32px / 1.2 | −0.01em | — (the hero uses `display-xl`) |
+| `h2` | Supreme 500 | 24px / 1.25 | 0 | section titles, card title |
+| `h3` | Supreme 500 | 19px / 1.3 | 0 | plan name, FAQ question |
 | `lead` | Poppins 400 | 19px / 1.5 | 0 | hero subtitle |
 | `body` | Poppins 400 | 16px / 1.6 | 0 | default |
 | `body-sm` | Poppins 400 | 14px / 1.55 | 0 | card text, lists, FAQ answer |
@@ -244,8 +244,14 @@ strokes and the focus ring.
 | `figure` | Supreme 500 | 16px, `tabular-nums` | 0 | every price; **32px** in a plan card |
 
 Rules:
+- The pairing is approved as-is: **Supreme Medium for every title, Poppins Regular for
+  everything else**. Both faces are geometric and round — that roundness is the identity.
 - `h1` at `display-xl` is fluid: `clamp(38px, 6vw, 56px)`. Nothing else is fluid.
 - Only these two weights exist. Never set 600 or 700, never synthesise bold.
+- One face per block: a heading is entirely Supreme, a paragraph entirely Poppins. Never
+  switch font or colour inside a heading.
+- Keep the curves: no uppercase title, no condensed or stretched text, no tracking below
+  −0.01em, no outline, no text-shadow.
 - `line-height` unitless. `letter-spacing` in `em`. Body text never below 14px.
 - Every price uses `font-variant-numeric: tabular-nums`.
 
@@ -270,12 +276,16 @@ Fallbacks: `font-family: "Supreme", ui-sans-serif, system-ui, sans-serif;` and
   `24px` on mobile, `96px` between sections (`64px` on mobile).
 - Hero and card: two columns on desktop (`1.15fr / .85fr`, `gap: 64px`), stacked on mobile
   with the card **first** after the hero.
-- Radius: 4 (badge) / 8 (input) / 10 (button) / 12 (card) / 16 (dialog) / 999 (pill).
+- Radius: 4 (badge) / 8 (thumbnail) / 12 (inner block) / **16 (buttons AND fields — one
+  control radius)** / 16 (card) / 20 (dialog) / 999 (tab, pill only). A button and the input
+  beside it must show the **same** 16px curve. Never a capsule button at 40px height.
 - **No shadow, no gradient, no glow, no glass, no border as decoration.** Depth is canvas →
   surface, plus hairlines.
-- Buttons: 40px tall, 12px 20px padding, radius 10. Primary = `ink` fill + `canvas` text
+- Buttons: 40px tall, 12px 20px padding, **radius 16**. Primary = `ink` fill + `canvas` text
   (**9.78:1**). Secondary = transparent + 1px `accent` + `ink` text. Never an accent fill
   with a small label.
+- Fields: 40px tall, `surface` fill, 1px `hairline` border, **radius 16**, 16px font on
+  mobile. Focus: border `accent` + 2px `accent` ring.
 - Touch targets ≥ 44×44px (add padding, not height).
 - Focus: 2px `accent` ring, 2px offset, `:focus-visible` only. Never remove it.
 - Motion: 120ms feedback / 200ms enter, one curve `cubic-bezier(.2,0,0,1)`, colour and
@@ -294,6 +304,8 @@ Fallbacks: `font-family: "Supreme", ui-sans-serif, system-ui, sans-serif;` and
 ## ACCEPTANCE CRITERIA
 
 - Both pages render correctly at **360, 768 and 1280 px**, no horizontal scroll.
+- Every button, input and select carries the **same 16px radius**; cards 16, dialogs 20;
+  no capsule-shaped button at 40px height.
 - The header has exactly the three blocks of §0: skip link, news bar, header. No fourth
   block, no dropdown menu, no nav item pointing at a page that does not exist.
 - The hero claim, the card title and the plan names use Supreme; everything else Poppins.
