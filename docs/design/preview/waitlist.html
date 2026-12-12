@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fondeo — rejoindre la liste d'attente</title>
+<meta name="description" content="Laissez votre e-mail et recevez l'invitation à la bêta Fondeo, le 21 décembre 2026.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600&family=Source+Serif+4:opsz,wght@8..60,400;8..60,500;8..60,600&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="skip" href="#main-content">Aller au contenu</a>
+
+<div class="newsbar" id="newsbar">
+  <div class="wrap newsbar__in">
+    <span class="newsbar__label">Bêta</span>
+    <span class="newsbar__text"><strong>Ouverture le 21 décembre 2026.</strong> Les places partent par invitation.</span>
+    <a class="newsbar__link" href="#form-title">Rejoindre la liste</a>
+    <button class="newsbar__close" id="newsbar-close" type="button">Fermer</button>
+  </div>
+</div>
+
+<header class="site-header">
+  <div class="wrap site-header__in">
+    <a class="wordmark" href="index.html">Fondeo</a>
+    <nav class="nav" id="nav" aria-label="Navigation principale">
+      <a href="index.html#tarifs">Tarifs</a>
+      <a href="index.html#faq">FAQ</a>
+      <a class="nav__mobile-only" href="index.html">Retour à l'accueil</a>
+      <a class="nav__mobile-only" href="#/login">Se connecter</a>
+    </nav>
+    <div class="header__right">
+      <a class="quiet-link" href="#/login">Se connecter</a>
+      <a class="btn btn--secondary" href="index.html">Retour à l'accueil</a>
+      <button class="menu-toggle" id="menu-toggle" type="button" aria-expanded="false" aria-controls="nav" aria-label="Ouvrir le menu">
+        <svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M3 6h14M3 10h14M3 14h14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+      </button>
+    </div>
+  </div>
+</header>
+
+<main id="main-content" class="waitlist">
+  <div class="wrap waitlist__grid">
+    <div>
+      <span class="card__label">Bêta · 21 décembre</span>
+      <h1 id="form-title">Rejoignez la bêta Fondeo.</h1>
+      <p class="waitlist__lead">Laissez votre e-mail : vous recevez l'invitation à l'ouverture, avec votre code d'accès.</p>
+
+      <form class="form" id="waitlist-form" novalidate>
+        <div class="form__row">
+          <div class="field">
+            <label for="wl-email">Votre e-mail</label>
+            <input id="wl-email" name="email" type="email" inputmode="email" autocomplete="email"
+                   enterkeyhint="send" maxlength="254" placeholder="vous@exemple.com" required
+                   aria-describedby="form-note">
+          </div>
+          <button class="btn btn--primary" id="wl-submit" type="submit">Rejoindre la liste</button>
+        </div>
+        <p class="form__note" id="form-note" role="status" aria-live="polite">Un e-mail au lancement, les mises à jour importantes et nos offres. Rien d'autre.</p>
+      </form>
+
+      <p class="proof">Aucune carte bancaire demandée pour rejoindre la liste.</p>
+    </div>
+
+    <div class="shots" aria-label="Aperçu">
+      <figure class="shot shot--tall">
+        <img src="../../../frontend/img/waitlist-1.jpg" width="600" height="800"
+             alt="Un revendeur devant son téléphone, une commande de top-up ouverte."
+             onerror="this.hidden=true;this.nextElementSibling.hidden=false">
+        <figcaption class="shot__void" hidden>
+          <span class="shot__tag">Photo 1 · portrait</span>
+          <span class="shot__alt">Un revendeur devant son téléphone, une commande de top-up ouverte.</span>
+        </figcaption>
+      </figure>
+      <figure class="shot shot--square">
+        <img src="../../../frontend/img/waitlist-2.jpg" width="560" height="560"
+             alt="L'écran du panel Fondeo sur un ordinateur portable."
+             onerror="this.hidden=true;this.nextElementSibling.hidden=false">
+        <figcaption class="shot__void" hidden>
+          <span class="shot__tag">Photo 2 · carré</span>
+          <span class="shot__alt">L'écran du panel Fondeo sur un ordinateur portable.</span>
+        </figcaption>
+      </figure>
+      <figure class="shot shot--small">
+        <img src="../../../frontend/img/waitlist-3.jpg" width="320" height="320"
+             alt="Une confirmation de recharge MVola reçue par SMS."
+             onerror="this.hidden=true;this.nextElementSibling.hidden=false">
+        <figcaption class="shot__void" hidden>
+          <span class="shot__tag">Photo 3</span>
+          <span class="shot__alt">Une confirmation de recharge MVola reçue par SMS.</span>
+        </figcaption>
+      </figure>
+    </div>
+  </div>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap site-footer__in">
+    <span class="wordmark">Fondeo</span>
+    <nav aria-label="Pied de page">
+      <a href="index.html#tarifs">Tarifs</a>
+      <a href="index.html#faq">FAQ</a>
+      <a href="index.html">Accueil</a>
+      <a href="#/login">Se connecter</a>
+    </nav>
+    <span class="copy">© 2026 Fondeo</span>
+  </div>
+</footer>
+
+<script>
+(function () {
+  var bar = document.getElementById('newsbar');
+  var close = document.getElementById('newsbar-close');
+  try { if (sessionStorage.getItem('fondeo-news') === 'closed') bar.hidden = true; } catch (e) {}
+  close.addEventListener('click', function () {
+    bar.hidden = true;
+    try { sessionStorage.setItem('fondeo-news', 'closed'); } catch (e) {}
+  });
+
+  var toggle = document.getElementById('menu-toggle');
+  var nav = document.getElementById('nav');
+  toggle.addEventListener('click', function () {
+    var open = nav.classList.toggle('is-open');
+    toggle.setAttribute('aria-expanded', String(open));
+  });
+
+  var form = document.getElementById('waitlist-form');
+  var input = document.getElementById('wl-email');
+  var note = document.getElementById('form-note');
+  var submit = document.getElementById('wl-submit');
+  var API_BASE = (window.FONDEO_API_BASE || 'https://api.fondeo.store/v1');
+
+  // APERÇU : le vrai formulaire appelle POST {API_BASE}/waitlist. Ici, sur localhost,
+  // l'appel est simulé pour que les états soient visibles sans ouvrir le CORS en prod.
+  var PREVIEW = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+
+  function fail(message) {
+    note.textContent = message;
+    note.className = 'form__note is-error';
+    input.setAttribute('aria-invalid', 'true');
+    input.focus();
+  }
+
+  function succeed() {
+    var lead = document.querySelector('.waitlist__lead');
+    if (lead) lead.hidden = true;
+    var done = document.createElement('div');
+    done.className = 'done';
+    var h2 = document.createElement('h2');
+    h2.textContent = "C'est noté.";
+    var p = document.createElement('p');
+    p.textContent = "Nous vous écrivons le 21 décembre, avec votre code d'accès à la bêta.";
+    done.append(h2, p);
+    form.replaceWith(done);
+    note.remove();
+  }
+
+  form.addEventListener('submit', function (event) {
+    event.preventDefault();
+    var email = input.value.trim();
+    input.removeAttribute('aria-invalid');
+
+    if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) {
+      fail('Entrez une adresse e-mail valide, par exemple vous@exemple.com.');
+      return;
+    }
+
+    submit.disabled = true;
+    var label = submit.textContent;
+    submit.textContent = 'Envoi…';
+
+    var request = PREVIEW
+      ? new Promise(function (resolve) { setTimeout(resolve, 500); })
+      : fetch(API_BASE + '/waitlist', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ email: email, consent: true })
+        }).then(function (r) {
+          if (!r.ok && r.status !== 409) throw new Error(String(r.status));
+        });
+
+    request.then(function () {
+      succeed();
+    }).catch(function () {
+      submit.disabled = false;
+      submit.textContent = label;
+      fail("L'envoi a échoué. Réessayez dans un instant.");
+    });
+  });
+})();
+</script>
+</body>
+</html>
