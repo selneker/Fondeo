@@ -1,7 +1,7 @@
 ---
-version: "1.4"
+version: "1.5"
 name: Fondeo Design System
-status: active — v1.4 keeps the live site’s warm black, Source Serif 4 / Figtree and 16 px controls; the accent is white and every h1 is 600
+status: active — v1.5 keeps every v1.4 token and adds the nav-chip: the public header is now a solid canvas bar whose links are 32 px pills, with a full-screen mobile menu
 updated: 2026-12-12
 source_of_truth: the live site https://fondeo.store (our own tokens, measured from the rendered page) — no third-party asset, copy or code
 license_note: Source Serif 4 and Figtree are both Google Fonts under the SIL Open Font License 1.1 — free to self-host and to redistribute. Nothing proprietary is needed any more.
@@ -260,6 +260,8 @@ ring, 2 px offset), active, disabled (40 % ink), loading, empty, error, success.
 | Stat card | label `caption` + figure at 32 px, delta in `success`/`danger` with its comparison |
 | Badge | 1 px `hairline`, `ink-muted`, pill, uppercase `micro` |
 | Tab | 32 px pill, inactive `ink-muted`, active `surface` + `ink` |
+| Nav chip | the Tab applied to the header: 32 px pill, Figtree 500 13 px, `rgba(248,247,244,.05)` fill + 1 px `hairline`, `ink-muted`; hover = `surface-hover` + `ink` + ring `0 0 0 1px hairline`; primary variant `ink` fill → `accent` on hover, `canvas` text. Header CTA is a chip (32 px) — the only 48 px / radius 16 primary stays in the page body |
+| Mobile menu | full-screen `canvas` overlay, `role="dialog"`: 72 px bar (wordmark + close chip), links Figtree 500 28 px separated by soft rules, 48 px primary CTA in the foot; enter 200 ms with links staggered 40 ms, exit 140 ms, `Escape` closes, focus trapped, scroll locked |
 | Dialog | `surface`, radius 24, 24 padding, 1 px `hairline`, backdrop `rgba(31,30,28,.72)` |
 | Toast | `surface`, 1 px `hairline`, left border 2 px in status colour, auto-dismiss 5 s |
 | Empty state | one sentence in `ink-muted`, one primary action, no illustration |
@@ -322,6 +324,7 @@ Keep the layout structure during the migration; change the surface, not the skel
 
 | Version | Date | Change |
 |---|---|---|
+| 1.5 | 2026-12-12 | Public navigation restyled after the pattern measured on anthropic.com (2026-12-12), in Fondeo tokens only: header solid `canvas` (the `backdrop-filter` blur — glass — is removed), wordmark **left** with the nav chips grouped beside it, links as **nav-chips** (32 px pill, hairline, hover one tone step + 1 px ring, 120 ms), header CTA as a filled chip, and the mobile menu becomes a **full-screen overlay** with staggered entrance. No third-party asset, copy or code — shapes and timings only. |
 | 1.4 | 2026-12-12 | The live homepage and waitlist implement this file: the temporary editorial layer (graphite `#222831`, Fontshare Recia / Supreme, gold `#948979`, 40 px buttons) is removed. Every `h1` is **600**, not 700 — Source Serif 4 at 700 closed the counters of the display sizes. `display-xl`, `display` and `h1` follow the same weight; `h2`, `h3` and the lead stay 500 / 400. The Google Fonts link now requests 600 instead of 700. |
 | 1.3 | 2026-12-12 | Gold accent `#E5C17B` removed — the accent is white `#FFFFFF` (focus ring, check marks, active state). Every `h1` is 700; `h2`, `h3` and the lead stay 500 / 400. No warning hue. |
 | 1.2 | 2026-12-12 | Rebuilt from the live site. Warm black `#1F1E1C` replaces graphite `#222831`; Source Serif 4 + Figtree replace Supreme + Poppins (both OFL, nothing private to host); controls 48 px / radius 16, cards 20, dialogs 24. |
