@@ -271,11 +271,11 @@ textarea { border-radius: var(--r-md); }
   min-height: 100vh;
 }
 #marketing main { flex: 1 0 auto; }
-#marketing .wrap { width: 100%; max-width: 1280px; margin: 0 auto; padding: 0 80px; }
+#marketing .wrap { width: 100%; max-width: 1280px; margin: 0 auto; padding-left: 80px; padding-right: 80px; }
 #marketing h1, #marketing h2, #marketing h3 { font-family: var(--display); font-weight: 500; }
 #marketing h1 { font-weight: 600; }
 #marketing .btn { font-weight: 500; font-size: 15px; padding: 0 24px; }
-@media (max-width: 900px) { #marketing .wrap { padding: 0 24px; } }
+@media (max-width: 900px) { #marketing .wrap { padding-left: 24px; padding-right: 24px; } }
 
 /* ---------- bandeau + en-tête ---------- */
 .newsbar { border-bottom: 1px solid var(--hair); background: var(--canvas); }
@@ -403,6 +403,7 @@ textarea { border-radius: var(--r-md); }
 @media (max-width: 900px) {
   .plans { padding: 56px 0; }
   .plans__grid { grid-template-columns: 1fr; }
+  .plan { padding: 24px; }
   .plan__desc { min-height: 0; }
   .section-head h2 { font-size: 32px; }
 }
@@ -510,6 +511,7 @@ textarea { border-radius: var(--r-md); }
         <a href="#faq">FAQ</a>
         <a class="nav__mobile-only" href="/waitlist.html">Rejoindre la liste d'attente</a>
         <a class="nav__mobile-only" href="#/login">Se connecter</a>
+        <a class="nav__mobile-only" href="#/register">Créer un compte</a>
       </nav>
       <div class="header__right">
         <a class="quiet-link" href="#/login">Se connecter</a>
@@ -542,7 +544,7 @@ textarea { border-radius: var(--r-md); }
           <span class="card__label">Bêta fermée</span>
           <h2 id="opening-title">La bêta Fondeo ouvre le 21 décembre.</h2>
           <p class="card__body">L'accès au panel se fait sur invitation, aux personnes inscrites sur la liste d'attente. Le catalogue, la vérification des joueurs et les recharges MVola / Orange Money font partie de la bêta.</p>
-          <p class="card__foot">Déjà un compte ? <a href="#/login">Se connecter</a></p>
+          <p class="card__foot">Déjà un compte ? <a href="#/login">Se connecter</a> · Invité à la bêta ? <a href="#/register">Créer un compte avec votre code</a></p>
         </div>
       </div>
     </section>
@@ -627,6 +629,7 @@ textarea { border-radius: var(--r-md); }
         <a href="#faq">FAQ</a>
         <a href="/waitlist.html">Liste d'attente</a>
         <a href="#/login">Se connecter</a>
+        <a href="#/register">Créer un compte</a>
       </nav>
       <span class="copy">© 2026 Fondeo</span>
     </div>
@@ -2801,14 +2804,14 @@ textarea { border-radius: var(--r-md); }
     } catch (e) {}
     view.innerHTML = authShell({
       title: 'Créer un compte',
-      sub: '7 jours d’essai complet, sans carte, sans engagement.',
+      sub: 'Essai complet, sans carte, sans engagement. La durée vient de l’offre affichée dans les tarifs.',
       body: '<form id="register-form" novalidate>' +
         fieldHTML({ name: 'email', label: 'E-mail', type: 'email', required: true, placeholder: 'vous@boutique.mg', autocomplete: 'username' }) +
         pwFieldHTML({ name: 'password', label: 'Mot de passe', required: true, autocomplete: 'new-password', placeholder: 'Choisir un mot de passe', help: '10 caractères minimum' }) +
         fieldHTML({ name: 'name', label: 'Votre nom', type: 'text', required: true, placeholder: 'Rina', autocomplete: 'name' }) +
         fieldHTML({ name: 'organizationName', label: 'Nom de la boutique', type: 'text', required: true, placeholder: 'Rina Games', autocomplete: 'organization' }) +
         fieldHTML({ name: 'invitationCode', label: 'Code d’invitation', type: 'text', required: true, value: invitationCode, placeholder: 'Code reçu', help: 'La bêta est sur invitation : demandez un code à Fondeo.' }) +
-        '<button class="btn btn--primary btn--block" type="submit" id="register-submit">Démarrer l’essai de 7 jours</button>' +
+        '<button class="btn btn--primary btn--block" type="submit" id="register-submit">Démarrer l’essai</button>' +
         '<p class="msg" id="register-msg" role="status" aria-live="polite"></p></form>',
       foot: 'J’ai déjà un compte ? <a href="#/login">Se connecter</a>'
     });
