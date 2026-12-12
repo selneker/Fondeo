@@ -7,21 +7,24 @@
   <meta name="color-scheme" content="dark">
   <meta name="description" content="Rejoignez la liste d'attente Fondeo pour être informé du lancement de la BETA.">
   <title>Fondeo — Bientôt disponible</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600&family=Source+Serif+4:opsz,wght@8..60,400;8..60,500;8..60,600&display=swap" rel="stylesheet">
   <script src="./config.js"></script>
   <style>
     :root {
       color-scheme: dark;
       --canvas: #1f1e1c;
-      --surface: #292826;
+      --surface: #3b3a38;
       --surface-raised: #32312e;
-      --g-50:#f8f7f4;--g-100:#ecebe8;--g-200:#d9d7d4;--g-300:#bfbdbb;--g-400:#a3a19f;--g-500:#878683;--g-600:#6d6c69;--g-700:#535250;--g-800:#3b3a38;--g-900:#1f1e1c;--r-control:16px;--r-md:14px;--ease:cubic-bezier(0.23,1,0.32,1);--card:#292826;--line:rgba(248,247,244,.14);--ink:#f8f7f4;--ink-faint:#a3a19f;--error:#e8909c;--status:#bfbdbb;--font-text:Arial,sans-serif;
+      --g-50:#f8f7f4;--g-100:#ecebe8;--g-200:#d9d7d4;--g-300:#bfbdbb;--g-400:#a3a19f;--g-500:#878683;--g-600:#6d6c69;--g-700:#535250;--g-800:#3b3a38;--g-900:#1f1e1c;--r-control:16px;--r-md:14px;--ease:cubic-bezier(0.23,1,0.32,1);--card:#3b3a38;--line:rgba(248,247,244,.14);--ink:#f8f7f4;--ink-faint:#a3a19f;--error:#e8909c;--status:#bfbdbb;--success:#8bd5a0;--font-text:Figtree,Arial,sans-serif;
       --ink: #f8f7f4;
       --muted: #a3a19f;
       --subtle: #878683;
       --line: rgba(248,247,244,.09);
-      --focus: rgba(248,247,244,.32);
-      --display: "Host Grotesk", "Arial", sans-serif;
-      --body: "Instrument Sans", "Arial", sans-serif;
+      --focus: #ffffff;
+      --display: "Source Serif 4", Georgia, serif;
+      --body: "Figtree", Arial, sans-serif;
     }
     *, *::before, *::after { box-sizing: border-box; }
     html, body { width: 100%; min-height: 100%; margin: 0; }
@@ -59,8 +62,8 @@
     h1 {
       max-width: 620px;
       margin: 0 auto;
-      font: 500 clamp(42px, 6vw, 64px)/1.08 var(--display);
-      letter-spacing: -.07em;
+      font: 600 clamp(42px, 6vw, 64px)/1.08 var(--display);
+      letter-spacing: -.03em;
       text-wrap: balance;
     }
     .description {
@@ -78,14 +81,14 @@
       align-items: center;
       padding: 6px;
       border: 1px solid rgba(248,247,244,.055);
-      border-radius: 999px;
-      background: rgba(41,40,38,.88);
+      border-radius: var(--r-control);
+      background: rgba(59,58,56,.88);
       box-shadow: 0 14px 44px rgba(0,0,0,.2), inset 0 1px 0 rgba(255,255,255,.025);
       transition: border-color .2s, box-shadow .2s, background .2s;
     }
     .field-shell:focus-within {
-      border-color: rgba(248,247,244,.25);
-      box-shadow: 0 14px 44px rgba(0,0,0,.24), 0 0 0 4px rgba(248,247,244,.055);
+      border-color: var(--focus);
+      box-shadow: 0 0 0 2px var(--canvas), 0 0 0 4px var(--focus);
     }
     .field-shell.invalid { border-color: #c4536a; animation: nudge .24s ease-in-out; }
     .email {
@@ -104,13 +107,13 @@
       display: inline-flex;
       flex: 0 0 auto;
       min-width: 130px;
-      min-height: 46px;
+      min-height: 48px;
       align-items: center;
       justify-content: center;
       gap: 8px;
       padding: 0 19px;
       border: 0;
-      border-radius: 999px;
+      border-radius: var(--r-control);
       background: #f8f7f4;
       color: #1f1e1c;
       font-size: 12px;
@@ -140,7 +143,7 @@
       line-height: 1.55;
     }
     .form-note.error { color: #e8909c; }
-    .form-note.success { color: #d9d7d4; }
+    .form-note.success { color: var(--success); }
     .proof {
       display: inline-flex;
       align-items: center;
@@ -179,7 +182,7 @@
       .signup { margin-top: 25px; }
       .field-shell { min-height: 58px; padding: 5px; }
       .email { height: 46px; padding: 0 13px; font-size: 16px; }
-      .join-button { min-width: 108px; min-height: 46px; padding: 0 14px; font-size: 11px; }
+      .join-button { min-width: 108px; min-height: 48px; padding: 0 14px; font-size: 11px; }
       .proof { margin-top: 38px; font-size: 10px; }
       .proof-avatars i { width: 23px; height: 23px; }
     }
@@ -221,11 +224,12 @@
     .signup .email{height:48px;border:0;border-radius:var(--r-md);background:transparent;color:var(--g-50);outline:0;box-shadow:none;font:inherit}
     .signup .email:focus{border:0;outline:0;box-shadow:none}
     .signup .email::placeholder{color:var(--g-500)}
-    .signup .join-button.btn{min-width:0;min-height:48px;height:48px;padding:0 1.15rem;border-radius:var(--r-control);flex:0 0 auto}
+    /* rayon imbriqué : 16 (coque) − 6 (padding) = 10 */
+    .signup .join-button.btn{min-width:0;min-height:48px;height:48px;padding:0 1.15rem;border-radius:10px;flex:0 0 auto}
     .signup .join-button.btn:disabled{cursor:wait}
-    .signup .field-shell{border-radius:999px}
+    .signup .field-shell{border-radius:var(--r-control)}
     .signup .field-shell.success .join-button{flex:1 1 100%;min-width:100%}
-    @media(max-width:560px){.signup .join-button.btn{min-height:46px;height:46px;padding:0 .9rem;font-size:.92rem}}
+    @media(max-width:560px){.signup .join-button.btn{min-height:48px;height:48px;padding:0 .9rem;font-size:.92rem}}
   
 
 
@@ -328,7 +332,7 @@
           label.textContent = 'Réessayer';
           showError(error.status === 429
             ? 'Réessayez dans quelques instants.'
-            : error.message || 'Vérifiez votre connexion puis réessayez.');
+            : error.status ? error.message : 'Vérifiez votre connexion puis réessayez.');
         });
       });
     })();
