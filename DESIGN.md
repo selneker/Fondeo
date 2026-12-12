@@ -90,6 +90,11 @@ icons, focus — never as small text, because it measures 4.32:1 on the canvas.
 The interface is not the product. What carries Fondeo is the **number**: a price, a
 balance, a quota. Everything else steps back.
 
+Rendered reference: `docs/design/tokens-preview.html` shows the palette, the controls and the
+radius scale; `docs/design/preview/` holds a full homepage and waitlist built only from these
+tokens. Serve the repo root (`python3 -m http.server 8080`) and open
+`/docs/design/preview/index.html`.
+
 ### What we take from the reference, and what is ours
 
 | Taken (principle, not asset) | Ours (Fondeo) |
