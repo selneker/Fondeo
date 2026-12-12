@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Fondeo — specimen</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600&family=Source+Serif+4:opsz,wght@8..60,400;8..60,500;8..60,600&display=swap">
+<style>
+:root{--canvas:#1F1E1C;--surface:#3B3A38;--hover:#434240;--accent:#FFFFFF;--success:#8BD5A0;--ink:#F8F7F4;--muted:#BFBDBB;--subtle:#A3A19F;--hair:rgba(248,247,244,.14);--border:#535250;--control:16px;--display:"Source Serif 4",Georgia,serif;--text:"Figtree",Arial,sans-serif}
+*{box-sizing:border-box;margin:0}
+body{background:var(--canvas);color:var(--ink);font:400 16px/1.6 var(--text);padding:48px 24px}
+.wrap{max-width:680px;margin:0 auto;display:grid;gap:32px}
+.title{font-family:var(--display);font-weight:600;font-size:clamp(40px,8vw,72px);line-height:.98;letter-spacing:-.035em}
+h2{font-family:var(--display);font-weight:500;font-size:24px;line-height:1.2;letter-spacing:-.02em}
+p{color:var(--muted);max-width:60ch}
+.row{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+label{font-size:15px;font-weight:500;color:var(--muted);display:block;margin-bottom:8px}
+input{height:48px;width:280px;padding:0 16px;background:var(--surface);border:1px solid var(--border);border-radius:var(--control);color:var(--ink);font:inherit;font-size:16px;outline:none}
+input:focus{border-color:var(--accent);box-shadow:0 0 0 2px var(--canvas),0 0 0 4px var(--accent)}
+button{height:48px;padding:12px 24px;border:1px solid transparent;border-radius:var(--control);background:var(--ink);color:var(--canvas);font:500 15px/1 var(--text);cursor:pointer}
+button.ghost{background:var(--surface);color:var(--ink);border-color:var(--border)}
+.card{background:var(--surface);border-radius:20px;padding:32px;display:grid;gap:16px}
+.figure{font-family:var(--text);font-weight:600;font-size:40px;line-height:1.1;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.micro{font-size:11px;font-weight:500;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.sw{display:inline-flex;align-items:center;justify-content:center;height:64px;min-width:104px;border-radius:12px;font:500 12px/1 var(--text);color:#F8F7F4;border:1px solid var(--hair)}
+.rad{display:inline-flex;align-items:center;justify-content:center;height:48px;min-width:56px;font:500 13px/1 var(--text);color:var(--muted);border:1px solid var(--border)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <span class="micro">Bêta fermée</span>
+  <h1 class="title">Vos top-ups. Votre marge.</h1>
+  <p style="font-family:var(--display);font-size:22px;line-height:1.4">Un abonnement fixe, aucune commission sur vos ventes. Rechargez, vendez, gardez la marge.</p>
+  <div class="row">
+    <div><label for="e">Votre e-mail</label><input id="e" type="email" placeholder="vous@exemple.com"></div>
+    <button>Rejoindre la liste d'attente</button>
+  </div>
+  <div class="row"><button class="ghost">Secondaire</button><span class="micro">contraste 15,55:1</span></div>
+  <div class="card">
+    <h2>Pro</h2>
+    <span class="figure">9,99 $US <span style="font:400 14px/1 var(--text);color:var(--muted);letter-spacing:0">/ mois</span></span>
+    <p style="font-size:15px">Marge conservée, retraits suivis, support prioritaire.</p>
+  </div>
+
+  <div class="card">
+    <h2>Palette — noir chaud</h2>
+    <div class="row">
+      <span class="sw" style="background:#1F1E1C">canvas</span>
+      <span class="sw" style="background:#3B3A38">surface</span>
+      <span class="sw" style="background:#FFFFFF;color:#1F1E1C">accent</span>
+      <span class="sw" style="background:#8BD5A0;color:#1F1E1C">success</span>
+      <span class="sw" style="background:#F8F7F4;color:#1F1E1C">ink</span>
+    </div>
+    <p style="font-size:14px">Relevé sur la page live : <code style="color:var(--ink)">--g-900 #1F1E1C</code>, <code style="color:var(--ink)">--g-800 #3B3A38</code>, <code style="color:var(--ink)">--g-50 #F8F7F4</code>. L'accent est blanc pur, 16,66:1 sur le canvas : anneau de focus, coches, état actif. Aucune teinte.</p>
+  </div>
+
+  <div class="card">
+    <h2>Rayons</h2>
+    <div class="row">
+      <span class="rad" style="border-radius:4px">4</span>
+      <span class="rad" style="border-radius:8px">8</span>
+      <span class="rad" style="border-radius:14px">14</span>
+      <span class="rad" style="border-radius:16px;background:#F8F7F4;color:#1F1E1C;border-color:#F8F7F4">16</span>
+      <span class="rad" style="border-radius:20px">20</span>
+      <span class="rad" style="border-radius:24px">24</span>
+      <span class="rad" style="border-radius:999px">∞</span>
+    </div>
+    <p style="font-size:14px">16 px pour tous les contrôles de 48 px — la géométrie de la page tarifs live (292 × 48, rayon 16). 20 px pour les cartes, 24 pour les dialogs. La pilule reste aux onglets.</p>
+  </div>
+</div>
+</body>
+</html>
