@@ -1,7 +1,7 @@
 ---
-version: "1.2"
+version: "1.3"
 name: Fondeo Design System
-status: active — v1.2 aligns the system on the live producg page: warm black, Source Serif 4 / Figtree, 16px controls
+status: active — v1.3 keeps the live site’s warm black, Source Serif 4 / Figtree and 16 px controls; the accent is white and the h1 is 700
 updated: 2026-12-12
 source_of_truth: the live site https://fondeo.store (our own tokens, measured from the rendered page) — no third-party asset, copy or code
 license_note: Source Serif 4 and Figtree are both Google Fonts under the SIL Open Font License 1.1 — free to self-host and to redistribute. Nothing proprietary is needed any more.
@@ -24,15 +24,14 @@ colors:
   border-control: "#535250"
 
   # Meaning
-  accent: "#E5C17B"
+  accent: "#FFFFFF"      # focus ring, check marks, active state — no hue
   success: "#8BD5A0"
   danger: "#EC9A8C"
-  warning: "#E4C081"
 
 typography:
-  display-xl: { family: "Source Serif 4", size: 104px, weight: 500, line-height: 0.98, letter-spacing: -0.035em }
-  display:    { family: "Source Serif 4", size: 64px,  weight: 500, line-height: 1.02, letter-spacing: -0.03em }
-  h1:         { family: "Source Serif 4", size: 40px,  weight: 500, line-height: 1.1,  letter-spacing: -0.02em }
+  display-xl: { family: "Source Serif 4", size: 104px, weight: 700, line-height: 0.98, letter-spacing: -0.035em }
+  display:    { family: "Source Serif 4", size: 64px,  weight: 700, line-height: 1.02, letter-spacing: -0.03em }
+  h1:         { family: "Source Serif 4", size: 40px,  weight: 700, line-height: 1.1,  letter-spacing: -0.02em }
   h2:         { family: "Source Serif 4", size: 36px,  weight: 500, line-height: 1.15, letter-spacing: -0.02em }
   h3:         { family: "Source Serif 4", size: 22px,  weight: 500, line-height: 1.25, letter-spacing: -0.01em }
   lead:       { family: "Source Serif 4", size: 24px,  weight: 400, line-height: 1.4,  letter-spacing: 0 }
@@ -84,9 +83,9 @@ components:
 
 ## What this is
 
-The system of the live site, written down. Warm black `#1F1E1C`, cream `#F8F7F4`, one gold
-`#E5C17B` for the things that matter, and a serif that speaks / sans that works pairing:
-**Source Serif 4 names, Figtree explains.**
+The system of the live site, written down. Warm black `#1F1E1C`, cream `#F8F7F4`, no colour
+accent — white only, for the focus ring and the marks that confirm — and a serif that speaks /
+sans that works pairing: **Source Serif 4 names, Figtree explains.**
 
 Everything here was measured on `https://fondeo.store` — the rendered page, its computed
 styles and its button geometry — not chosen from a mood board. No third-party asset, font or
@@ -125,21 +124,23 @@ is `g-50` and `g-300`.
 | `ink-muted` #BFBDBB | **8.89** | **6.07** | any text |
 | `ink-subtle` #A3A19F | **6.47** | ⚠️ **4.41** | canvas only for small text |
 | `ink-faint` #878683 | **4.58** | ⚠️ 3.12 | large text ≥ 24 px or icons |
-| `accent` #E5C17B | **9.71** | **6.63** | any text, links |
+| `accent` #FFFFFF | **16.66** | **11.36** | focus ring, check marks, active state |
 | `success` #8BD5A0 | **9.62** | **6.56** | any text |
 | `border-control` #535250 | 2.13 | 1.46 | borders only |
 
 Consequences, not opinions:
 
-- **The primary button is cream, not gold.** `ink` fill + `canvas` label = 15.55:1, and that
-  is exactly what the live pricing does.
+- **The primary button is cream.** `ink` fill + `canvas` label = 15.55:1, and that is exactly
+  what the live pricing does.
 - **`#A3A19F` stops at the canvas edge.** Inside a card it drops to 4.41:1 — use `ink-muted`.
-- **Gold is allowed as text** (9.71:1), unlike the old `#948979` which was structure only. It
-  marks a link, an active state, one number that matters.
+- **The accent is white** (16.66:1 on canvas, 11.36:1 on surface). It carries no hue: it marks
+  the focus ring, the check marks and the active state, and nothing else. Gold was removed —
+  a coloured accent competed with the number, which is the only thing that should stand out.
 
 ### Rules
 
-- One canvas, one surface, one hover step. Status colours carry meaning only.
+- One canvas, one surface, one hover step. No coloured accent: white is the only highlight.
+- Status colours carry meaning only: `success` and `danger`. No warning hue.
 - Hairlines at 14 %, soft rules at 8 %. No shadow anywhere.
 - No gradient, no glow, no coloured shadow, no glass.
 
@@ -151,7 +152,7 @@ Two families, both OFL, both loaded from Google Fonts:
 
 | Role | Face | Weight |
 |---|---|---|
-| Titles, the lead paragraph, the brand wordmark | **Source Serif 4** | 500 |
+| Titles, the lead paragraph, the brand wordmark | **Source Serif 4** | 500 / **700 for every h1** |
 | Body, labels, buttons, tables, captions, figures | **Figtree** | 400 / 500 / 600 |
 
 The contrast is structural, not decorative: a serif names, a geometric sans explains. That
@@ -160,7 +161,7 @@ join is the identity — the same idea the reference site carries, executed with
 ```html
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600&family=Source+Serif+4:opsz,wght@8..60,400;8..60,500&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600&family=Source+Serif+4:opsz,wght@8..60,400;8..60,500;8..60,700&display=swap">
 ```
 
 Self-hosting the two families later is a straight swap: both files are redistributable under
@@ -170,9 +171,9 @@ the OFL, so nothing has to be hidden the way a proprietary face would.
 
 | Token | Family | Size / line-height | Use |
 |---|---|---|---|
-| `display-xl` | Source Serif 4 500 | 104 / 0.98, −0.035em | marketing hero, one per site |
-| `display` | Source Serif 4 500 | 64 / 1.02, −0.03em | big statement |
-| `h1` | Source Serif 4 500 | 40 / 1.1, −0.02em | page title |
+| `display-xl` | Source Serif 4 **700** | 104 / 0.98, −0.035em | marketing hero, one per site |
+| `display` | Source Serif 4 **700** | 64 / 1.02, −0.03em | page `h1`, waitlist title |
+| `h1` | Source Serif 4 **700** | 40 / 1.1, −0.02em | page title in the panel |
 | `h2` | Source Serif 4 500 | 36 / 1.15, −0.02em | section title |
 | `h3` | Source Serif 4 500 | 22 / 1.25, −0.01em | card title |
 | `lead` | Source Serif 4 400 | 24 / 1.4 | intro paragraph, 55–70 chars per line |
@@ -186,6 +187,8 @@ the OFL, so nothing has to be hidden the way a proprietary face would.
 ### Text rules
 
 - Serif for naming, sans for working. Never set a table cell or a button in the serif.
+- **Every `h1` is 700.** Section titles (`h2`), card titles (`h3`) and the lead stay at 500 /
+  400 — the hero is the only place that gets the heavier weight, so the page has one loud line.
 - Tracking is only for the serif at large sizes; the sans never gets negative tracking.
 - No uppercase except `micro`, and never on body or on a form label.
 - No italic for emphasis. Emphasis is `ink` on a muted line.
@@ -284,7 +287,8 @@ ring, 2 px offset), active, disabled (40 % ink), loading, empty, error, success.
 
 **Do**
 
-- Use cream for anything that must be read, gold for anything that must be followed.
+- Use cream for anything that must be read; white for the ring and the marks that confirm.
+- Keep the h1 at 700 and everything else lighter; the hierarchy is weight and size, not colour.
 - Set the hero in the serif at 104 px; set every control in the sans.
 - Give every control the same 16 px curve on a 48 px height.
 - Let hairlines group; let space separate.
@@ -307,7 +311,7 @@ v1.1 was a graphite `#222831` system with Supreme/Poppins. Replace in this order
 1. Fonts → Source Serif 4 + Figtree from Google Fonts; delete the Fontshare import and the
    local Poppins file from the pages.
 2. Colours → canvas `#1F1E1C`, surface `#3B3A38`, text `#F8F7F4`, muted `#BFBDBB`, rules
-   `rgba(248,247,244,.14)`, gold `#E5C17B`.
+   `rgba(248,247,244,.14)`, accent white `#FFFFFF`; h1 weight 700.
 3. Shape → controls 48 px tall with radius 16; cards radius 20; dialogs 24.
 4. Numbers → `figure` + `tabular-nums` on every money and quota cell.
 5. Remove every shadow and gradient left in the panel.
@@ -318,6 +322,7 @@ Keep the layout structure during the migration; change the surface, not the skel
 
 | Version | Date | Change |
 |---|---|---|
+| 1.3 | 2026-12-12 | Gold accent `#E5C17B` removed — the accent is white `#FFFFFF` (focus ring, check marks, active state). Every `h1` is 700; `h2`, `h3` and the lead stay 500 / 400. No warning hue. |
 | 1.2 | 2026-12-12 | Rebuilt from the live site. Warm black `#1F1E1C` replaces graphite `#222831`; Source Serif 4 + Figtree replace Supreme + Poppins (both OFL, nothing private to host); controls 48 px / radius 16, cards 20, dialogs 24. |
 | 1.1 | 2026-12-12 | Graphite confirmed, type specimen locked, one 16 px control radius. |
 | 1.0 | 2026-12-11 | First version: four graphite values, measured contrast, type scale, components. |

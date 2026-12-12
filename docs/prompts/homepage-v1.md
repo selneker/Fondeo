@@ -116,7 +116,7 @@ Rules for the card:
   5. CTA — primary on the middle card only, secondary on the others
   6. a rule (`hairline`)
   7. "Inclus :" label in `micro`, then a bullet list in `body-sm`
-- The **middle card is the recommended one**: 1 px `accent` border, everything else identical.
+- The **middle card is the recommended one**: 1 px `ink` border, everything else identical.
 
 **Data comes from the API, never hard-coded:**
 
@@ -220,7 +220,7 @@ Same header (§0) and same footer as the homepage. Then **two columns** on deskt
 | ink-muted | `#BFBDBB` | secondary text, lead, captions |
 | ink-subtle | `#A3A19F` | captions **on canvas only** |
 | ink-faint | `#878683` | placeholders, icons — never a sentence |
-| accent | `#E5C17B` | links, active state, one number that matters |
+| accent | `#FFFFFF` | focus ring, check marks, active state — no hue |
 | success | `#8BD5A0` | success text and check marks |
 | danger | `#EC9A8C` | errors only |
 | hairline | `rgba(248,247,244,.14)` | rules and borders |
@@ -228,16 +228,17 @@ Same header (§0) and same footer as the homepage. Then **two columns** on deskt
 
 **Measured contrast — these are facts, not opinions:**
 `ink` on canvas **15.55:1**, `ink` on surface **10.61:1**, `ink-muted` on canvas **8.89:1**,
-`ink-muted` on surface **6.07:1**, `accent` on canvas **9.71:1** and on surface **6.63:1**
-→ gold is allowed as text and as a link. `ink-subtle` drops to **4.41:1** on surface → never
+`ink-muted` on surface **6.07:1**, `accent` white on canvas **16.66:1** and on surface
+**11.36:1** → the accent carries no hue, it only marks the focus ring, the check marks and the
+active state. `ink-subtle` drops to **4.41:1** on surface → never
 small text inside a card. `ink-faint` stops at **3.12:1** on surface → icons and large text only.
 
 ### Typography — exact values (titles = Source Serif 4 Medium, all other text = Figtree)
 
 | Role | Family | Size / line-height | Letter-spacing | Use |
 |---|---|---|---|---|
-| `display-xl` | Source Serif 4 500 | `clamp(44px, 8.1vw, 104px)` / 0.98 | −0.035em | the hero `h1` only |
-| `display` | Source Serif 4 500 | `clamp(40px, 4.6vw, 62px)` / 1.02 | −0.03em | the waitlist `h1` |
+| `display-xl` | Source Serif 4 **700** | `clamp(44px, 8.1vw, 104px)` / 0.98 | −0.035em | the hero `h1` only |
+| `display` | Source Serif 4 **700** | `clamp(40px, 4.6vw, 62px)` / 1.02 | −0.03em | the waitlist `h1` |
 | `h2` | Source Serif 4 500 | 40px / 1.1 | −0.025em | section titles, card title |
 | `h3` | Source Serif 4 500 | 22px / 1.25 | −0.01em | plan name |
 | `lead` | Source Serif 4 400 | 26px / 1.4 | 0 | hero subtitle |
@@ -252,7 +253,7 @@ Rules:
 - The pairing is approved as-is: **Source Serif 4 for every title and the lead paragraph,
   Figtree for everything else**. A serif names, a sans explains — that join is the identity.
 - The `h1` is fluid, nothing else is.
-- Weights: 400 / 500 / 600. Never 700+, never synthesised bold.
+- Weights: 400 / 500 / 600, plus **700 for every `h1`**. Never synthesised bold.
 - One face per block: a heading is entirely the serif, a paragraph entirely Figtree. Never
   switch font or colour inside a heading.
 - Negative tracking belongs to the serif at large sizes only; Figtree never gets it, except
@@ -269,7 +270,7 @@ proprietary:
 ```html
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600&family=Source+Serif+4:opsz,wght@8..60,400;8..60,500&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600&family=Source+Serif+4:opsz,wght@8..60,400;8..60,500;8..60,700&display=swap">
 ```
 
 Fallbacks: `font-family: "Source Serif 4", Georgia, serif;` and
@@ -328,7 +329,8 @@ Fallbacks: `font-family: "Source Serif 4", Georgia, serif;` and
   and never shows a fabricated price.
 - `POST /waitlist` on the waitlist page sends `{ email, consent: true }` and keeps the
   existing success and error messages.
-- No shadow, gradient or emoji. One `micro` label on the page. Gold is text-safe (9.71:1).
+- No shadow, gradient, gold or emoji. One `micro` label on the page. The accent is white and
+  carries no hue.
 - Keyboard: tab order follows reading order, every focus ring visible, `<details>` opens
   with Enter.
 - Contrast passes AA on the measured pairs above.

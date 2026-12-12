@@ -10,7 +10,7 @@
   --muted: #bfbdbb;
   --subtle: #a3a19f;
   --faint: #878683;
-  --accent: #e5c17b;
+  --accent: #ffffff;
   --success: #8bd5a0;
   --danger: #ec9a8c;
   --hair: rgba(248, 247, 244, 0.14);
@@ -149,7 +149,7 @@ img { display: block; max-width: 100%; }
 /* ---------- hero ---------- */
 .hero { padding: 112px 0 88px; }
 .hero h1 {
-  font-size: clamp(44px, 8.1vw, 104px);
+  font-size: clamp(44px, 8.1vw, 104px); font-weight: 700;
   line-height: 0.98; letter-spacing: -0.035em;
   max-width: 14ch;
 }
@@ -252,7 +252,7 @@ img { display: block; max-width: 100%; }
 .waitlist__grid {
   display: grid; grid-template-columns: 1fr 0.85fr; gap: 64px; align-items: start;
 }
-.waitlist h1 { font-size: clamp(40px, 4.6vw, 62px); line-height: 1.02; letter-spacing: -0.03em; max-width: 12ch; }
+.waitlist h1 { font-size: clamp(40px, 4.6vw, 62px); font-weight: 700; line-height: 1.02; letter-spacing: -0.03em; max-width: 12ch; }
 .waitlist__lead {
   margin-top: 20px; font-family: var(--display); font-size: 22px; line-height: 1.45;
   color: var(--muted); max-width: 44ch;
