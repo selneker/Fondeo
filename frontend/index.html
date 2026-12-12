@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Fondeo · Panel et API de revente de top-ups, zéro commission</title>
-<meta name="description" content="Fondeo donne aux revendeurs de top-ups gaming un panel et une API. Abonnement fixe, aucune commission sur vos ventes. Essai de 7 jours, sans carte.">
+<title>Fondeo — vos top-ups, votre marge</title>
+<meta name="description" content="Fondeo : un abonnement fixe pour revendre des top-ups, sans commission sur vos ventes. Bêta le 21 décembre 2026.">
 <meta name="theme-color" content="#1f1e1c">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -12,6 +12,7 @@
 <link rel="icon" type="image/svg+xml" href="/img/fondeo-mark.svg">
 <script>document.documentElement.className = 'js';</script>
 <style>
+
 /* ============================================================================
    Fondeo · feuille de style de la page d'accueil
    Palette, types et formes du système Fondeo v1.4 :
@@ -77,11 +78,6 @@
   --shadow: 0 1px 2px hsl(250 20% 55% / 0.08), 0 12px 30px -12px hsl(250 20% 55% / 0.2);
 }
 
-
-/* Fondeo official mark — three overlapping circles from the founder's artwork */
-.menu .brand{display:inline-flex;align-items:center;gap:10px;font-size:16px;font-weight:600;letter-spacing:-.02em}
-.menu .brand-symbol,.mark-brand .brand-symbol{display:block;width:36px;height:15px;object-fit:contain;flex:none}
-.mark-brand .brand-symbol{width:34px;height:14px}
 
 /* --------------------------------------------------------------- reset --- */
 *, *::before, *::after { box-sizing: border-box; }
@@ -181,7 +177,7 @@ a { color: inherit; }
 .btn--ghost { background: transparent; color: var(--ink); }
 .btn--ghost:hover { background: var(--card); color: var(--ink); }
 .btn--destructive { background: transparent; color: var(--error); }
-.btn--destructive:hover { background: #fde7e7; color: var(--error); }
+.btn--destructive:hover { background: rgba(232,144,156,.12); color: var(--error); }
 .btn--outline { background: var(--surface); border-color: var(--g-300); color: var(--g-900); }
 .btn--outline:hover { background: var(--g-100); color: var(--g-900); }
 /* tailles */
@@ -210,742 +206,6 @@ a { color: inherit; }
   animation: btn-spin 0.65s linear infinite;
 }
 @keyframes btn-spin { to { transform: rotate(360deg); } }
-
-
-.link-more {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.45rem;
-  font-weight: 600;
-  font-size: 1rem;
-  color: var(--ink);
-  text-decoration: none;
-  border-bottom: 1.5px solid var(--ink);
-  padding-bottom: 2px;
-  transition: gap 0.2s var(--ease);
-}
-.link-more:hover { gap: 0.75rem; }
-.link-more svg { width: 16px; height: 16px; flex: none; }
-.link-more--light { color: #fcfcfd; border-bottom-color: #fcfcfd; }
-
-/* Marque Fondeo : utilisée par le pied de page (l'ancien header l'utilisait
-   aussi ; seule la base est conservée, les variantes nav-open sont retirées). */
-.mark-brand {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.6rem;
-  font-family: var(--font-display);
-  font-weight: 700;
-  font-size: 1.3rem;
-  letter-spacing: -0.02em;
-  color: var(--ink);
-  text-decoration: none;
-  line-height: 1;
-  transition: color 0.3s ease-in-out;
-}
-.mark-brand svg { width: 26px; height: 26px; flex: none; }
-.mark-brand svg rect, .mark-brand svg path { transition: fill 0.3s ease-in-out; }
-
-/* --------------------------------------------------------------- header --- */
-/* Dynamic Menu (DesignBookmark) : petite pilule à bascule deux traits.
-   Ouverte, elle se déploie en panneau à ressorts, les traits se croisent en X
-   et les liens montent un à un. Tokens du template, scopés à .menu pour ne
-   pas écraser les variables Fondeo de :root. */
-/* La pilule flotte en haut de page (24px + 52px) : on réserve la hauteur
-   correspondante pour que le contenu ne passe jamais dessous. */
-body { padding-top: 5.5rem; }
-.menu,
-.menu .head,
-.menu .brand,
-.menu .tog,
-.menu .links,
-.menu .links li,
-.menu .links a,
-.menu .links span {
-  box-sizing: border-box;
-  margin: 0;
-  padding: 0;
-}
-.menu {
-  /* Motion Studies design tokens (extrait utilisé par ce composant) */
-  --ms-font: Inter, "Helvetica Neue", Helvetica, Arial, sans-serif;
-  --ms-fs-base: 15px;
-  --ms-fs-xs: 12px;
-  --ms-fw-medium: 500;
-  --ms-fw-bold: 600;
-  --ms-r-pill: 999px;
-  --ms-text: #fff;
-  --ms-muted: #9a9a9a;
-  --ms-surface: #262626;
-  --ms-fill-2: rgba(255, 255, 255, .09);
-  --ms-chip-text: #b4b4b4;
-
-  position: fixed;
-  left: 50%;
-  top: 24px;
-  z-index: 50;
-  width: 150px;
-  height: 52px;
-  transform: translateX(-50%);
-  border-radius: 26px;
-  background: var(--ms-surface);
-  overflow: hidden;
-  font-family: var(--ms-font);
-}
-/* Sur mobile, la pilule reste dégagée des bords : min(90vw) la limite. */
-@supports (width: min(90vw, 300px)) {
-  .menu { max-width: calc(100vw - 32px); }
-}
-.menu .head {
-  position: absolute;
-  left: 0; top: 0; right: 0;
-  height: 52px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 0 14px 0 20px;
-  border: 0;
-  background: none;
-  color: var(--ms-text);
-  cursor: pointer;
-  font: inherit;
-}
-.menu .brand {
-  font-size: var(--ms-fs-base);
-  font-weight: var(--ms-fw-bold);
-  letter-spacing: -.01em;
-}
-.menu .tog { position: relative; width: 24px; height: 24px; }
-.menu .tog i {
-  position: absolute;
-  left: 3px; right: 3px;
-  height: 2px;
-  border-radius: 2px;
-  background: currentColor;
-  top: 11px;
-  will-change: transform;
-}
-.menu .links {
-  position: absolute;
-  left: 0; right: 0;
-  top: 52px;
-  list-style: none;
-  padding: 4px 10px 10px;
-}
-.menu .links li {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 0 10px;
-  height: 48px;
-  border-radius: 14px;
-  will-change: transform, opacity;
-  opacity: 0;
-}
-.menu .links a {
-  color: var(--ms-text);
-  text-decoration: none;
-  font-size: 22px;
-  font-weight: var(--ms-fw-bold);
-  letter-spacing: -.02em;
-}
-.menu .links span {
-  font-size: var(--ms-fs-xs);
-  font-weight: var(--ms-fw-medium);
-  color: var(--ms-muted);
-  padding: 3px 8px;
-  border-radius: var(--ms-r-pill);
-  background: var(--ms-fill-2);
-}
-/* Champs héritant du reset Fondeo (héritage typographique, pas de conflit). */
-.menu button { font: inherit; color: inherit; }
-.menu ul { padding: 0; list-style: none; margin: 0; }
-
-/* Déconnexion (mode panel) : chip discret dans la liste, mêmes tokens. */
-.menu .links li.menu-logout { height: 40px; padding-bottom: 6px; justify-content: center; }
-.menu .links button.menu-logout-btn {
-  all: unset;
-  cursor: pointer;
-  font-family: var(--ms-font);
-  font-size: var(--ms-fs-xs);
-  font-weight: var(--ms-fw-medium);
-  color: var(--ms-chip-text);
-  padding: 3px 8px;
-  border-radius: var(--ms-r-pill);
-  background: var(--ms-fill-2);
-}
-.menu .links button.menu-logout-btn:hover { color: var(--ms-text); }
-
-@media (prefers-reduced-motion: reduce) {
-  .menu .tog i { transition: none; }
-}
-
-
-/* ----------------------------------------------------------------- hero --- */
-.hero { padding: clamp(2.5rem, 6vw, 5rem) 0 clamp(3rem, 6vw, 6rem); }
-.hero__grid {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.08fr);
-  gap: clamp(2.5rem, 5vw, 5rem);
-  align-items: center;
-}
-.hero h1 {
-  font-size: var(--h1);
-  line-height: 1;
-  letter-spacing: -0.035em;
-  margin-bottom: 1.25rem;
-}
-.hero__lede {
-  font-size: clamp(1.05rem, 0.98rem + 0.35vw, 1.25rem);
-  line-height: 1.55;
-  color: var(--ink-soft);
-  max-width: 36ch;
-  margin-bottom: 2rem;
-}
-.hero__cta { display: flex; flex-wrap: wrap; gap: 0.75rem; margin-bottom: 1.5rem; }
-.trust { display: flex; align-items: center; gap: 0.85rem; font-size: 0.95rem; line-height: 1.45; color: var(--ink-soft); }
-.trust > span:last-child { min-width: 0; }
-.trust__gems { display: flex; flex: none; }
-.trust__gems span {
-  width: 34px;
-  height: 34px;
-  border-radius: 50%;
-  border: 2px solid var(--canvas);
-  display: grid;
-  place-items: center;
-  margin-left: -10px;
-  color: #fcfcfd;
-}
-.trust__gems span:first-child { margin-left: 0; }
-.trust__gems span:nth-child(1) { background: #8a8a93; }
-.trust__gems span:nth-child(2) { background: #55555e; }
-.trust__gems span:nth-child(3) { background: #111113; }
-.trust__gems svg { width: 14px; height: 14px; }
-.stats {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 1rem;
-  margin-top: 2.25rem;
-  padding-top: 2rem;
-  border-top: 1px solid var(--line-soft);
-}
-.stat { display: flex; flex-direction: column-reverse; justify-content: flex-end; }
-.stat dd { margin: 0; }
-.stats dd b {
-  display: block;
-  font-family: var(--font-display);
-  font-weight: 500;
-  font-size: clamp(1.7rem, 1.3rem + 1.7vw, 2.5rem);
-  line-height: 1.1;
-  letter-spacing: -0.03em;
-  font-variant-numeric: tabular-nums;
-}
-.stats dt {
-  display: block;
-  margin-top: 0.35rem;
-  font-size: 0.9rem;
-  line-height: 1.4;
-  color: var(--ink-soft);
-}
-
-/* -------------------------------------------------- fenêtres et captures --- */
-.browser {
-  background: var(--surface);
-  border-radius: var(--r-lg);
-  border: 1px solid var(--line-soft);
-  box-shadow: var(--shadow);
-  overflow: hidden;
-}
-.browser__bar {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  height: 46px;
-  padding: 0 0.9rem;
-  background: #efeff2;
-  border-bottom: 1px solid var(--line-soft);
-}
-.dots { display: flex; gap: 6px; flex: none; }
-.dots i { width: 10px; height: 10px; border-radius: 50%; background: #c7c7ce; }
-.url {
-  flex: 1;
-  min-width: 0;
-  height: 26px;
-  border-radius: var(--r-pill);
-  background: var(--surface);
-  display: flex;
-  align-items: center;
-  padding: 0 0.85rem;
-  font-size: 0.78rem;
-  color: var(--ink-faint);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.pill-dark {
-  flex: none;
-  height: 26px;
-  padding: 0 0.8rem;
-  border-radius: var(--r-pill);
-  background: var(--btn);
-  color: var(--btn-ink);
-  font-size: 0.74rem;
-  font-weight: 600;
-  display: inline-flex;
-  align-items: center;
-}
-.browser__body { position: relative; background: #c6c6cb; }
-.browser__body img { width: 100%; height: auto; }
-.float {
-  position: absolute;
-  left: 1rem;
-  bottom: 1rem;
-  min-width: 240px;
-  background: var(--surface);
-  border-radius: var(--r-md);
-  box-shadow: var(--shadow);
-  padding: 0.85rem 1rem;
-  display: grid;
-  gap: 0.55rem;
-  font-size: 0.86rem;
-}
-.float__row { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
-.float__row b { font-weight: 600; }
-.float__row .num { font-variant-numeric: tabular-nums; font-weight: 600; }
-.status {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35rem;
-  height: 24px;
-  padding: 0 0.6rem;
-  border-radius: var(--r-pill);
-  background: var(--status-soft);
-  color: var(--status);
-  font-size: 0.76rem;
-  font-weight: 600;
-  white-space: nowrap;
-}
-.status::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
-
-/* ------------------------------------------------------- bandeau de jeux --- */
-.games { padding-bottom: 0; }
-.games__cap { text-align: center; font-size: 0.95rem; color: var(--ink-soft); margin-bottom: 1.9rem; }
-.games__row {
-  display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
-  gap: 1rem;
-  align-items: center;
-  justify-items: center;
-}
-/* chaque marque garde sa silhouette typographique, toutes lisibles sur le canvas */
-.gamemark {
-  font-family: var(--font-display);
-  color: var(--ink);
-  white-space: nowrap;
-  line-height: 1.1;
-}
-.gamemark em { font-style: normal; }
-.gm-ff { font-weight: 600; font-size: 1.08rem; letter-spacing: 0.03em; text-transform: uppercase; }
-.gm-ml { font-weight: 600; font-size: 0.8rem; letter-spacing: 0.19em; text-transform: uppercase; color: var(--ink-soft); }
-.gm-pubg { font-weight: 400; font-size: 0.82rem; letter-spacing: 0.13em; text-transform: uppercase; color: var(--ink-soft); }
-.gm-pubg em { font-weight: 600; font-size: 1.12rem; letter-spacing: -0.01em; }
-.gm-gen { font-weight: 500; font-size: 1.06rem; letter-spacing: -0.025em; color: var(--ink-soft); }
-.gm-val { font-weight: 600; font-size: 1rem; letter-spacing: 0.22em; text-transform: uppercase; }
-.gm-ea { font-weight: 500; font-size: 0.82rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink-soft); }
-.gm-ea em { font-weight: 600; font-size: 1.12rem; letter-spacing: -0.02em; color: var(--ink); }
-.games__more { text-align: center; margin-top: 1.6rem; font-size: 0.92rem; color: var(--ink-faint); }
-
-/* ------------------------------------------------------------- sections --- */
-.sec { padding: var(--sec-top) 0 0; }
-.sec--last { padding-bottom: var(--sec-top); }
-.sec__head { max-width: 44rem; margin: 0 auto clamp(2.5rem, 5vw, 4.25rem); text-align: center; }
-.sec__title { font-size: var(--h2); margin-bottom: 1rem; }
-.sec__sub { color: var(--ink-soft); font-size: 1.05rem; line-height: 1.55; text-wrap: pretty; }
-
-/* ------------------------------------------------------ fonctionnalités --- */
-.feat {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: clamp(2rem, 6vw, 5.5rem);
-  align-items: center;
-}
-.feat + .feat { margin-top: clamp(3rem, 7vw, 6rem); }
-.feat--flip .feat__media { order: 2; }
-.feat__card {
-  position: relative;
-  border-radius: var(--r-lg);
-  padding: clamp(0.7rem, 1.4vw, 1.1rem);
-  background: linear-gradient(155deg, #f5f5f8 0%, #e4e4e9 100%);
-  box-shadow: var(--shadow);
-}
-.app { background: var(--surface); border-radius: var(--r-md); overflow: hidden; }
-.app__bar {
-  display: flex;
-  align-items: center;
-  gap: 0.6rem;
-  height: 38px;
-  padding: 0 0.8rem;
-  background: #f6f6f8;
-  border-bottom: 1px solid var(--line-soft);
-  font-size: 0.76rem;
-  color: var(--ink-faint);
-}
-.app__bar .dots i { width: 8px; height: 8px; }
-.app__body { position: relative; background: #c6c6cb; }
-.app__body img { width: 100%; height: auto; }
-.chip {
-  position: absolute;
-  right: 0.9rem;
-  bottom: 0.9rem;
-  display: inline-flex;
-  align-items: center;
-  gap: 0.6rem;
-  background: var(--surface);
-  border-radius: var(--r-pill);
-  box-shadow: var(--shadow);
-  padding: 0.45rem 0.9rem 0.45rem 0.5rem;
-  font-size: 0.82rem;
-  font-weight: 600;
-  white-space: nowrap;
-}
-.chip .status { background: var(--status-soft); }
-.chip--plain { left: 0.9rem; right: auto; }
-.chip__num { font-variant-numeric: tabular-nums; }
-.feat h3 { font-size: var(--h3); line-height: 1.12; margin-bottom: 0.9rem; }
-.feat__copy p { color: var(--ink-soft); line-height: 1.6; max-width: 40ch; margin-bottom: 1.4rem; }
-
-.check { display: flex; gap: 0.6rem; align-items: flex-end; flex-wrap: wrap; margin-bottom: 0.75rem; }
-.field { display: grid; gap: 0.4rem; flex: 1 1 200px; }
-.field__label { font-size: 0.85rem; font-weight: 600; color: var(--ink); }
-.field input {
-  height: 48px;
-  width: 100%;
-  padding: 0 1.1rem;
-  border: 1px solid var(--line);
-  border-radius: var(--r-md);
-  background: var(--surface);
-  outline: none;
-  transition: border-color 0.15s, box-shadow 0.15s;
-}
-.field input::placeholder { color: #76767f; }
-.field input:focus { border-color: #111113; box-shadow: 0 0 0 3px hsl(250 20% 60% / 0.16); }
-.field input[aria-invalid="true"] { border-color: var(--error); }
-.check__status { font-size: 0.92rem; color: #4a4a53; margin-bottom: 0.35rem; }
-.check__status.is-ok { color: var(--status); font-weight: 600; }
-.check__status.is-err { color: var(--error); font-weight: 600; }
-.check__demo { font-size: 0.82rem; color: var(--ink-faint); margin-bottom: 1.4rem; }
-
-/* ------------------------------------------------------------ étapes --- */
-.how {
-  display: grid;
-  grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
-  gap: clamp(2rem, 6vw, 6rem);
-  align-items: start;
-}
-.how__intro p { color: var(--ink-soft); line-height: 1.55; margin-top: 1rem; max-width: 36ch; }
-.steps { position: relative; }
-.step { position: relative; display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: 1.25rem; padding-bottom: 2.25rem; }
-.step:last-child { padding-bottom: 0; }
-.step::before { content: ""; position: absolute; left: 21px; top: 44px; bottom: 0; width: 2px; background: var(--line); }
-.step:last-child::before { display: none; }
-.step__n {
-  position: relative;
-  z-index: 1;
-  width: 44px;
-  height: 44px;
-  border-radius: 50%;
-  background: var(--btn);
-  color: var(--btn-ink);
-  display: grid;
-  place-items: center;
-  font-family: var(--font-display);
-  font-weight: 600;
-  font-size: 1.05rem;
-  font-variant-numeric: tabular-nums;
-}
-.step h3 { font-family: var(--font-display); font-weight: 500; font-size: 1.35rem; letter-spacing: -0.02em; line-height: 1.2; margin: 0.55rem 0 0.35rem; }
-.step p { color: var(--ink-soft); line-height: 1.55; max-width: 46ch; }
-
-/* -------------------------------------------------------------- avis --- */
-.reviews__head { margin-bottom: clamp(2rem, 4vw, 3rem); }
-.reviews__note { margin-top: 0.75rem; font-size: 0.92rem; color: var(--ink-soft); }
-.qmark { width: 44px; height: 34px; color: var(--ink); margin-bottom: 1.25rem; }
-.quote-lead { max-width: 54rem; margin-bottom: clamp(2.5rem, 5vw, 4rem); }
-.quote-lead blockquote {
-  font-family: var(--font-display);
-  font-weight: 500;
-  font-size: clamp(1.5rem, 1.1rem + 1.9vw, 2.6rem);
-  line-height: 1.18;
-  letter-spacing: -0.025em;
-  text-wrap: balance;
-  margin-bottom: 1.75rem;
-}
-.person { display: flex; align-items: center; gap: 0.9rem; }
-.avatar {
-  flex: none;
-  width: 48px;
-  height: 48px;
-  border-radius: 50%;
-  display: grid;
-  place-items: center;
-  background: #2c2c33;
-  color: #fcfcfd;
-  font-family: var(--font-display);
-  font-weight: 600;
-  font-size: 1rem;
-  letter-spacing: 0.01em;
-}
-.avatar--soft { background: #d9d9df; color: #17171a; }
-.person__who b { display: block; font-size: 1rem; line-height: 1.3; }
-.person__who span { display: block; font-size: 0.9rem; color: var(--ink-soft); line-height: 1.4; }
-.quotes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.25rem; }
-.qcard { background: var(--card); border-radius: var(--r-lg); padding: clamp(1.5rem, 3vw, 2.25rem); }
-.qcard .qmark { width: 30px; height: 23px; color: #7c7c85; margin-bottom: 1rem; }
-.qcard blockquote { font-size: 1.1rem; line-height: 1.55; margin-bottom: 1.5rem; text-wrap: pretty; }
-.qcard .avatar { width: 40px; height: 40px; font-size: 0.9rem; }
-
-/* -------------------------------------------------------------- tarifs --- */
-/* Cartes de prix d'après la référence DesignBookmark Pro : fond charbon très
-   sombre, coins arrondis, typographie Inter, gros prix hiérarchisé (petit $,
-   chiffre massif, /mois discret), puces à coche circulaire, CTA pilule blanc.
-   Mensuel uniquement — aucun sélecteur d'intervalle annuel. */
-.plans {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 1.25rem;
-  align-items: stretch;
-}
-.plan {
-  /* tokens de la carte (scopés) : charbon #161616 sur section sombre */
-  --pl-bg: var(--g-800);
-  --pl-fill: var(--g-700);
-  --pl-fill-2: var(--g-600);
-  --pl-text: var(--g-50);
-  --pl-text-soft: var(--g-200);
-  --pl-muted: var(--g-400);
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  background: var(--pl-bg);
-  border-radius: 20px;
-  padding: 1.4rem 1.4rem 1.5rem;
-  font-family: Inter, "Helvetica Neue", Helvetica, Arial, sans-serif;
-  color: var(--pl-text);
-}
-.plan__badge {
-  position: absolute;
-  top: 1.25rem;
-  right: 1.25rem;
-  height: 26px;
-  padding: 0 0.75rem;
-  border-radius: var(--r-pill);
-  background: rgba(52, 209, 122, .14);
-  color: #3ce085;
-  font-family: Inter, sans-serif;
-  font-size: 0.72rem;
-  font-weight: 600;
-  display: inline-flex;
-  align-items: center;
-}
-.plan__name {
-  font-family: inherit;
-  font-weight: 600;
-  font-size: 1.06rem;
-  letter-spacing: -0.01em;
-  color: var(--pl-text);
-  margin: 0.2rem 0 0.75rem;
-}
-.plan__price {
-  display: flex;
-  align-items: baseline;
-  gap: 0.3rem;
-  flex-wrap: wrap;
-  min-height: 1.2em;
-  font-family: inherit;
-  font-weight: 700;
-  font-size: 2.9rem;
-  line-height: 1.05;
-  letter-spacing: -0.03em;
-  color: #fff;
-  margin-bottom: 0.35rem;
-}
-.plan__price .cur { font-size: 1.1rem; font-weight: 600; align-self: flex-start; margin-top: 0.45em; }
-.plan__price small { font-family: inherit; font-weight: 500; font-size: 0.95rem; letter-spacing: 0; color: var(--pl-muted); }
-.plan__note { font-size: 0.85rem; color: var(--pl-muted); margin-bottom: 1.1rem; }
-.plan__list {
-  display: grid;
-  gap: 0.75rem;
-  margin: 0 0 1.4rem;
-  padding: 0;
-  border: 0;
-  list-style: none;
-}
-.plan__list li {
-  display: flex;
-  align-items: center;
-  gap: 0.7rem;
-  font-family: inherit;
-  font-size: 0.94rem;
-  font-weight: 500;
-  line-height: 1.4;
-  color: var(--pl-text-soft);
-}
-.tick {
-  flex: none;
-  width: 22px;
-  height: 22px;
-  border-radius: 50%;
-  background: var(--pl-fill-2);
-  color: var(--accent);
-  display: grid;
-  place-items: center;
-}
-.tick svg { width: 11px; height: 11px; }
-.plan__cta { margin-top: auto; }
-.plans__foot { text-align: center; color: var(--ink-soft); font-size: 0.95rem; line-height: 1.55; margin-top: 2rem; max-width: 46rem; margin-left: auto; margin-right: auto; }
-
-/* ----------------------------------------------------------------- FAQ --- */
-.faq {
-  display: grid;
-  grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
-  gap: clamp(2rem, 6vw, 6rem);
-  align-items: start;
-}
-.faq__intro p { color: var(--ink-soft); line-height: 1.55; margin: 1rem 0 1.5rem; max-width: 34ch; }
-.faq__list { border-top: 1px solid var(--line); }
-.faq__list details { border-bottom: 1px solid var(--line); }
-.faq__list summary {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
-  padding: 1.35rem 0;
-  cursor: pointer;
-  list-style: none;
-  font-family: var(--font-display);
-  font-weight: 500;
-  font-size: 1.2rem;
-  line-height: 1.3;
-  letter-spacing: -0.01em;
-}
-.faq__list summary::-webkit-details-marker { display: none; }
-.faq__icon {
-  flex: none;
-  width: 38px;
-  height: 38px;
-  border-radius: 50%;
-  border: 1px solid var(--line);
-  display: grid;
-  place-items: center;
-  transition: background-color 0.2s, border-color 0.2s, transform 0.25s var(--ease);
-}
-.faq__icon svg { width: 16px; height: 16px; }
-.faq__list summary:hover .faq__icon { border-color: var(--ink); }
-.faq__list details[open] .faq__icon { transform: rotate(180deg); }
-.faq__list details[open] .faq__icon .i-plus { display: none; }
-.faq__list details:not([open]) .faq__icon .i-chev { display: none; }
-.faq__list details p { padding: 0 3.4rem 1.5rem 0; color: var(--ink-soft); line-height: 1.6; max-width: 62ch; }
-
-/* ------------------------------------------------------------- bandeau --- */
-.cta { background: var(--btn); color: #fcfcfd; }
-.cta__in {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 2rem;
-  flex-wrap: wrap;
-  padding: clamp(3.5rem, 7vw, 6rem) 0;
-}
-.cta h2 { font-size: var(--h2); max-width: 15ch; }
-.cta__side { display: grid; gap: 0.9rem; justify-items: start; }
-.cta__actions { display: flex; gap: 0.75rem; flex-wrap: wrap; }
-.check--dark { margin-bottom: 0; }
-.check--dark .field__label { color: #fcfcfd; }
-.check--dark .field input { background: rgba(252, 252, 253, 0.1); border-color: rgba(252, 252, 253, 0.4); color: #fcfcfd; }
-.check--dark .field input::placeholder { color: rgba(252, 252, 253, 0.72); }
-.check--dark .field input:focus { border-color: #fcfcfd; box-shadow: 0 0 0 3px rgba(252, 252, 253, 0.22); }
-.check--dark .field input[aria-invalid="true"] { border-color: #ff9a9f; }
-.cta .check__status { color: rgba(252, 252, 253, 0.88); margin-bottom: 0.25rem; }
-.cta .check__status.is-ok { color: #fcfcfd; }
-.cta .check__status.is-err { color: #ffb3b7; }
-.cta__actions { margin-top: 0.5rem; }
-
-/* -------------------------------------------------------------- footer --- */
-.foot { padding: clamp(3rem, 6vw, 5rem) 0 2rem; }
-.foot__grid { display: grid; grid-template-columns: 1.5fr repeat(3, 1fr); gap: 2rem; }
-.foot__brand p { color: var(--ink-soft); font-size: 0.95rem; line-height: 1.55; margin-top: 1.1rem; max-width: 32ch; }
-.foot h3 { font-family: var(--font-text); font-weight: 600; font-size: 0.98rem; margin: 0.45rem 0 1rem; }
-.foot__grid ul { display: grid; gap: 0.65rem; align-content: start; }
-.foot__grid ul a { font-size: 0.95rem; color: var(--ink-soft); text-decoration: none; }
-.foot__grid ul a:hover { color: var(--ink); text-decoration: underline; text-underline-offset: 0.22em; }
-.foot__bar {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 1rem;
-  flex-wrap: wrap;
-  margin-top: 3rem;
-  padding-top: 1.5rem;
-  border-top: 1px solid var(--line);
-  font-size: 0.9rem;
-  color: var(--ink-soft);
-}
-.foot__bar ul { display: flex; gap: 1.5rem; flex-wrap: wrap; }
-.foot__bar a { color: var(--ink); text-decoration: none; font-weight: 500; }
-.foot__bar a:hover { text-decoration: underline; text-underline-offset: 0.22em; }
-
-/* ----------------------------------------------------------- apparition --- */
-.js .rv { opacity: 0; transform: translateY(18px); transition: opacity 0.65s var(--ease), transform 0.65s var(--ease); }
-.js .rv.in { opacity: 1; transform: none; }
-
-/* --------------------------------------------------------------- mobile --- */
-@media (max-width: 1020px) {
-  .gm-ml, .gm-val { letter-spacing: 0.12em; }
-}
-@media (max-width: 900px) {
-  .hero__grid { grid-template-columns: minmax(0, 1fr); }
-  .hero__lede { max-width: 46ch; }
-  .feat { grid-template-columns: minmax(0, 1fr); }
-  .feat--flip .feat__media { order: 0; }
-  .feat__copy p { max-width: 52ch; }
-  .how { grid-template-columns: minmax(0, 1fr); }
-  .plans { grid-template-columns: minmax(0, 1fr); max-width: 24rem; margin: 0 auto; }
-  .plan { display: flex; flex-direction: column; }
-  .faq { grid-template-columns: minmax(0, 1fr); gap: 1.5rem; }
-  .faq__intro p { max-width: 52ch; }
-  .foot__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .foot__brand { grid-column: 1 / -1; }
-  .cta__in { flex-direction: column; align-items: flex-start; }
-  .cta h2 { max-width: none; }
-}
-
-@media (max-width: 640px) {
-  .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.5rem 1rem; }
-  .games__row { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.5rem 0.75rem; }
-  .gm-ml, .gm-val, .gm-pubg, .gm-ea { letter-spacing: 0.08em; }
-  .gm-ff, .gm-val { font-size: 0.92rem; }
-  .quotes { grid-template-columns: minmax(0, 1fr); }
-  .float { left: 0.6rem; bottom: 0.6rem; right: 0.6rem; min-width: 0; }
-  .chip { right: 0.6rem; bottom: 0.6rem; font-size: 0.76rem; }
-  .step { grid-template-columns: 38px minmax(0, 1fr); gap: 1rem; }
-  .step__n { width: 38px; height: 38px; font-size: 0.95rem; }
-  .step::before { left: 18px; top: 38px; }
-  .plan { padding: 1.25rem 1.15rem 1.35rem; }
-  .plan__price { font-size: 2.5rem; }
-  .faq__list summary { font-size: 1.08rem; }
-  .faq__icon { width: 34px; height: 34px; }
-  .faq__list details p { padding-right: 0; }
-  .foot__grid { grid-template-columns: minmax(0, 1fr); gap: 1.75rem; }
-  .foot__bar { flex-direction: column; align-items: flex-start; }
-}
-
-/* ------------------------------------------------------ mouvement réduit --- */
-@media (prefers-reduced-motion: reduce) {
-  .js .rv { opacity: 1; transform: none; transition: none; }
-  .btn, .link-more, .faq__icon { transition: none; }
-  .btn:hover, .btn:active { transform: none; }
-}
-
 
 /* ------------------------------------------------ dashboard reseller --- */
 .dash-toolbar { display:flex; align-items:center; justify-content:space-between; gap:1rem; margin:-.35rem 0 1.1rem; flex-wrap:wrap; }
@@ -978,447 +238,408 @@ body { padding-top: 5.5rem; }
 @media(max-width:760px) { .dash-grid { grid-template-columns:1fr; } }
 @media(max-width:480px) { .dash-heat-grid { grid-template-columns:repeat(6,minmax(0,1fr)); gap:.35rem; } .dash-section-head { align-items:center; } .dash-game-meta { align-items:flex-start; flex-direction:column; gap:.2rem; } }
 
-
-/* BETA landing — dark Graphite surfaces and Fondeo UI controls */
-:root{color-scheme:dark}
-html,body{background:var(--g-900);color:var(--g-50)}
-::selection{background:var(--g-300);color:var(--g-900)}
-:focus-visible{outline-color:var(--g-300)}
-.hero,.sec,.faq,.foot{background-color:var(--g-900);color:var(--g-50)}
-.hero__lede,.sec__sub,.feat__copy p,.how__intro p,.foot__brand p{color:var(--g-300)}
-.trust{color:var(--g-300)}.trust__gems span{color:var(--g-50);background:var(--g-700)!important}
-.stats{border-color:var(--g-700)}.stats dt{color:var(--g-400)}
-.feat__card{background:linear-gradient(155deg,var(--g-800),var(--g-900));border:1px solid var(--g-700);box-shadow:none}
-.app{background:var(--g-800)}.app__bar{background:var(--g-900);color:var(--g-400);border-color:var(--g-700)}.app__body{background:var(--g-900)}
-.browser{background:var(--g-800);border-color:var(--g-700)}.browser__bar{background:var(--g-900);color:var(--g-300);border-color:var(--g-700)}
-.url{background:var(--g-800);color:var(--g-300)}.dots i{background:var(--g-600)}
-.chip{background:var(--g-800);color:var(--g-50);border:1px solid var(--g-700);box-shadow:none}
-.status{background:rgba(191,189,187,.12);color:var(--g-200)}
-.cta{background:var(--g-800);color:var(--g-50)}.cta h2{color:var(--g-50)}
-.cta__side{width:min(100%,28rem)}.cta__actions{display:none}
-.beta-cta{display:flex;align-items:center;justify-content:space-between;gap:1rem;width:min(100%,28rem);min-height:62px;padding:6px 6px 6px 20px;border:1px solid var(--g-700);border-radius:999px;background:var(--g-900);color:var(--g-50);text-decoration:none;font-weight:600;transition:border-color .15s,background-color .15s}
-.beta-cta:hover{border-color:var(--g-500);background:var(--g-900);color:var(--g-50)}
-.beta-cta__button{display:inline-flex;flex:none;width:48px;height:48px;align-items:center;justify-content:center;border-radius:var(--r-control);background:var(--g-50);color:var(--g-900);transition:background-color .15s,transform .15s}
-.beta-cta:hover .beta-cta__button{background:var(--g-200);transform:translateX(2px)}.beta-cta__button svg{width:18px;height:18px}
-.plan{background:var(--g-800);border:1px solid var(--g-700);color:var(--g-50)}
-.plan__name,.plan__price{color:var(--g-50)}.plan__note,.plan__price small{color:var(--g-400)}
-.plan__list li{color:var(--g-200)}.plan__list .tick{color:var(--accent)}
-.plan__badge{background:rgba(191,189,187,.12);color:var(--g-200)}.plans__foot{color:var(--g-400)}
-.btn--secondary{background:var(--g-800);color:var(--g-50);border-color:var(--g-700)}
-.btn--secondary:hover{background:var(--g-700);border-color:var(--g-600);color:var(--g-50)}
-.btn--outline{background:var(--g-800);border-color:var(--g-700);color:var(--g-50)}
-.btn--outline:hover{background:var(--g-700);border-color:var(--g-600);color:var(--g-50)}
-.btn--ghost{background:transparent;color:var(--g-300)}.btn--ghost:hover{background:var(--g-700);color:var(--g-50)}
-.field input,.field select,.field textarea{background:var(--g-900);border-color:var(--g-700);color:var(--g-50);border-radius:var(--r-control);caret-color:var(--g-50)}
-.field input::placeholder,.field textarea::placeholder{color:var(--g-500)}
-.field input:focus,.field select:focus,.field textarea:focus{border-color:var(--g-400);box-shadow:0 0 0 3px rgba(248,247,244,.08)}
-.check__status,.check__demo{color:var(--g-400)}
-.foot__grid ul a{color:var(--g-400)}.foot__grid ul a:hover{color:var(--g-50)}
-.foot__bar{border-color:var(--g-700);color:var(--g-400)}.foot__bar a{color:var(--g-300)}
-@media(max-width:640px){.beta-cta{width:100%}.cta__in{align-items:flex-start}}
-
 /* Fondeo UI field component radii — radius only; preserve each field's existing layout and colors. */
 input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):not([type="submit"]):not([type="button"]):not([type="reset"]):not([type="hidden"]),
 select,
 textarea { border-radius: var(--r-md); }
 /* OTP inputs keep the dedicated six-digit control radius from Fondeo UI. */
 .otp input { border-radius: var(--r-control); }
-
-/* FAQ and footer reference rendering, retaining Fondeo Graphite */
-.faq{display:block;padding:clamp(4rem,7vw,6.5rem) 0;background:var(--g-900);color:var(--g-50)}
-.faq__intro{margin:0 auto 1.6rem;max-width:850px}.faq__intro h2{margin:0}
-.faq__list{max-width:850px;margin:0 auto;border-top:1px solid var(--g-700)}
-.faq__list details{border-bottom:1px solid var(--g-700)}
-.faq__list summary{display:flex;align-items:center;justify-content:space-between;gap:1rem;list-style:none;cursor:pointer;padding:1.35rem 0;font-family:var(--font-display);font-size:1.1rem;line-height:1.35;letter-spacing:-.01em}
-.faq__list summary::-webkit-details-marker{display:none}
-.faq__list summary:after{content:"+";flex:none;color:var(--g-300);font:400 1.35rem/1 var(--font-text)}
-.faq__list details[open] summary:after{content:"−"}
-.faq__list details p{max-width:720px;padding:0 2rem 1.35rem 0;color:var(--g-300);font-size:.9rem;line-height:1.7}
-.foot{background:#141413;border-top:1px solid var(--g-700);padding:3.4rem 0 1.5rem}
-.foot__grid{grid-template-columns:1.4fr repeat(3,minmax(0,1fr));gap:2.6rem;padding-bottom:2.6rem}
-.foot__brand p{max-width:250px;color:var(--g-300);font-size:.82rem;line-height:1.7}
-.foot h3{font-family:var(--font-display);font-size:.9rem;font-weight:500;margin:.2rem 0 .95rem}
-.foot__grid ul{gap:.55rem}.foot__grid ul a{font-size:.82rem;color:var(--g-300)}
-.foot__bar{margin-top:0;padding-top:1.2rem;color:var(--g-400);font-size:.75rem}.foot__bar a{font-weight:400;color:var(--g-300)}
-@media(max-width:760px){.foot__grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:2rem 1.2rem}.foot__brand{grid-column:1/-1}.foot__bar{align-items:flex-start}}
-@media(max-width:420px){.foot__grid{grid-template-columns:1fr 1fr}.foot__bar ul{gap:.8rem}}
-
 </style>
 <script src="config.js"></script>
-<style id="fondeo-editorial-home">
-.marketing-home,.foot,.menu{
-  --canvas:#1f1e1c;--surface:#3b3a38;--card:#3b3a38;--ink:#f8f7f4;--ink-soft:#bfbdbb;--ink-faint:#a3a19f;
-  --btn:#f8f7f4;--btn-ink:#1f1e1c;--line:rgba(248,247,244,.14);--line-soft:rgba(248,247,244,.14);
-  --g-50:#f8f7f4;--g-100:#ecebe8;--g-200:#d9d7d4;--g-300:#bfbdbb;--g-400:#a3a19f;--g-500:#878683;--g-600:#6d6c69;--g-700:#535250;--g-800:#3b3a38;--g-900:#1f1e1c;
-  --accent:#ffffff;--success:#8bd5a0;
-  --r-sm:8px;--r-md:14px;--r-lg:20px;--r-control:16px;--shadow:none;
-  --font-display:'Source Serif 4',Georgia,serif;--font-text:'Figtree',Arial,sans-serif;
+<style id="fondeo-marketing">
+/* ==========================================================================
+   Marketing — design validé dans docs/design/preview/ (hero, carte
+   d'ouverture, tarifs, FAQ, pied), câblé sur les endpoints réels.
+   Tokens : source unique DESIGN.md v1.4, alias locaux pour le preview.
+   ========================================================================== */
+#marketing {
+  --muted: var(--ink-soft);
+  --subtle: var(--ink-faint);
+  --faint: #878683;
+  --danger: var(--error);
+  --hair: var(--line);
+  --hair-soft: var(--line-soft);
+  --border-control: var(--g-700);
+  --surface-hover: #434240;
+  --control: var(--r-control);
+  --r-card: var(--r-lg);
+  --display: var(--font-display);
+  --text: var(--font-text);
+  --header: 72px;
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
 }
-.marketing-home{background:#1f1e1c;color:#f8f7f4;}
-.foot{background:#1f1e1c;color:#f8f7f4;}
-.menu{background:#1f1e1c;}
-.marketing-home,.menu,.foot{font-family:'Figtree',Arial,sans-serif}
-.marketing-home h1,.marketing-home h2,.marketing-home h3,.marketing-home .display{font-family:'Source Serif 4',Georgia,serif!important;font-weight:500;letter-spacing:-.02em}
-.marketing-home h1{font-weight:600}
-.marketing-home p,.marketing-home li,.marketing-home a,.marketing-home summary,.menu,.foot p,.foot a{font-family:'Figtree',Arial,sans-serif;font-weight:400}
-.menu{--ms-font:'Figtree',Arial,sans-serif;--ms-text:#f8f7f4;--ms-muted:#bfbdbb;--ms-surface:#3b3a38;--ms-fill-2:rgba(248,247,244,.10);--ms-chip-text:#bfbdbb}
-.menu .brand{font-family:'Source Serif 4',Georgia,serif;font-weight:600}
-.hero--editorial{padding:clamp(155px,22vh,230px) 0 64px;text-align:center;min-height:0}
-.hero--editorial .hero__grid,.hero--editorial .hero__editorial-inner{display:block;width:100%;max-width:100%}
-.hero--editorial .hero__copy{width:100%;max-width:100%;margin:0 auto;text-align:center}
-.hero--editorial h1{font-size:clamp(58px,9vw,104px);line-height:.98;margin:0 auto 34px;max-width:900px}
-.hero--editorial .hero__copy p{max-width:760px;margin:0 auto;color:var(--ink-soft);font:400 clamp(19px,2.3vw,28px)/1.4 'Source Serif 4',Georgia,serif}
-.hero--editorial .hero__media,.hero--editorial .hero__cta,.hero--editorial .trust,.hero--editorial .hero__stats{display:none!important}
-.opening--editorial{padding:0 0 150px}
-.opening__card{width:min(820px,100%);margin:0 auto;padding:58px 62px 54px;border:1px solid var(--line);border-radius:var(--r-lg);text-align:center;background:var(--surface);box-shadow:none}
-.opening__eyebrow{font:500 11px/1.5 'Figtree',Arial,sans-serif;letter-spacing:.06em;color:var(--ink-soft);margin:0 0 18px}
-.opening__card h2{font-size:clamp(25px,3vw,35px);line-height:1.2;margin:0 auto 18px;max-width:650px}
-.opening__copy{font:400 16px/1.65 'Figtree',Arial,sans-serif;color:var(--ink-soft);max-width:560px;margin:0 auto 30px}
-.marketing-home .btn{border-radius:var(--r-control);min-height:48px;padding:12px 24px;font:500 15px/1 'Figtree',Arial,sans-serif;box-shadow:none;transition:background-color 120ms cubic-bezier(.2,0,0,1),color 120ms cubic-bezier(.2,0,0,1),border-color 120ms cubic-bezier(.2,0,0,1),transform 120ms cubic-bezier(.2,0,0,1)}
-.marketing-home .btn--primary{background:var(--ink);color:var(--canvas);border:1px solid var(--ink)}
-.marketing-home .btn--primary:hover{background:var(--g-100);border-color:var(--g-100);color:var(--canvas)}
-.marketing-home .btn--secondary{background:var(--surface);color:var(--ink);border:1px solid var(--g-700)}
-.marketing-home .btn--secondary:hover{background:var(--g-700);border-color:var(--g-500);color:var(--ink)}
-.marketing-home .btn:focus-visible,.marketing-home a:focus-visible,.menu button:focus-visible,.menu a:focus-visible,.foot a:focus-visible,.faq__list summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-.marketing-home .opening__button{display:inline-flex;width:auto;max-width:100%;min-height:48px;align-items:center;justify-content:center;border-radius:var(--r-control);font-size:15px}
-.opening__login{font:400 13px/1.6 'Figtree',Arial,sans-serif;color:var(--ink-soft);margin:20px 0 0}
-.opening__login a{color:var(--ink);text-decoration:underline;text-underline-offset:4px}
-.feat__photo{padding:0!important;border:1px solid var(--line);border-radius:var(--r-lg);overflow:hidden;background:var(--surface);box-shadow:none!important;aspect-ratio:4/3;min-width:0}
-.feat__photo img{display:block;width:100%;height:100%;object-fit:cover;object-position:center}
-.feat__photo::before,.feat__photo::after{display:none!important}
-.feat__photo .app,.feat__photo .app__bar,.feat__photo .app__body,.feat__photo .chip{display:none!important}
-.feat__copy .btn{margin-top:4px}
-.plans{gap:16px}
-.plan{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);padding:24px;color:var(--ink);box-shadow:none;font-family:'Figtree',Arial,sans-serif}
-.plan__name{font:500 22px/1.25 'Source Serif 4',Georgia,serif;color:var(--ink);letter-spacing:-.01em}
-.marketing-home .plan__price{font-family:'Figtree',Arial,sans-serif;font-weight:600;color:var(--ink);font-variant-numeric:tabular-nums}
-.plan__price small,.plan__note{font-family:'Figtree',Arial,sans-serif;font-weight:400;color:var(--ink-soft)}
-.plan__list li{font:400 15px/1.5 'Figtree',Arial,sans-serif;color:var(--ink-soft)}
-.plan__badge{background:rgba(248,247,244,.08);color:var(--ink-soft);border:1px solid var(--line);font:500 11px/1.5 'Figtree',Arial,sans-serif;letter-spacing:.06em}
-.plan:has(.plan__badge){border-color:var(--g-700)}
-.plan__cta{margin-top:auto}
-.plans__foot{font:400 14px/1.55 'Figtree',Arial,sans-serif;color:var(--ink-soft)}
-.faq{display:grid;grid-template-columns:1fr;gap:36px;max-width:960px}
-.faq__intro{text-align:center;max-width:640px;margin:0 auto}
-.faq__intro h2{font-size:clamp(36px,5vw,52px);line-height:1.08}
-.faq__intro p{font:400 16px/1.6 'Figtree',Arial,sans-serif;color:var(--ink-soft);max-width:58ch;margin:16px auto 0}
-.faq__intro .link-more{display:none}
-.faq__list{border-top:1px solid var(--line)}
-.faq__list details{border-bottom:1px solid var(--line)}
-.faq__list summary{padding:22px 0;font:500 21px/1.35 'Source Serif 4',Georgia,serif;color:var(--ink);letter-spacing:-.01em}
-.faq__icon{width:32px;height:32px;border:1px solid var(--line);border-radius:50%;color:var(--ink-soft);background:transparent}
-.faq__list summary:hover .faq__icon{border-color:var(--accent)}
-.faq__list details p{padding:0 48px 22px 0;color:var(--ink-soft);font:400 15px/1.65 'Figtree',Arial,sans-serif;max-width:68ch}
-.cta{background:var(--surface);color:var(--ink);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
-.cta h2{font:500 clamp(32px,4vw,48px)/1.12 'Source Serif 4',Georgia,serif;color:var(--ink)}
-.foot{background:var(--canvas);color:var(--ink);padding:64px 0 24px;border-top:1px solid var(--line)}
-.foot__grid{grid-template-columns:1.5fr repeat(3,minmax(0,1fr));gap:32px}
-.foot__brand p{font:400 14px/1.6 'Figtree',Arial,sans-serif;color:var(--ink-soft);max-width:34ch}
-.foot h3{font-family:'Figtree',Arial,sans-serif;font-weight:500;font-size:15px;line-height:1.3;color:var(--ink);margin:4px 0 16px}
-.foot__grid ul{gap:12px}
-.foot__grid ul a{font:400 14px/1.5 'Figtree',Arial,sans-serif;color:var(--ink-soft);text-decoration:none}
-.foot__grid ul a:hover,.foot__bar a:hover{color:var(--ink);text-decoration:underline;text-underline-offset:4px}
-.foot__bar{margin-top:48px;padding-top:20px;border-top:1px solid var(--line);font:400 13px/1.5 'Figtree',Arial,sans-serif;color:var(--ink-soft)}
-.foot__bar a{font:400 13px/1.5 'Figtree',Arial,sans-serif;color:var(--ink)}
-.photo-credit{margin-top:16px;color:var(--ink-faint);font:400 12px/1.5 'Figtree',Arial,sans-serif}
-.photo-credit a{color:var(--ink);text-decoration:underline;text-underline-offset:3px}
-@media(max-width:700px){
- .hero--editorial{padding:clamp(150px,22vh,210px) 0 55px}
- .hero--editorial h1{font-size:clamp(54px,13vw,76px);line-height:1.02;margin-bottom:28px}
- .hero--editorial .hero__copy p{font-size:20px;max-width:350px}
- .opening--editorial{padding-bottom:120px}
- .opening__card{padding:38px 24px 34px;border-radius:var(--r-lg)}
- .opening__card h2{font-size:25px}
- .opening__copy{font-size:14px;margin-bottom:24px}
- .marketing-home .opening__button{width:100%;min-height:48px}
- .feat__photo{aspect-ratio:4/3}
- .faq{gap:24px}
- .faq__list summary{font-size:18px}
- .foot__grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:28px 20px}
- .foot__brand{grid-column:1/-1}
- .foot__bar{align-items:flex-start}.photo-credit{font-size:12px}
- .foot__bar ul{gap:14px}
+#marketing main { flex: 1 0 auto; }
+#marketing .wrap { width: 100%; max-width: 1280px; margin: 0 auto; padding: 0 80px; }
+#marketing h1, #marketing h2, #marketing h3 { font-family: var(--display); font-weight: 500; }
+#marketing h1 { font-weight: 600; }
+#marketing .btn { font-weight: 500; font-size: 15px; padding: 0 24px; }
+@media (max-width: 900px) { #marketing .wrap { padding: 0 24px; } }
+
+/* ---------- bandeau + en-tête ---------- */
+.newsbar { border-bottom: 1px solid var(--hair); background: var(--canvas); }
+.newsbar__in {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 8px 16px;
+  min-height: 48px; padding-block: 10px;
 }
-@media(max-width:420px){.foot__grid{grid-template-columns:1fr 1fr}.foot__bar ul{gap:10px}}
-@media(prefers-reduced-motion:reduce){.hero--editorial *,.opening--editorial *,.marketing-home .btn{animation:none!important;transition:none!important}}
+.newsbar__label {
+  font-size: 11px; font-weight: 500; letter-spacing: .06em; text-transform: uppercase;
+  color: var(--muted); border: 1px solid var(--hair);
+  border-radius: 999px; padding: 2px 10px; white-space: nowrap;
+}
+.newsbar__text { font-size: 14px; color: var(--muted); flex: 1 1 240px; min-width: 0; }
+.newsbar__text strong { font-weight: 500; color: var(--ink); }
+.newsbar__link {
+  font-size: 14px; color: var(--ink);
+  border-bottom: 1px solid var(--hair); padding-bottom: 1px;
+}
+.newsbar__link:hover { color: var(--accent); border-color: var(--accent); }
+.newsbar__close {
+  margin-left: auto; flex: 0 0 auto; background: none; border: 0; color: var(--muted);
+  font: 400 14px/1 var(--text); padding: 12px; cursor: pointer; border-radius: var(--control);
+}
+.newsbar__close:hover { color: var(--ink); background: var(--surface); }
+
+.site-header {
+  position: sticky; top: 0; z-index: 10; height: var(--header);
+  background: rgba(31, 30, 28, .94);
+  backdrop-filter: blur(8px);
+  border-bottom: 1px solid var(--hair);
+}
+.site-header__in { display: flex; align-items: center; gap: 32px; height: 100%; }
+.wordmark {
+  font-family: var(--display); font-weight: 600; font-size: 22px;
+  letter-spacing: -.02em; color: var(--ink);
+}
+.nav { display: flex; gap: 28px; margin-left: 8px; }
+.nav a { font-size: 15px; color: var(--muted); transition: color 120ms var(--ease); }
+.nav a:hover { color: var(--ink); }
+.nav__mobile-only { display: none; }
+.header__right { margin-left: auto; display: flex; align-items: center; gap: 20px; }
+.quiet-link { font-size: 15px; color: var(--muted); }
+.quiet-link:hover { color: var(--accent); }
+.menu-toggle {
+  display: none; background: none; border: 1px solid var(--border-control);
+  border-radius: var(--control); color: var(--ink); width: 44px; height: 44px;
+  align-items: center; justify-content: center; cursor: pointer;
+}
+.menu-toggle svg { width: 20px; height: 20px; }
+@media (max-width: 820px) {
+  .nav, .header__right .quiet-link, .header__right .btn { display: none; }
+  .nav__mobile-only { display: block; }
+  .menu-toggle { display: inline-flex; }
+  .site-header__in { gap: 16px; }
+  .nav.is-open {
+    display: flex; flex-direction: column; gap: 4px;
+    position: absolute; left: 0; right: 0; top: var(--header);
+    background: var(--canvas); border-bottom: 1px solid var(--hair);
+    padding: 16px 24px 24px;
+  }
+  .nav.is-open a { font-size: 17px; padding: 12px 0; }
+}
+
+/* ---------- hero ---------- */
+.hero { padding: 112px 0 88px; }
+.hero h1 {
+  font-size: clamp(44px, 8.1vw, 104px); font-weight: 600;
+  line-height: .98; letter-spacing: -.035em; max-width: 14ch;
+}
+.hero__sub {
+  margin-top: 28px; font-family: var(--display); font-size: 26px; line-height: 1.4;
+  color: var(--muted); max-width: 760px;
+}
+.hero__actions { margin-top: 40px; display: flex; flex-wrap: wrap; align-items: center; gap: 16px 24px; }
+.hero__link { font-size: 15px; color: var(--muted); border-bottom: 1px solid var(--hair); padding-bottom: 2px; }
+.hero__link:hover { color: var(--accent); border-color: var(--accent); }
+@media (max-width: 900px) {
+  .hero { padding: 64px 0 56px; }
+  .hero h1 { max-width: none; }
+  .hero__sub { margin-top: 20px; font-size: 20px; max-width: none; }
+  .hero__actions { margin-top: 32px; }
+}
+
+/* ---------- carte d'ouverture ---------- */
+.opening { padding: 0 0 96px; }
+.opening__card {
+  max-width: 880px; background: var(--surface); border-radius: var(--r-card);
+  padding: 32px; display: grid; gap: 16px;
+}
+.card__label {
+  font-size: 11px; font-weight: 500; letter-spacing: .06em; text-transform: uppercase;
+  color: var(--muted);
+}
+.opening__card h2 { font-size: 34px; line-height: 1.15; letter-spacing: -.02em; max-width: 22ch; }
+.card__body { font-size: 16px; line-height: 1.6; color: var(--muted); max-width: 60ch; }
+.card__foot { font-size: 14px; line-height: 1.5; color: var(--muted); }
+.card__foot a { color: var(--ink); border-bottom: 1px solid var(--hair); }
+.card__foot a:hover { color: var(--accent); border-color: var(--accent); }
+@media (max-width: 900px) { .opening__card { padding: 24px; } .opening__card h2 { font-size: 26px; } }
+
+/* ---------- tarifs ---------- */
+.plans { padding: 88px 0; border-top: 1px solid var(--hair); }
+.section-head { display: grid; gap: 10px; margin-bottom: 40px; }
+.section-head h2 { font-size: 40px; line-height: 1.1; letter-spacing: -.025em; }
+.section-head p { font-size: 16px; line-height: 1.6; color: var(--muted); max-width: 60ch; }
+.plans__grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; }
+.plan {
+  display: flex; flex-direction: column; gap: 18px;
+  background: var(--surface); border-radius: var(--r-card); padding: 32px;
+}
+.plan > .btn { margin-top: auto; }
+.plan__name { font-size: 22px; line-height: 1.25; letter-spacing: -.01em; }
+.plan__price {
+  display: flex; align-items: baseline; gap: 8px;
+  font-family: var(--text); font-weight: 600; font-size: 40px;
+  line-height: 1.1; letter-spacing: -.02em; font-variant-numeric: tabular-nums;
+}
+.plan__period { font-size: 14px; font-weight: 400; color: var(--muted); letter-spacing: 0; }
+.plan__desc { font-size: 15px; line-height: 1.55; color: var(--muted); min-height: 70px; }
+.plan__list { display: grid; gap: 10px; padding-top: 18px; border-top: 1px solid var(--hair); }
+.plan__list li { display: flex; gap: 10px; font-size: 15px; line-height: 1.45; color: var(--muted); }
+.plan__list svg { width: 16px; height: 16px; margin-top: 2px; flex: 0 0 auto; color: var(--accent); }
+.plans__state { font-size: 15px; color: var(--muted); }
+.price-note { margin-top: 28px; font-size: 14px; line-height: 1.5; color: var(--muted); }
+@media (max-width: 900px) {
+  .plans { padding: 56px 0; }
+  .plans__grid { grid-template-columns: 1fr; }
+  .plan__desc { min-height: 0; }
+  .section-head h2 { font-size: 32px; }
+}
+
+/* ---------- faq ---------- */
+.faq { padding: 88px 0 104px; border-top: 1px solid var(--hair); }
+.faq__list { max-width: 820px; }
+.faq details { border-bottom: 1px solid var(--hair); }
+.faq summary {
+  list-style: none; cursor: pointer; display: flex; align-items: flex-start;
+  justify-content: space-between; gap: 24px; padding: 22px 0;
+  font-family: var(--display); font-weight: 500; font-size: 21px; line-height: 1.35;
+}
+.faq summary::-webkit-details-marker { display: none; }
+.faq summary svg {
+  width: 18px; height: 18px; flex: 0 0 auto; margin-top: 6px;
+  color: var(--muted); transition: transform 200ms var(--ease);
+}
+.faq summary:hover svg { color: var(--ink); }
+.faq details[open] summary svg { transform: rotate(180deg); color: var(--accent); }
+.faq details p { padding: 0 0 24px; font-size: 16px; line-height: 1.6; color: var(--muted); max-width: 66ch; }
+
+/* ---------- pied ---------- */
+.site-footer { border-top: 1px solid var(--hair); padding: 40px 0 48px; }
+.site-footer__in {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 24px;
+  font-size: 14px; color: var(--muted);
+}
+.site-footer__in .wordmark { font-size: 18px; }
+.site-footer__in nav { display: flex; gap: 20px; }
+.site-footer__in a:hover { color: var(--ink); }
+.site-footer__in .copy { margin-left: auto; font-size: 13px; }
+@media (max-width: 600px) {
+  .site-footer__in { flex-direction: column; align-items: flex-start; gap: 16px; }
+  .site-footer__in nav { flex-wrap: wrap; gap: 16px; }
+  .site-footer__in .copy { margin-left: 0; }
+}
+
+/* ---------- liste d'attente ---------- */
+.waitlist { padding: 88px 0 104px; }
+.waitlist h1 { font-size: clamp(40px, 4.6vw, 62px); font-weight: 600; line-height: 1.02; letter-spacing: -.03em; max-width: 12ch; }
+.waitlist__lead {
+  margin-top: 20px; font-family: var(--display); font-size: 22px; line-height: 1.45;
+  color: var(--muted); max-width: 44ch;
+}
+.form { margin-top: 36px; display: grid; gap: 14px; }
+.form__row { display: flex; gap: 12px; align-items: flex-end; }
+.field { flex: 1 1 auto; display: grid; gap: 8px; }
+.field label { font-size: 15px; font-weight: 500; color: var(--muted); }
+.field input {
+  height: 48px; width: 100%; padding: 0 16px;
+  background: var(--surface); border: 1px solid var(--border-control);
+  border-radius: var(--control); color: var(--ink);
+  font: 400 16px/1 var(--text); outline: none;
+  transition: border-color 120ms var(--ease), box-shadow 120ms var(--ease);
+}
+.field input::placeholder { color: var(--faint); }
+.field input:hover { border-color: var(--faint); }
+.field input:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px var(--canvas), 0 0 0 4px var(--accent);
+}
+.field input[aria-invalid="true"] { border-color: var(--danger); }
+.form__row .btn { flex: 0 0 auto; }
+.form__note { font-size: 14px; line-height: 1.5; color: var(--muted); }
+.form__note.is-error { color: var(--danger); }
+.form__note.is-ok { color: var(--success); }
+.proof { margin-top: 24px; font-size: 14px; line-height: 1.5; color: var(--muted); }
+.done { display: grid; gap: 12px; margin-top: 36px; }
+.done h2 { font-size: 30px; line-height: 1.2; letter-spacing: -.02em; }
+.done p { font-size: 16px; color: var(--muted); }
+@media (max-width: 900px) {
+  .waitlist { padding: 56px 0 72px; }
+  .waitlist h1 { max-width: none; }
+  .form__row { flex-direction: column; align-items: stretch; }
+  .form__row .btn { width: 100%; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #marketing *, #marketing *::before, #marketing *::after {
+    transition: none !important; animation: none !important;
+  }
+}
 </style>
 </head>
 <body>
 <a class="skip" href="#main">Aller au contenu</a>
 
-<!-- Header : Dynamic Menu (DesignBookmark), intégré tel quel (design, springs,
-     responsive) et adapté à Fondeo : marque, liens vers les ancres et le panel,
-     tokens du template scopés à .menu pour ne pas entrer en conflit avec :root. -->
-<header class="menu" id="menu">
-  <button class="head" id="head" aria-expanded="false" aria-controls="links">
-    <span class="brand"><img class="brand-symbol" src="/img/fondeo-mark.svg" alt="" width="36" height="15"><span>Fondeo</span></span>
-    <span class="tog" aria-hidden="true"><i id="b1"></i><i id="b2"></i></span>
-  </button>
-  <ul class="links" id="links">
-    <li><a href="#fonctionnalites">Fonctionnalités</a></li>
-    <li><a href="#tarifs">Tarifs</a></li>
-    <li><a href="#faq">FAQ</a></li>
-    <li><a href="/waitlist.html">Rejoindre la BETA</a></li>
-    <li><a href="#/login">Se connecter</a></li>
-  </ul>
-</header>
+<div id="marketing">
 
-<main id="main" class="marketing-home">
-
-  <!-- · Hero : promesse + surface produit · -->
-  <section class="hero hero--editorial" id="top" aria-labelledby="hero-h">
-  <div class="wrap hero__editorial-inner">
-    <div class="hero__copy">
-      <h1 id="hero-h">Vos top-ups.<br>Votre marge.</h1>
-      <p>Votre panel et votre API pour revendre des top-ups gaming.<br>Un abonnement fixe. 0&nbsp;% de commission.</p>
+  <div class="newsbar" id="newsbar">
+    <div class="wrap newsbar__in">
+      <span class="newsbar__label">Bêta</span>
+      <span class="newsbar__text"><strong>Ouverture le 21 décembre 2026.</strong> Les places partent par invitation.</span>
+      <a class="newsbar__link" href="/waitlist.html">Rejoindre la liste</a>
+      <button class="newsbar__close" id="newsbar-close" type="button">Fermer</button>
     </div>
   </div>
-</section>
-<section class="opening opening--editorial" aria-labelledby="opening-h">
-  <div class="wrap">
-    <div class="opening__card">
-      <p class="opening__eyebrow">BÊTA FERMÉE</p>
-      <h2 id="opening-h">La bêta Fondeo ouvre le 21 décembre.</h2>
-      <p class="opening__copy">Accédez au panel sur invitation. Rejoignez la liste d’attente pour demander votre accès.</p>
-      <a class="btn btn--primary opening__button" href="/waitlist.html">Rejoindre la liste d’attente</a>
-      <p class="opening__login">Déjà un compte&nbsp;? <a href="/#/login">Se connecter</a></p>
-    </div>
-  </div>
-</section>
 
-  <!-- · Bandeau de jeux · -->
-  <section class="games" id="jeux" aria-labelledby="jeux-h">
-    <div class="wrap rv">
-      <h2 class="games__cap" id="jeux-h">Les jeux disponibles aujourd'hui</h2>
-      <ul class="games__row">
-        <li><span class="gamemark gm-ff">Free Fire</span></li>
-        <li><span class="gamemark gm-ml">Mobile Legends</span></li>
-        <li><span class="gamemark gm-pubg"><em>PUBG</em> Mobile</span></li>
-      </ul>
-      <p class="games__more">La liste complète est affichée dans le panel.</p>
-    </div>
-  </section>
-
-  <!-- · Fonctionnalités : trois rangées image / texte · -->
-  <section class="sec" id="fonctionnalites" aria-labelledby="feat-h">
-    <div class="wrap">
-      <div class="sec__head rv">
-        <h2 class="display sec__title" id="feat-h">Un panel pensé pour le volume.</h2>
-        <p class="sec__sub">Trois gestes, un abonnement fixe. Chacun rapporte du temps ou de la marge dès la première commande.</p>
-      </div>
-
-      <article class="feat rv">
-        <figure class="feat__media feat__photo"><img src="https://images.unsplash.com/photo-1758598304837-3b97559b310f?auto=format&fit=crop&w=1800&q=85" width="1800" height="1200" alt="Un joueur utilise son smartphone pour jouer à un jeu mobile, installé à son bureau." loading="lazy" decoding="async"></figure>
-        <div class="feat__copy">
-          <h3 class="display">Tous vos jeux, au même endroit</h3>
-          <p>Free Fire, Mobile Legends, PUBG Mobile et les suivants se traitent depuis un seul catalogue. Les jeux et services s'ajoutent, votre façon de travailler ne change pas.</p>
-          <a class="link-more" href="#jeux">Voir les jeux<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 8h11M8.5 3.5 13 8l-4.5 4.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
-        </div>
-      </article>
-
-      <article class="feat feat--flip rv">
-        <figure class="feat__media feat__photo"><img src="https://images.unsplash.com/photo-1777791931178-01e5d53f33b1?auto=format&fit=crop&w=1800&q=85" width="1800" height="1200" alt="Des mains tiennent un smartphone en mode paysage pendant une partie de jeu mobile." loading="lazy" decoding="async"></figure>
-        <div class="feat__copy">
-          <h3 class="display">Gardez le contrôle de vos opérations</h3>
-          <p>Retrouvez vos commandes, paiements et marges dans un seul espace. Fondeo vous aide à suivre votre activité avec une vue claire, sans multiplier les outils.</p>
-          <a class="link-more" href="#comment">Comment ça marche <span aria-hidden="true">→</span></a>
-        </div>
-      </article>
-
-      <article class="feat rv" id="api">
-        <figure class="feat__media feat__photo"><img src="https://images.unsplash.com/photo-1636484227749-9bbeaf58be1e?auto=format&fit=crop&w=1800&q=85" width="1800" height="1200" alt="Une personne travaille sur un ordinateur portable posé sur un bureau." loading="lazy" decoding="async"></figure>
-        <div class="feat__copy">
-          <h3 class="display">Zéro commission, panel ou API</h3>
-          <p>Chaque top-up passe au prix wholesale et votre marge reste. Vous payez l'abonnement, rien d'autre. Sur le plan Pro, branchez vos outils avec des API Keys que vous créez et révoquez vous-même.</p>
-          <a class="link-more" href="#tarifs">Voir les plans<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 8h11M8.5 3.5 13 8l-4.5 4.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
-        </div>
-      </article>
-    </div>
-  </section>
-
-  <!-- · Comment ça marche : trois étapes reliées · -->
-  <section class="sec" id="comment" aria-labelledby="how-h">
-    <div class="wrap how">
-      <div class="how__intro rv">
-        <h2 class="display" id="how-h">Opérationnel en trois gestes.</h2>
-        <p>De l'ouverture du compte au premier top-up envoyé, il n'y a que trois étapes. Aucune carte n'est demandée pour commencer.</p>
-      </div>
-      <ol class="steps">
-        <li class="step rv">
-          <span class="step__n" aria-hidden="true">1</span>
-          <div>
-            <h3>Créez votre compte</h3>
-            <p>L'essai de 7 jours s'ouvre tout de suite, sans carte et sans engagement.</p>
-          </div>
-        </li>
-        <li class="step rv">
-          <span class="step__n" aria-hidden="true">2</span>
-          <div>
-            <h3>Choisissez le jeu et le package</h3>
-            <p>Vérifiez le pseudo du joueur, la commande est prête à partir.</p>
-          </div>
-        </li>
-        <li class="step rv">
-          <span class="step__n" aria-hidden="true">3</span>
-          <div>
-            <h3>Enchaînez, panel ou API</h3>
-            <p>Chaque commande part au prix wholesale. Fondeo ne prend rien dessus.</p>
-          </div>
-        </li>
-      </ol>
-    </div>
-  </section>
-
-  <!-- · Tarifs : trois plans côte à côte · -->
-  <section class="sec" id="tarifs" aria-labelledby="plans-h">
-    <div class="wrap">
-      <div class="sec__head rv">
-        <h2 class="display sec__title" id="plans-h">Trois plans, un seul principe.</h2>
-        <p class="sec__sub">Tarif de bêta : Starter 4,99 $ / Pro 9,99 $ par mois, peut évoluer.</p>
-      </div>
-      <div class="plans">
-        <article class="plan rv">
-          <h3 class="plan__name">Essai</h3>
-          <p class="plan__price"><span class="cur">$</span>0 <small>/ 7 jours</small></p>
-          <p class="plan__note">Gratuit, sans carte. Facturation mensuelle si vous passez à un plan payant.</p>
-          <ul class="plan__list">
-            <li><span class="tick"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 6.2 4.8 9 10 3.2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>Quelques jeux</li>
-            <li><span class="tick"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 6.2 4.8 9 10 3.2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>Volume restreint</li>
-            <li><span class="tick"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 6.2 4.8 9 10 3.2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>Sans API</li>
-            <li><span class="tick"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 6.2 4.8 9 10 3.2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>Zéro commission sur vos ventes</li>
-            <li><span class="tick"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 6.2 4.8 9 10 3.2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>Sans engagement</li>
-          </ul>
-          <a class="btn btn--secondary btn--block plan__cta" href="/waitlist.html">Rejoindre la BETA</a>
-        </article>
-
-        <article class="plan rv">
-          <h3 class="plan__name">Starter</h3>
-          <p class="plan__price"><span class="cur">$</span>4,99 <small>/ mois</small></p>
-          <p class="plan__note">Facturé mensuellement, annulable à tout moment.</p>
-          <ul class="plan__list">
-            <li><span class="tick"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 6.2 4.8 9 10 3.2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>Panel complet, tout le catalogue</li>
-            <li><span class="tick"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 6.2 4.8 9 10 3.2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>Vérification de nom</li>
-            <li><span class="tick"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 6.2 4.8 9 10 3.2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>Volume limité</li>
-            <li><span class="tick"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 6.2 4.8 9 10 3.2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>Sans API Key</li>
-            <li><span class="tick"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 6.2 4.8 9 10 3.2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>Zéro commission sur vos ventes</li>
-          </ul>
-          <a class="btn btn--secondary btn--block plan__cta" href="/waitlist.html">Rejoindre la BETA</a>
-        </article>
-
-        <article class="plan rv">
-          <p class="plan__badge">Recommandé</p>
-          <h3 class="plan__name">Pro</h3>
-          <p class="plan__price"><span class="cur">$</span>9,99 <small>/ mois</small></p>
-          <p class="plan__note">Facturé mensuellement, annulable à tout moment.</p>
-          <ul class="plan__list">
-            <li><span class="tick"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 6.2 4.8 9 10 3.2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>Tout Starter</li>
-            <li><span class="tick"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 6.2 4.8 9 10 3.2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>Jusqu'à 10 clés API</li>
-            <li><span class="tick"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 6.2 4.8 9 10 3.2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>Révocation en un geste</li>
-            <li><span class="tick"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 6.2 4.8 9 10 3.2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>Quotas élevés</li>
-            <li><span class="tick"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 6.2 4.8 9 10 3.2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>Zéro commission sur vos ventes</li>
-          </ul>
-          <a class="btn btn--primary btn--block plan__cta" href="/waitlist.html">Rejoindre la BETA</a>
-        </article>
-      </div>
-      <p class="plans__foot rv">L'essai se termine sans prélèvement : aucune carte n'a été demandée. Paiement en Ariary par MVola ou Orange Money, ou en USDT (BEP20). Le montant en Ariary est communiqué avant le paiement, au taux du jour. Activation manuelle après vérification du paiement.</p>
-    </div>
-  </section>
-
-  <!-- · FAQ : questions dépliables · -->
-  <section class="sec faq" id="faq" aria-labelledby="faq-h">
-  <div class="wrap">
-    <div class="faq__intro">
-      <h2 class="display" id="faq-h">FAQ</h2>
-    </div>
-    <div class="faq__list">
-      <details><summary>Qu'est-ce que Fondeo ?</summary><p>Fondeo est une plateforme destinée aux revendeurs de top-ups gaming à Madagascar. Elle leur donne accès à un panel et à une API pour gérer leur activité.</p></details>
-      <details><summary>À qui s'adresse Fondeo ?</summary><p>Fondeo s'adresse aux revendeurs de top-ups de jeux vidéo qui souhaitent gérer leurs ventes avec un panel ou une API.</p></details>
-      <details><summary>Quels jeux sont disponibles ?</summary><p>Les jeux actuellement prévus sont Free Fire, Mobile Legends et PUBG Mobile.</p></details>
-      <details><summary>Comment fonctionne la tarification ?</summary><p>Fondeo fonctionne avec un abonnement fixe. Les ventes du revendeur ne sont pas commissionnées : la commission sur les ventes est de 0 %.</p></details>
-      <details><summary>Fondeo prend-il une commission sur mes ventes ?</summary><p>Non. Fondeo applique 0 % de commission sur les ventes du revendeur. Le modèle repose sur un abonnement fixe.</p></details>
-      <details><summary>Le panel et l'API sont-ils tous les deux disponibles ?</summary><p>Fondeo propose un panel et une API. La disponibilité de l'accès API dépend du plan choisi et des informations affichées dans les tarifs.</p></details>
-      <details><summary>Comment les top-ups sont-ils livrés ?</summary><p>Fondeo fournit les outils de gestion des top-ups aux revendeurs. Les délais et les modalités de livraison ne sont pas détaillés sur cette page.</p></details>
-      <details><summary>La vérification du pseudo joueur est-elle incluse ?</summary><p>La vérification du nom du joueur dépend du plan. Consultez la liste « Inclus » de chaque tarif pour voir si cette option est disponible.</p></details>
-      <details><summary>Comment rejoindre la bêta ?</summary><p>La bêta est accessible uniquement sur invitation. Vous pouvez rejoindre la liste d'attente depuis la page dédiée pour demander un accès à l'ouverture.</p></details>
-      <details><summary>Peut-on créer un compte directement ?</summary><p>Non. Il n'y a pas d'inscription publique pendant la bêta. L'accès se fait sur invitation.</p></details>
-      <details><summary>La liste d'attente m'engage-t-elle à souscrire ?</summary><p>Non. Rejoindre la liste d'attente ne constitue pas un engagement à souscrire à un abonnement.</p></details>
-      <details><summary>Où puis-je me connecter si j'ai déjà un compte ?</summary><p>Les utilisateurs qui possèdent déjà un compte peuvent accéder à leur espace depuis le lien « Se connecter ».</p></details>
-    </div>
-  </div>
-</section>
-
-  <!-- · Bandeau final · -->
-  <section class="cta" id="essai" aria-labelledby="cta-h">
-    <div class="wrap cta__in">
-      <h2 class="display rv" id="cta-h">Enchaînez vos top-ups. Gardez votre marge.</h2>
-      <div class="cta__side rv">
-        <a class="btn btn--primary cta-beta-btn" href="/waitlist.html">
-          <span>Entrer dans la version BETA</span>
-          <svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M4 10h11m-4-4 4 4-4 4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
-        </a>
-      </div>
-    </div>
-  </section>
-
-</main>
-
-<footer class="foot">
-  <div class="wrap">
-    <div class="foot__grid">
-      <div class="foot__brand" id="apropos">
-        <a class="mark-brand" href="#top" aria-label="Fondeo, retour en haut de page">
-          <img class="brand-symbol" src="/img/fondeo-mark.svg" alt="" width="34" height="14" loading="lazy">
-          <span>Fondeo</span>
-        </a>
-        <p>Une plateforme pour les revendeurs de top-ups gaming à Madagascar : un panel, une API et un fournisseur wholesale, sur abonnement fixe et sans commission.</p>
-      </div>
-      <nav aria-label="Liens produit">
-        <h3>Produit</h3>
-        <ul>
-          <li><a href="#fonctionnalites">Fonctionnalités</a></li>
-          <li><a href="#comment">Comment ça marche</a></li>
-          <li><a href="#tarifs">Tarifs</a></li>
-          <li><a href="#api">API</a></li>
-        </ul>
+  <header class="site-header">
+    <div class="wrap site-header__in">
+      <a class="wordmark" href="/">Fondeo</a>
+      <nav class="nav" id="nav" aria-label="Navigation principale">
+        <a href="#tarifs">Tarifs</a>
+        <a href="#faq">FAQ</a>
+        <a class="nav__mobile-only" href="/waitlist.html">Rejoindre la liste d'attente</a>
+        <a class="nav__mobile-only" href="#/login">Se connecter</a>
       </nav>
-      <nav aria-label="Liens ressources">
-        <h3>Ressources</h3>
-        <ul>
-          <li><a href="#jeux">Jeux</a></li>
-          <li><a href="#faq">FAQ</a></li>
-          <li><a href="#essai">Essai gratuit</a></li>
-        </ul>
-      </nav>
-      <nav aria-label="Liens entreprise">
-        <h3>Entreprise</h3>
-        <ul>
-          <li><a href="#apropos">À propos de Fondeo</a></li>
-          <li><a href="#essai">Nous contacter</a></li>
-        </ul>
-      </nav>
+      <div class="header__right">
+        <a class="quiet-link" href="#/login">Se connecter</a>
+        <a class="btn btn--secondary" href="/waitlist.html">Rejoindre la liste d'attente</a>
+        <button class="menu-toggle" id="menu-toggle" type="button" aria-expanded="false" aria-controls="nav" aria-label="Ouvrir le menu">
+          <svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M3 6h14M3 10h14M3 14h14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+        </button>
+      </div>
     </div>
-    <div class="foot__bar">
-      <p>© 2026 Fondeo. Données du panel affichées à titre de démonstration.</p>
-      <ul>
-        <li><a href="#tarifs">Tarifs</a></li>
-        <li><a href="#faq">FAQ</a></li>
-        <li><a href="#top">Haut de page</a></li>
-      </ul>
-      <p class="photo-credit">Photographies : <a href="https://unsplash.com/photos/man-playing-game-on-smartphone-at-desk-SBx9tbh8DM4" target="_blank" rel="noopener noreferrer">Vitaly Gariev</a>, <a href="https://unsplash.com/photos/hands-holding-smartphone-playing-a-first-person-shooter-game-RfKJV70Mfjw" target="_blank" rel="noopener noreferrer">Harold Hisona</a> et <a href="https://unsplash.com/photos/a-person-using-a-laptop-computer-on-a-desk-SkP5Ppijj7I" target="_blank" rel="noopener noreferrer">Greg Rosenke</a> · Unsplash</p>
+  </header>
+
+  <main id="main">
+    <section class="hero">
+      <div class="wrap">
+        <h1>Vos top-ups.<br>Votre marge.</h1>
+        <p class="hero__sub">Un abonnement fixe, aucune commission sur vos ventes. Rechargez, vérifiez, vendez — et gardez ce que vous gagnez.</p>
+        <div class="hero__actions">
+          <a class="btn btn--primary" href="/waitlist.html">
+            Rejoindre la liste d'attente
+            <svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M4 10h11m-4-4 4 4-4 4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </a>
+          <a class="hero__link" href="#tarifs">Voir les tarifs</a>
+        </div>
+      </div>
+    </section>
+
+    <section class="opening" aria-labelledby="opening-title">
+      <div class="wrap">
+        <div class="opening__card">
+          <span class="card__label">Bêta fermée</span>
+          <h2 id="opening-title">La bêta Fondeo ouvre le 21 décembre.</h2>
+          <p class="card__body">L'accès au panel se fait sur invitation, aux personnes inscrites sur la liste d'attente. Le catalogue, la vérification des joueurs et les recharges MVola / Orange Money font partie de la bêta.</p>
+          <p class="card__foot">Déjà un compte ? <a href="#/login">Se connecter</a></p>
+        </div>
+      </div>
+    </section>
+
+    <section class="plans" id="tarifs" aria-labelledby="tarifs-title">
+      <div class="wrap">
+        <div class="section-head">
+          <h2 id="tarifs-title">Tarifs</h2>
+          <p>Un abonnement mensuel en dollars US. Aucune commission sur vos ventes.</p>
+        </div>
+        <div class="plans__grid" id="plans">
+          <p class="plans__state" id="plans-state">Chargement des tarifs…</p>
+        </div>
+        <p class="price-note">Prix en USD, facturés au mois. Les quotas sont remis à zéro chaque jour.</p>
+      </div>
+    </section>
+
+    <section class="faq" id="faq" aria-labelledby="faq-title">
+      <div class="wrap">
+        <div class="section-head">
+          <h2 id="faq-title">Questions</h2>
+        </div>
+        <div class="faq__list">
+        <details>
+          <summary>Qu'est-ce que Fondeo ?<svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M5 8l5 5 5-5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></summary>
+          <p>Fondeo est une plateforme destinée aux revendeurs de top-ups gaming à Madagascar. Elle leur donne accès à un panel et à une API pour gérer leur activité.</p>
+        </details>
+        <details>
+          <summary>À qui s'adresse Fondeo ?<svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M5 8l5 5 5-5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></summary>
+          <p>Fondeo s'adresse aux revendeurs de top-ups de jeux vidéo qui souhaitent gérer leurs ventes avec un panel ou une API.</p>
+        </details>
+        <details>
+          <summary>Quels jeux sont disponibles ?<svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M5 8l5 5 5-5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></summary>
+          <p>Les jeux actuellement prévus sont Free Fire, Mobile Legends et PUBG Mobile.</p>
+        </details>
+        <details>
+          <summary>Comment fonctionne la tarification ?<svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M5 8l5 5 5-5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></summary>
+          <p>Fondeo fonctionne avec un abonnement fixe. Les ventes du revendeur ne sont pas commissionnées : la commission sur les ventes est de 0 %.</p>
+        </details>
+        <details>
+          <summary>Fondeo prend-il une commission sur mes ventes ?<svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M5 8l5 5 5-5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></summary>
+          <p>Non. Fondeo applique 0 % de commission sur les ventes du revendeur. Le modèle repose sur un abonnement fixe.</p>
+        </details>
+        <details>
+          <summary>Le panel et l'API sont-ils tous les deux disponibles ?<svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M5 8l5 5 5-5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></summary>
+          <p>Fondeo propose un panel et une API. La disponibilité de l'accès API dépend de l'offre choisie et des informations affichées dans les tarifs.</p>
+        </details>
+        <details>
+          <summary>Comment les top-ups sont-ils livrés ?<svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M5 8l5 5 5-5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></summary>
+          <p>Fondeo fournit les outils de gestion des top-ups aux revendeurs. Les délais et les modalités de livraison ne sont pas détaillés sur cette page.</p>
+        </details>
+        <details>
+          <summary>La vérification du pseudo joueur est-elle incluse ?<svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M5 8l5 5 5-5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></summary>
+          <p>La vérification du nom du joueur dépend de l'offre. Consultez la liste des inclusions de chaque tarif pour voir si cette option est disponible.</p>
+        </details>
+        <details>
+          <summary>Comment rejoindre la bêta ?<svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M5 8l5 5 5-5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></summary>
+          <p>La bêta est accessible uniquement sur invitation. Vous pouvez rejoindre la liste d'attente depuis la page dédiée pour demander un accès à l'ouverture.</p>
+        </details>
+        <details>
+          <summary>Peut-on créer un compte directement ?<svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M5 8l5 5 5-5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></summary>
+          <p>Non. Il n'y a pas d'inscription publique pendant la bêta. L'accès se fait sur invitation.</p>
+        </details>
+        <details>
+          <summary>La liste d'attente m'engage-t-elle à souscrire ?<svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M5 8l5 5 5-5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></summary>
+          <p>Non. Rejoindre la liste d'attente ne constitue pas un engagement à souscrire à un abonnement.</p>
+        </details>
+        <details>
+          <summary>Où puis-je me connecter si j'ai déjà un compte ?<svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M5 8l5 5 5-5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></summary>
+          <p>Les utilisateurs qui possèdent déjà un compte peuvent accéder à leur espace depuis le lien « Se connecter ».</p>
+        </details>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap site-footer__in">
+      <span class="wordmark">Fondeo</span>
+      <nav aria-label="Pied de page">
+        <a href="#tarifs">Tarifs</a>
+        <a href="#faq">FAQ</a>
+        <a href="/waitlist.html">Liste d'attente</a>
+        <a href="#/login">Se connecter</a>
+      </nav>
+      <span class="copy">© 2026 Fondeo</span>
     </div>
-  </div>
-</footer>
+  </footer>
+
+</div>
 
 <script>
-/* Fondeo · interactions de la page : header Dynamic Menu, apparition au défilement, démonstration de vérification. */
+/* Fondeo · marketing : bandeau, menu mobile, tarifs depuis l'API. */
 (function () {
   'use strict';
   var d = document;
 
-  /* ====================================================== header : Dynamic Menu === */
-  /* Moteur de ressorts du template (Motion). Springs, timers en temps simulé et
-     une seule boucle rAF ; le slow-mo / la synchro de thème de la galerie de démo
-     ne sont pas nécessaires ici. */
   window.Motion = (function () {
     var reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
     var S = function (x, k, c) { return { x: x || 0, v: 0, t: x || 0, k: k || 400, c: c || 30 }; };
@@ -1448,103 +669,114 @@ textarea { border-radius: var(--r-md); }
     return { S: S, tune: tune, step: step, clamp: clamp, after: after, cancel: cancel, register: function (c) { comps.push(c); return function () { var i = comps.indexOf(c); if (i > -1) comps.splice(i, 1); }; } };
   })();
 
-  /* Dynamic Menu : largeur et hauteur ont chacune leur ressort, la hauteur un
-     peu plus douce pour que le panneau se pose après s'être élargi. Les deux
-     traits se rejoignent au centre et se croisent. Les liens montent avec un
-     court décalage et retombent en ordre inverse à la fermeture.
-     Adaptation Fondeo : pas d'ouverture automatique de démonstration (la
-     boucle auto() du template), liens réels, setLinks() pour le mode panel. */
-  window.FondeoMenu = (function () {
-    var Motion = window.Motion;
-    var S = Motion.S, step = Motion.step, clamp = Motion.clamp, after = Motion.after;
-    var $ = function (id) { return document.getElementById(id); };
-    var menu = $('menu'), head = $('head'), b1 = $('b1'), b2 = $('b2');
-    var linksEl = $('links');
-    if (!menu || !head || !linksEl) return null;
+  var API_BASE = window.FONDEO_API_BASE || '/v1';
+  var mount = d.getElementById('plans');
+  var state = d.getElementById('plans-state');
+  var CHECK = '<svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M4 10.5l3.5 3.5L16 5.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 
-    var lis = [];
-    var W = S(150, 320, 26), H = S(52, 240, 22), X = S(0, 380, 24);
-    var open = false;
-    var big = function () {
-      var vw = document.documentElement.clientWidth;
-      return Math.min(300, Math.max(220, vw - 48));
-    };
+  /* Instantané de GET /v1/billing/plans (2026-12-11) : l'API reste la source,
+     l'instantané évite une section vide si l'appel échoue. */
+  var SNAPSHOT = [{"code":"TRIAL","name":"Free trial","description":"14 days to test the platform. Limited catalog and daily volumes.","priceMonthly":"0","priceYearly":"0","currency":"USD","trialDays":14,"limits":{"maxGames":4,"dailyPlayerChecks":25,"dailyTopups":10,"maxApiKeys":0},"apiAccess":false,"nameVerification":true,"prioritySupport":false},{"code":"STARTER","name":"Starter","description":"For small resellers: full catalog, 100 checks and 100 top-ups per day.","priceMonthly":"4.99","priceYearly":"49.9","currency":"USD","trialDays":0,"limits":{"maxGames":null,"dailyPlayerChecks":100,"dailyTopups":100,"maxApiKeys":0},"apiAccess":false,"nameVerification":true,"prioritySupport":false},{"code":"PRO","name":"Pro","description":"For high-volume resellers: 2000 checks and top-ups per day, API access and priority support.","priceMonthly":"9.99","priceYearly":"99.9","currency":"USD","trialDays":0,"limits":{"maxGames":null,"dailyPlayerChecks":2000,"dailyTopups":2000,"maxApiKeys":10},"apiAccess":true,"nameVerification":true,"prioritySupport":true}];
 
-    function collectLis() {
-      lis = Array.prototype.slice.call(linksEl.querySelectorAll('li')).map(function (el) {
-        return { el: el, s: S(0, 260, 22) };
-      });
-    }
+  /* Libellés français : l'API renvoie encore l'anglais. À corriger côté produit
+     (plans bilingues), pas ici. */
+  var FR = {
+    TRIAL: { name: 'Essai gratuit', desc: '14 jours pour tester la plateforme. Catalogue limité et volumes quotidiens réduits.' },
+    STARTER: { name: 'Starter', desc: 'Pour les petits revendeurs : catalogue complet, 100 vérifications et 100 top-ups par jour.' },
+    PRO: { name: 'Pro', desc: 'Pour les gros volumes : 2 000 vérifications et top-ups par jour, accès API et support prioritaire.' }
+  };
 
-    function set(o) {
-      open = o;
-      head.setAttribute('aria-expanded', o ? 'true' : 'false');
-      W.t = o ? big() : 150;
-      H.t = o ? 52 + 4 + lis.length * 48 + 10 : 52;
-      X.t = o ? 1 : 0;
-      lis.forEach(function (l, i) {
-        after(o ? .08 + i * .05 : (lis.length - 1 - i) * .03, function () { l.s.t = open ? 1 : 0; });
-      });
-    }
-
-    head.addEventListener('click', function () { set(!open); });
-    d.addEventListener('keydown', function (e) {
-      if (e.key === 'Escape' && open) set(false);
-    });
-
-    collectLis();
-    Motion.register({
-      frame: function (dt) { [W, H, X].forEach(function (s) { step(s, dt); }); lis.forEach(function (l) { step(l.s, dt); }); },
-      render: function () {
-        menu.style.width = W.x.toFixed(2) + 'px';
-        menu.style.height = H.x.toFixed(2) + 'px';
-        menu.style.borderRadius = (26 - 4 * clamp(X.x, 0, 1)).toFixed(2) + 'px';
-        var x = clamp(X.x, -.1, 1.1);
-        /* deux traits séparés de 8px se rejoignent au milieu et pivotent de 45° chacun */
-        b1.style.transform = 'translateY(' + (-4 * (1 - x)).toFixed(2) + 'px) rotate(' + (45 * x).toFixed(2) + 'deg)';
-        b2.style.transform = 'translateY(' + (4 * (1 - x)).toFixed(2) + 'px) rotate(' + (-45 * x).toFixed(2) + 'deg)';
-        lis.forEach(function (l) {
-          l.el.style.opacity = clamp(l.s.x, 0, 1).toFixed(3);
-          l.el.style.transform = 'translateY(' + ((1 - l.s.x) * 18).toFixed(2) + 'px)';
-        });
-      }
-    });
-
-    /* API pour le panel : remplace les liens de la pilule selon le contexte
-       (accueil vs panel connecté) puis relance l'animation d'ouverture. */
-    function setLinks(items) {
-      linksEl.innerHTML = items.map(function (it) {
-        if (it.button) {
-          return '<li class="menu-logout"><button type="button" class="menu-logout-btn" id="' + it.id + '">' + it.label + '</button></li>';
-        }
-        return '<li><a href="' + it.href + '">' + it.label + '</a></li>';
-      }).join('');
-      collectLis();
-      if (open) set(true);
-    }
-
-    return {
-      setLinks: setLinks,
-      close: function () { if (open) set(false); }
-    };
-  })();
-
-  /* ------------------------------------------------- apparition au scroll --- */
-  var items = d.querySelectorAll('.rv');
-  var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  if (!('IntersectionObserver' in window) || reduce) {
-    for (var i = 0; i < items.length; i++) items[i].classList.add('in');
-  } else {
-    var io = new IntersectionObserver(function (entries) {
-      for (var j = 0; j < entries.length; j++) {
-        if (entries[j].isIntersecting) {
-          entries[j].target.classList.add('in');
-          io.unobserve(entries[j].target);
-        }
-      }
-    }, { rootMargin: '0px 0px -8% 0px', threshold: 0.08 });
-    for (var k = 0; k < items.length; k++) io.observe(items[k]);
+  function money(plan) {
+    var n = Number(plan.priceMonthly);
+    if (n === 0) return { amount: '0 $US', period: 'gratuit' };
+    var fmt = new Intl.NumberFormat('fr-FR', { style: 'currency', currency: plan.currency, minimumFractionDigits: 2 });
+    return { amount: fmt.format(n), period: '/ mois' };
   }
+
+  function features(plan) {
+    var l = plan.limits || {}, out = [];
+    if (plan.trialDays > 0) out.push(plan.trialDays + ' jours d\'essai');
+    out.push(l.maxGames === null || l.maxGames === undefined ? 'Catalogue complet' : l.maxGames + ' jeux au catalogue');
+    out.push(new Intl.NumberFormat('fr-FR').format(l.dailyPlayerChecks) + ' vérifications par jour');
+    out.push(new Intl.NumberFormat('fr-FR').format(l.dailyTopups) + ' top-ups par jour');
+    if (plan.apiAccess) out.push('Accès API' + (l.maxApiKeys ? ' (' + l.maxApiKeys + ' clés)' : ''));
+    if (plan.prioritySupport) out.push('Support prioritaire');
+    return out;
+  }
+
+  function render(plans) {
+    if (!plans || !plans.length) {
+      state.textContent = 'Les tarifs ne sont pas disponibles pour le moment.';
+      return;
+    }
+    var frag = d.createDocumentFragment();
+    plans.forEach(function (plan) {
+      var price = money(plan);
+      var fr = FR[plan.code] || { name: plan.name, desc: plan.description };
+
+      var card = d.createElement('article');
+      card.className = 'plan';
+
+      var name = d.createElement('h3');
+      name.className = 'plan__name';
+      name.textContent = fr.name;
+
+      var priceEl = d.createElement('p');
+      priceEl.className = 'plan__price';
+      priceEl.append(d.createTextNode(price.amount));
+      var period = d.createElement('span');
+      period.className = 'plan__period';
+      period.textContent = price.period;
+      priceEl.append(period);
+
+      var desc = d.createElement('p');
+      desc.className = 'plan__desc';
+      desc.textContent = fr.desc;
+
+      var list = d.createElement('ul');
+      list.className = 'plan__list';
+      features(plan).forEach(function (f) {
+        var li = d.createElement('li');
+        li.insertAdjacentHTML('beforeend', CHECK);
+        var span = d.createElement('span');
+        span.textContent = f;
+        li.append(span);
+        list.append(li);
+      });
+
+      var cta = d.createElement('a');
+      cta.className = 'btn btn--secondary btn--block';
+      cta.href = '/waitlist.html';
+      cta.textContent = 'Choisir ' + fr.name;
+
+      card.append(name, priceEl, desc, list, cta);
+      frag.append(card);
+    });
+    mount.replaceChildren(frag);
+  }
+
+  /* Bandeau : fermé une fois, il ne revient pas pendant la session. */
+  var bar = d.getElementById('newsbar');
+  var close = d.getElementById('newsbar-close');
+  try { if (sessionStorage.getItem('fondeo-news') === 'closed') bar.hidden = true; } catch (e) {}
+  close.addEventListener('click', function () {
+    bar.hidden = true;
+    try { sessionStorage.setItem('fondeo-news', 'closed'); } catch (e) {}
+  });
+
+  /* Menu mobile : deux ancres, pas de sous-page. */
+  var toggle = d.getElementById('menu-toggle');
+  var nav = d.getElementById('nav');
+  toggle.addEventListener('click', function () {
+    var open = nav.classList.toggle('is-open');
+    toggle.setAttribute('aria-expanded', String(open));
+  });
+
+  /* Tarifs : API en direct, instantané en secours. */
+  fetch(API_BASE + '/billing/plans', { cache: 'no-store' })
+    .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+    .then(render)
+    .catch(function () { render(SNAPSHOT); });
 
 })();
 
@@ -1560,8 +792,7 @@ textarea { border-radius: var(--r-md); }
    ========================================================================== */
 
 /* --------------------------------------------------------- bascule accueil / panel --- */
-body.mode-panel #main,
-body.mode-panel .foot { display: none; }
+body.mode-panel #marketing { display: none; }
 #panel-root[hidden] { display: none; }
 body.mode-panel #panel-root { display: block; }
 
@@ -2012,7 +1243,7 @@ body.auth-only #panel-view > .auth { margin: auto; }
 :root { color-scheme: dark; }
 html, body { background: var(--canvas); color: var(--ink); }
 ::selection { background: var(--g-300); color: var(--g-900); }
-:focus-visible { outline-color: var(--g-300); }
+:focus-visible { outline-color: var(--accent); }
 .btn--primary { background: var(--g-50); color: var(--g-900); }
 .btn--primary:hover { background: var(--g-200); color: var(--g-900); }
 .btn--secondary { background: var(--g-800); border-color: var(--g-700); color: var(--g-50); }
@@ -3136,23 +2367,6 @@ textarea { border-radius: var(--r-md); }
   }
   function buildChrome() {
     var inPanel = document.body.classList.contains('mode-panel');
-
-    /* pilule du header (accueil vs panel) */
-    if (window.FondeoMenu) {
-      if (inPanel && state.me) {
-        window.FondeoMenu.setLinks(sideItems().filter(function (it) { return !!it.href; }).map(function (it) {
-          return { href: it.href, label: it.label };
-        }));
-      } else {
-        window.FondeoMenu.setLinks([
-          { href: '#fonctionnalites', label: 'Fonctionnalités' },
-          { href: '#tarifs', label: 'Tarifs' },
-          { href: '#faq', label: 'FAQ' },
-          { href: '#/login', label: 'Se connecter' },
-          { href: '#/register', label: 'Créer un compte' }
-        ]);
-      }
-    }
 
     /* sidebar : construite une fois, items et état actif rafraîchis à chaque appel */
     var side = $('#panel-side');
